@@ -65,7 +65,7 @@ export const FORMY_FALLBACK: Partial<Record<TaskKey, string>> = {
 /** The bubble text: what Ryzhik says, shortened for the parent's eye. */
 export const FORMY_BUBBLE: Record<string, string> = {
   v72: "Где большое? Нажми!",
-  v73: "Где маленькое? Нажми!",
+  v73: "Найди самое маленькое!",
   v74: "Найди самое большое!",
   v75: "Найди самое маленькое!",
   v76: "Где длинный карандаш? Нажми!",
