@@ -67,6 +67,12 @@ export type LevelGameDef<L extends LevelInfo> = {
   routes?: Record<string, (root: HTMLElement, rest: string[]) => () => void>;
   /** Shown above the worlds on the level list (e.g. a big mode card). */
   listTop?: () => Node | null;
+  /** Optional activity outside the progression, below the introductory world. */
+  afterFirstWorld?: () => Node;
+  /** Keep route indices stable while presenting a separately ordered curriculum. */
+  curriculum?: readonly L[];
+  /** Show only the nearest locked card per world. */
+  compactLocked?: boolean;
   /**
    * v18: world ids in the order they are played, when a world added at the
    * end of the array has to come before an older one. Default: the order
@@ -152,12 +158,13 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
   // v17: listed and played world by world; a level added at the end of the
   // array (new id) sits in its own world and opens after that world's last one.
   const worldIds = def.worldOrder ?? [];
-  const ordered = playOrder(def.levels, worldIds);
+  const ordered = playOrder(def.curriculum ?? def.levels, worldIds);
   /** 1, 2, 3… as the child sees it on the list (the route keeps the array index). */
   const numberOf = (level: L): number => ordered.indexOf(level) + 1;
-  const after = { ...orderAfter(def.levels, worldIds), ...def.after };
+  const prerequisites = def.curriculum ?? def.levels;
+  const after = { ...orderAfter(prerequisites, worldIds), ...def.after };
   const unlocked = (id: string, completed: readonly string[]): boolean => {
-    return levelOpen(def.levels, id, completed, { after, openWorlds: def.openWorlds, season: (lid) => seasonOpen(def.id, lid) });
+    return levelOpen(prerequisites, id, completed, { after, openWorlds: def.openWorlds, season: (lid) => seasonOpen(def.id, lid) });
   };
   let cleanup: (() => void) | null = null;
   let token = 0;
@@ -193,7 +200,7 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
           return;
         }
         // The guided start runs once per game (again after «Показать подсказки снова»).
-        const tutorial = index === 0 && !progress.completed.includes(level.id) && !seen.tips.includes(`tutorial:${def.id}`);
+        const tutorial = level === (def.curriculum ? ordered[0] : def.levels[0]) && !progress.completed.includes(level.id) && !seen.tips.includes(`tutorial:${def.id}`);
         cleanup = renderPlay(level, index, tutorial);
       });
       document.body.dataset.route = "play";
@@ -250,12 +257,18 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
             grid,
           ],
         );
+        let previewShown = false;
         for (const { level, index } of group.items) {
+          if (def.compactLocked && !unlocked(level.id, progress.completed)) {
+            if (previewShown) continue;
+            previewShown = true;
+          }
           const card = levelCard(level, index, progress);
           if (!focus && card.classList.contains("is-next")) focus = card;
           grid.append(card);
         }
         sections.append(section);
+        if (group === groups[0] && def.afterFirstWorld) sections.append(def.afterFirstWorld());
         // v13: a world that just opened (its first level is playable) greets once with a soft glow.
         if (group.world && groups[0] !== group && !def.openWorlds && unlocked(groupIds[0]!, progress.completed)) {
           const key = `world:${def.id}:${group.world.id}`;
