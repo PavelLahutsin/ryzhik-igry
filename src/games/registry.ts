@@ -114,8 +114,8 @@ export const games: GameEntry[] = [
   },
   {
     id: "tapni",
-    title: "Нажми и послушай",
-    note: "Животные, транспорт, кухня: всё звучит",
+    title: "Мир звуков",
+    note: "Нажимай на картинку и слушай",
     color: "#3fae6a",
     art: { src: tileIcon("tapni"), figure: true },
     fresh: { since: "v23", text: "Новое" },

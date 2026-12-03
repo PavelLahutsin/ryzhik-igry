@@ -81,11 +81,11 @@ describe("daily gift", () => {
   });
 });
 
-import { HOWTO_VOICE, MUSIC_FILES, PRAISE_LINES, VOICE_LINES, VOICE_WHEN, WIN_JINGLE, praiseLine } from "./voice-lines";
+import { HOWTO_VOICE, MUSIC_FILES, PRAISE_LINES, VOICE_LINES, VOICE_WHEN, WIN_JINGLE, praiseLine, voiceIdFor } from "./voice-lines";
 describe("voice and music files", () => {
   it("keeps active voice slots stable and does not reuse retired recordings", () => {
     const retired = new Set(["v02", "v37"]);
-    const ids = Array.from({ length: 164 }, (_, i) => `v${String(i + 1).padStart(2, "0")}`).filter((id) => !retired.has(id));
+    const ids = Array.from({ length: 291 }, (_, i) => `v${String(i + 1).padStart(2, "0")}`).filter((id) => !retired.has(id));
     expect(Object.keys(VOICE_LINES)).toEqual(ids);
     for (const id of ids.filter((id) => id >= "v38")) expect(VOICE_WHEN[id], id).toBeTruthy();
     const music = new Set([...Object.values(MUSIC_FILES), WIN_JINGLE]);
@@ -101,5 +101,12 @@ describe("voice and music files", () => {
     for (const id of PRAISE_LINES) expect(VOICE_LINES[id]).not.toMatch(/умни|молодчин/i);
     expect(MUSIC_FILES.raskraska).toBeUndefined();
     expect([MUSIC_FILES.tapni, MUSIC_FILES.stikery, MUSIC_FILES.zima, MUSIC_FILES.break]).toEqual(["m13", "m14", "m15", "m16"]);
+    expect(voiceIdFor("Мир звуков!")).toBe("v165");
+    expect(voiceIdFor("Жарим!")).toBe("v168");
+    expect(voiceIdFor("нет такой фразы")).toBeUndefined();
+    for (const id of Object.keys(VOICE_LINES)) {
+      const n = Number(id.slice(1));
+      if (n >= 165) expect(VOICE_WHEN[id], id).toBeTruthy();
+    }
   });
 });

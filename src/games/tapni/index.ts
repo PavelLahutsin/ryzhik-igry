@@ -12,7 +12,7 @@ import { allFinds, SCENES, TOYS } from "./scenes";
 
 const TOYS_ICON = TOYS[0]!.svg;
 
-/** «Нажми и послушай»: touch the animals, the vehicles, the kitchen, nature — or the toys. */
+/** «Мир звуков»: touch the animals, the vehicles, the kitchen, nature — or the toys. */
 export function mount(root: HTMLElement): () => void {
   useStyles(baseCss, css);
   const scope = createScope();
@@ -39,8 +39,9 @@ export function mount(root: HTMLElement): () => void {
   };
 
   const stage = el("div", { class: "stage tp-stage" });
+  const tip = el("p", { class: "tp-tip", attrs: { role: "status" }, text: "Нажимай на картинку и слушай" });
   const tabs = el("nav", { class: "tp-tabs", attrs: { "aria-label": "Где играть" } });
-  const view = el("div", { class: "screen screen--play game--tapni" }, [toolbar("Нажми и послушай", () => confirmLeave(goHome), score), stage, tabs]);
+  const view = el("div", { class: "screen screen--play game--tapni" }, [toolbar("Мир звуков", () => confirmLeave(goHome, { leaveLabel: "Обратно в домик" }), score), tip, stage, tabs]);
   root.append(view);
 
   const places = [...SCENES.map((s) => ({ id: s.id, title: s.title, icon: s.icon })), { id: "toys", title: "Игрушки", icon: TOYS_ICON }];

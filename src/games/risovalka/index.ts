@@ -3,7 +3,7 @@ import { useStyles } from "../../shared/style";
 import { svgNode } from "../../shared/ui";
 import baseCss from "../../shared/base.css?inline";
 import css from "./style.css?inline";
-import { levels, worlds } from "./pictures";
+import { curriculum, levels, worlds } from "./pictures";
 import { play, thumbArt } from "./trace";
 import { freeCard, freeRoute } from "./free";
 
@@ -19,13 +19,13 @@ export function mount(root: HTMLElement): () => void {
       subtitle: "Обведи пальчиком по точкам — и рисунок оживёт",
       levels,
       worlds,
-      // «Большие картины» (r52+, at the end of the array) come after «Мастер рисования».
-      worldOrder: worlds.map((w) => w.id),
+      curriculum,
+      compactLocked: true,
       thumb: (level) => svgNode(thumbArt(level), "rv-thumb"),
       caption: (level) => level.title,
       play,
       routes: { free: (root) => freeRoute(root) },
-      listTop: () => freeCard(),
+      afterFirstWorld: freeCard,
     },
     root,
   );

@@ -394,14 +394,54 @@
 .kt-tool.is-wiggle { animation: kt-nod 400ms ease; }
 
 .kt-bin {
-  width: 58px;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  width: 70px;
   align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px;
+  cursor: pointer;
+  font: 800 13px/1.1 var(--font-ui);
+  color: var(--ink);
 }
 
-.kt-bin svg {
+.kt-bin svg, .kt-bin .kt-bin__art {
   display: block;
-  width: 100%;
+  width: 58px;
 }
+
+.kt-bin__name {
+  text-align: center;
+}
+
+.kt-mood {
+  position: absolute;
+  left: 50%;
+  top: 8%;
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--line);
+  font: 800 15px/1.1 var(--font-ui);
+  color: var(--ink);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.kt-mood.is-no {
+  background: #e8f6c8;
+  box-shadow: 0 0 0 3px #5a8f2a;
+}
+.kt-mood.is-yes {
+  background: #ffe1c9;
+  box-shadow: 0 0 0 3px var(--orange);
+}
+.kt-guest__stand { cursor: pointer; }
 
 .kt-pantry {
   display: grid;

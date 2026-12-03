@@ -68,11 +68,24 @@ export const EXTRA: Record<string, { name: string; svg: string }> = {
   toyKite: { name: "Воздушный змей", svg: "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\">\n        <g stroke=\"#3b2e25\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n          <path d=\"M52 9 L79 32 L45 66 L23 30 Z\" fill=\"#ffca71\"/>\n          <path d=\"M52 9 L49 31 L23 30 Z\" fill=\"#8ed4cb\"/>\n          <path d=\"M49 31 L79 32 L45 66 Z\" fill=\"#f59488\"/>\n          <path d=\"M45 66 C41 81 60 73 62 82 Q65 91 77 85\" fill=\"none\"/>\n          <path d=\"M47 70 L52 76 L45 79 Z M59 86 L62 79 L68 83 Z\" fill=\"#8ed4cb\"/>\n        </g>\n      </svg>" },
   shapesorter: { name: "Кубик-сортер", svg: "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\">\n        <g stroke=\"#3b2e25\" stroke-width=\"3\" stroke-linejoin=\"round\">\n          <path d=\"M12 38 L32 25 L73 31 L54 45 Z\" fill=\"#ffdc92\"/>\n          <path d=\"M12 38 L54 45 V83 L12 75 Z\" fill=\"#8fd2bf\"/>\n          <path d=\"M54 45 L73 31 V69 L54 83 Z\" fill=\"#69b4af\"/>\n          <path d=\"M33 49 L44 69 L22 65 Z\" fill=\"#426967\"/>\n          <ellipse cx=\"64\" cy=\"56\" rx=\"5\" ry=\"9\" fill=\"#426967\"/>\n          <path d=\"M75 77 L83 63 L93 79 Z\" fill=\"#f39b88\"/>\n        </g>\n      </svg>" },
   sandcastle: { name: "Песочный куличик", svg: "<svg viewBox=\"0 0 100 100\" xmlns=\"http://www.w3.org/2000/svg\">\n        <g stroke=\"#3b2e25\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n          <path d=\"M72 61 L83 29\" fill=\"none\"/>\n          <path d=\"M80 32 L76 23 Q76 19 80 19 L90 22 Q93 23 90 27 L84 33 Z\" fill=\"#83cebf\"/>\n          <path d=\"M67 54 L79 58 L75 70 Q70 77 65 67 Z\" fill=\"#83cebf\"/>\n          <ellipse cx=\"45\" cy=\"77\" rx=\"35\" ry=\"7\" fill=\"#f4d397\"/>\n          <path d=\"M17 74 L23 38 H32 V46 H40 V36 H49 V46 H57 V39 H65 L70 74 Q46 83 17 74 Z\" fill=\"#eabb78\"/>\n          <path d=\"M30 55 L28 67 M57 55 L59 67\" fill=\"none\"/>\n        </g>\n      </svg>" },
+  horse: { name: "Лошадка", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"></svg>` },
+  beetle: { name: "Жучок", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"></svg>` },
+  ladybug: { name: "Божья коровка", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"></svg>` },
+  deer: { name: "Олень", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"></svg>` },
+  raccoon: { name: "Енотик", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"></svg>` },
+  rooster: { name: "Петушок", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"></svg>` },
+  fence: { name: "Забор", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"></svg>` },
+  barn: { name: "Сарай", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"></svg>` },
+  pumpkin: { name: "Тыква", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"></svg>` },
+  potato: { name: "Картошка", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"></svg>` },
+  tomato: { name: "Помидор", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"></svg>` },
+  cucumber: { name: "Огурчик", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"></svg>` },
+  wickerBasket: { name: "Корзинка", svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"></svg>` },
 };
 // v29: painted pictures from src/shared/assets/art replace the flat SVG (zveri reuses EXTRA too).
 withArt(EXTRA);
 const art = (id: string): { name: string; svg: string } => EXTRA[id] ?? OBJECTS[id as ObjectId] ?? SHAPES[id]!;
-const named: Record<string, string> = { cat: "Котик", bird: "Птичка", tree: "Дерево", cloud: "Тучка", moon: "Месяц" };
+const named: Record<string, string> = { cat: "Котик", bird: "Птичка", bird2: "Птичка", tree: "Дерево", cloud: "Тучка", moon: "Месяц", cheese: "Сыр" };
 const t = (id: string, sound: SoundKind, motion: Motion, word: string, x = 0, y = 0): Spot => ({
   id,
   name: named[id] ?? art(id).name,
@@ -85,26 +98,53 @@ const t = (id: string, sound: SoundKind, motion: Motion, word: string, x = 0, y 
 });
 
 /**
- * v22: one theme per tab, so a child finds the animals with the animals and
- * the cars with the cars (before, the dog, the car and the bicycle shared
- * «Двор» and the owl lived in «Лес»). Only things with a drawn picture and a
- * sound of their own; animals without a sound yet (утёнок, курочка, мышка,
- * слон…) wait for their sound.
+ * v30: themes stay in their kind, so pets are with pets, insects with insects,
+ * birds with birds, garden food with garden food, and farm tools with the barn.
+ * Pictures are the shared objects, the «Тени» pictures, or a local EXTRA set.
  */
 export const SCENES: TapScene[] = [
   {
     id: "zhivotnye",
-    title: "Животные",
+    title: "Домашние",
     icon: SHAPES.cat!.svg,
     spots: [
       t("cat", "meow", "wobble", "Мяу!", 18, 22),
       t("dog", "woof", "hop", "Гав-гав!", 50, 20),
-      t("bird", "tweet", "hop", "Чик-чирик!", 82, 22),
-      t("owl", "owl", "wobble", "Ух-ух!", 28, 50),
-      t("frog", "frog", "hop", "Ква-ква!", 72, 50),
-      t("rabbit", "boing", "hop", "Прыг-скок!", 18, 80),
-      t("butterfly", "whoosh", "float", "Порх-порх!", 50, 78),
+      t("rabbit", "boing", "hop", "Прыг-скок!", 82, 22),
+      t("hen", "cluck", "wobble", "Ко-ко-ко!", 28, 50),
+      t("pig", "oink", "bounce", "Хрю-хрю!", 72, 50),
+      t("sheep", "baa", "wobble", "Бе-е-е!", 18, 80),
+      t("horse", "neigh", "hop", "И-го-го!", 50, 78),
+      t("mouse", "rustle", "shake", "Пи-пи!", 82, 80),
+    ],
+  },
+  {
+    id: "nasekomye",
+    title: "Насекомые",
+    icon: SHAPES.butterfly!.svg,
+    spots: [
+      t("butterfly", "whoosh", "float", "Порх-порх!", 18, 22),
+      t("bee", "bee", "float", "Ж-ж-ж!", 50, 20),
+      t("bumblebee", "bee", "float", "Ж-ж-ж!", 82, 22),
+      t("beetle", "bee", "wobble", "Жук-жук!", 32, 50),
+      t("ladybug", "pop", "hop", "Топ-топ!", 68, 50),
+      t("cricket", "cricket", "hop", "Стр-р-р!", 18, 80),
       t("snail", "rustle", "wobble", "Ползу-ползу", 82, 80),
+    ],
+  },
+  {
+    id: "pticy",
+    title: "Птицы",
+    icon: SHAPES.bird!.svg,
+    spots: [
+      t("bird", "tweet", "hop", "Чик-чирик!", 18, 22),
+      t("owl", "owl", "wobble", "Ух-ух!", 50, 20),
+      t("titmouse", "tweet", "bounce", "Чик-чирик!", 82, 22),
+      t("parrot", "tweet", "wobble", "Кра-кра!", 28, 50),
+      t("duck", "quack", "hop", "Кря-кря!", 72, 50),
+      t("bird2", "tweet", "hop", "Фью-фью!", 18, 80),
+      t("rooster", "cluck", "shake", "Ку-ка-реку!", 50, 78),
+      t("penguin", "honk", "wobble", "Кря!", 82, 80),
     ],
   },
   {
@@ -127,14 +167,29 @@ export const SCENES: TapScene[] = [
     title: "Кухня",
     icon: SHAPES.teapot!.svg,
     spots: [
-      t("clock", "click", "shake", "Тик-так!", 18, 20),
-      t("lamp", "click", "swing", "Щёлк!", 50, 18),
-      t("teapot", "bubble", "shake", "Буль-буль!", 82, 22),
-      t("cup", "ding", "wobble", "Дзынь!", 28, 50),
-      t("glass", "pour", "wobble", "Буль!", 72, 50),
+      t("teapot", "bubble", "shake", "Буль-буль!", 18, 20),
+      t("cup", "ding", "wobble", "Дзынь!", 50, 18),
+      t("glass", "pour", "wobble", "Буль!", 82, 22),
+      t("spoon", "clack", "spin", "Динь!", 28, 50),
+      t("bread", "munch", "squash", "Хрум!", 72, 50),
       t("apple", "munch", "squash", "Хрум!", 18, 80),
-      t("spoon", "clack", "spin", "Динь!", 50, 80),
-      t("egg", "pop", "wobble", "Тук-тук!", 82, 80),
+      t("egg", "pop", "wobble", "Тук-тук!", 50, 80),
+      t("cheese", "yum", "bounce", "Ням!", 82, 80),
+    ],
+  },
+  {
+    id: "ogorod",
+    title: "Огород",
+    icon: artImg("farmCarrot"),
+    spots: [
+      t("farmCarrot", "munch", "hop", "Хрум!", 18, 22),
+      t("farmGrain", "rustle", "shake", "Шур-шур!", 50, 20),
+      t("corn", "rustle", "wobble", "Шурх!", 82, 22),
+      t("pumpkin", "thump", "squash", "Бух!", 28, 50),
+      t("potato", "pop", "wobble", "Тук!", 72, 50),
+      t("tomato", "pop", "hop", "Чпок!", 18, 80),
+      t("cucumber", "munch", "wobble", "Хрум!", 50, 78),
+      t("radish", "munch", "hop", "Хрусть!", 82, 80),
     ],
   },
   {
@@ -190,9 +245,9 @@ export const SCENES: TapScene[] = [
       t("hedgehog", "hedgehog", "wobble", "Пых-пых!", 17, 29),
       t("squirrel", "squirrel", "hop", "Цок-цок!", 40, 24),
       t("bear", "bear", "bounce", "Р-р-р!", 63, 29),
-      t("bumblebee", "bee", "float", "Ж-ж-ж!", 85, 24),
-      t("cricket", "cricket", "hop", "Стр-р-р!", 17, 73),
-      t("titmouse", "tweet", "bounce", "Чик-чирик!", 40, 68),
+      t("deer", "whoosh", "hop", "Цок!", 85, 24),
+      t("raccoon", "rustle", "wobble", "Шур-шур!", 17, 73),
+      t("frog", "frog", "hop", "Ква-ква!", 40, 68),
       t("fern", "rustle", "swing", "Шур-шур!", 63, 73),
       t("acorn", "drop", "squash", "Тук!", 85, 68),
     ],
@@ -205,11 +260,11 @@ export const SCENES: TapScene[] = [
       t("farmBell", "ding", "swing", "Динь!", 17, 27),
       t("farmBucket", "splash", "wobble", "Плеск!", 39, 27),
       t("farmWateringCan", "spray", "swing", "Пш-ш!", 61, 27),
-      t("farmCarrot", "munch", "hop", "Хрум!", 83, 27),
-      t("farmCheese", "yum", "bounce", "Ням!", 17, 73),
-      t("farmBroom", "whoosh", "swing", "Вжух!", 39, 73),
-      t("farmGate", "clack", "wobble", "Клац!", 61, 73),
-      t("farmGrain", "rustle", "shake", "Шур-шур!", 83, 73),
+      t("farmBroom", "whoosh", "swing", "Вжух!", 83, 27),
+      t("farmGate", "clack", "wobble", "Клац!", 17, 73),
+      t("fence", "clack", "shake", "Тук-тук!", 39, 73),
+      t("barn", "thump", "wobble", "Бух!", 61, 73),
+      t("wickerBasket", "rustle", "shake", "Шур-шур!", 83, 73),
     ],
   },
   {

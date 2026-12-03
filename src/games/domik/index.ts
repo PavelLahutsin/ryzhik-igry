@@ -7,6 +7,7 @@ import { OBJECTS } from "../../shared/objects";
 import { goHome } from "../../shared/router";
 import { reducedMotion, useStyles } from "../../shared/style";
 import { confirmLeave, hint, svgNode, toolbar } from "../../shared/ui";
+import { voiceIdFor } from "../../shared/voice-lines";
 import baseCss from "../../shared/base.css?inline";
 import { createScope } from "../../shared/lifecycle";
 import css from "./style.css?inline";
@@ -49,6 +50,12 @@ const CARRY_NAME: Record<CarryId, string> = {
 };
 const CARRY_SIZE = 110;
 const MAX_CARRY = 8;
+
+function speak(text: string): void {
+  const id = voiceIdFor(text);
+  if (id) audio.say(id);
+}
+
 
 type CharState = { id: CharId; x: number; y: number; seat: string | null };
 type SceneMemory = { chars: CharState[]; props: Record<string, { n: number; on: boolean }> };
@@ -140,6 +147,9 @@ export function mount(root: HTMLElement): () => void {
     view.classList.toggle("is-night", night);
     repaintNight?.();
     if (night) discover("night");
+    const dayNight = night ? "Ночь!" : "День!";
+    hint(view, dayNight, 1600);
+    speak(dayNight);
   });
 
   function show(i: number): void {
@@ -269,6 +279,7 @@ export function mount(root: HTMLElement): () => void {
           st.on = !st.on;
           paintProp(prop);
           audio.play("whoosh");
+          bubbleAt(c.x, prop.y, "Шторки!");
           break;
         case "lamp":
           st.on = !st.on;
@@ -276,6 +287,7 @@ export function mount(root: HTMLElement): () => void {
           anim(node, "is-wiggle", 600);
           audio.play(st.on ? "ding" : "tap");
           paintDark();
+          bubbleAt(c.x, prop.y, st.on ? "Светло!" : "Темно!");
           break;
         case "clock":
           anim(node, "is-spin", 1300);
@@ -291,6 +303,7 @@ export function mount(root: HTMLElement): () => void {
           for (let i = 0; i < 8; i++) later(() => fx("note", c.x + 40, prop.y + 60, { dx: (Math.random() - 0.3) * 260, dy: -220, ms: 1500 }), i * 380);
           for (const ch of chars) if (!ch.state.seat) anim(ch.body, "is-dancing", 3200);
           later(() => (musicPlaying = false), 3300);
+          bubbleAt(c.x, prop.y, "Музыка!");
           break;
         case "toybox": {
           st.on = true;
@@ -303,6 +316,7 @@ export function mount(root: HTMLElement): () => void {
             st.on = false;
             paintProp(prop);
           }, 1200);
+          bubbleAt(c.x, prop.y, "Игрушка!");
           break;
         }
         case "plant":
@@ -310,11 +324,13 @@ export function mount(root: HTMLElement): () => void {
           paintProp(prop);
           audio.play(st.n === 0 ? "tap" : "magic");
           if (st.n) burst("star", c.x, prop.y + 40, 3);
+          bubbleAt(c.x, prop.y, "Растёт!");
           break;
         case "frame":
           anim(node, "is-wiggle", 600);
           burst("heart", c.x, prop.y + 20, 4);
           audio.play("yum");
+          bubbleAt(c.x, prop.y, "Красиво!");
           break;
         case "sun":
           if (night) {
@@ -332,6 +348,7 @@ export function mount(root: HTMLElement): () => void {
           if (raining) break;
           raining = true;
           for (let i = 0; i < 18; i++) later(() => fx("drop", prop.x + 40 + Math.random() * (prop.w - 80), prop.y + prop.h - 20, { dy: 520, ms: 900 }), i * 80);
+          bubbleAt(c.x, prop.y, "Дождик!");
           for (let i = 0; i < 5; i++) later(() => audio.play("drip"), i * 260);
           later(() => {
             raining = false;
@@ -353,6 +370,7 @@ export function mount(root: HTMLElement): () => void {
           paintProp(prop);
           anim(node, "is-grow", 600);
           audio.play(st.n ? "magic" : "pop");
+          bubbleAt(c.x, prop.y, "Цветы!");
           break;
         case "appletree":
           anim(node, "is-shake", 600);
@@ -381,11 +399,13 @@ export function mount(root: HTMLElement): () => void {
             st.on = false;
             paintProp(prop);
           }, 1800);
+          bubbleAt(c.x, prop.y, "Чик-чирик!");
           break;
         case "butterfly":
           audio.play("sparkle");
           anim(node, "is-fly", 2600);
           audio.play("whoosh");
+          bubbleAt(c.x, prop.y, "Порх-порх!");
           break;
         case "carrots":
           if (st.n > 0) {
@@ -404,16 +424,19 @@ export function mount(root: HTMLElement): () => void {
           anim(node, "is-shake", 600);
           audio.play("whoosh");
           spawnCarry("cone", prop.x + 100 + Math.random() * 100, prop.y + 260, prop.x + 60 + Math.random() * 200, 760 + Math.random() * 60);
+          bubbleAt(c.x, prop.y, "Шишка!");
           break;
         case "mushrooms":
           anim(node, "is-boing", 600);
           audio.play("boing");
           spawnCarry("mushroom", c.x, prop.y + 40, prop.x + Math.random() * 200, 930 + Math.random() * 40);
+          bubbleAt(c.x, prop.y, "Грибок!");
           break;
         case "frog":
           anim(node, "is-jump", 900);
           audio.play("frog");
           later(() => burst("bubble", prop.x + 40, prop.y + 80, 3, 80), 600);
+          bubbleAt(c.x, prop.y, "Ква-ква!");
           break;
         case "oak":
           if (night) {
@@ -424,6 +447,7 @@ export function mount(root: HTMLElement): () => void {
             anim(node, "is-shake", 600);
             audio.play("whoosh");
             for (let i = 0; i < 7; i++) fx("leaf", prop.x + 40 + Math.random() * 240, prop.y + 120 + Math.random() * 120, { dx: (Math.random() - 0.5) * 160, dy: 260 + Math.random() * 120, ms: 1600, delay: i * 90 });
+            bubbleAt(c.x, prop.y, "Шур-шур!");
           }
           break;
         case "bush":
@@ -449,6 +473,7 @@ export function mount(root: HTMLElement): () => void {
           audio.play("drip");
           later(() => audio.play("splash"), 700);
           later(() => burst("bubble", fx0 + 100, prop.y + 70, 4, 100), 700);
+          bubbleAt(c.x, prop.y, "Плюх!");
           break;
         }
         case "stump":
@@ -462,12 +487,14 @@ export function mount(root: HTMLElement): () => void {
           paintProp(prop);
           anim(node, prop.tap === "turn" ? "is-wiggle" : "is-boing", 600);
           audio.play(prop.tap === "turn" ? "flip" : "clack");
+          bubbleAt(c.x, prop.y, prop.tap === "turn" ? "Листаем!" : "Пирамидка!");
           break;
         case "chime":
           st.n = cycle(st.n, 3);
           anim(node, "is-wiggle", 600);
           audio.tone(NOTES[st.n * 2]!, 0.35);
           burst("note", c.x, c.y, 3);
+          bubbleAt(c.x, prop.y, "Динь!");
           break;
         case "sprinkle":
           st.n = cycle(st.n, 3);
@@ -475,12 +502,14 @@ export function mount(root: HTMLElement): () => void {
           anim(node, "is-wiggle", 600);
           audio.play("drip");
           for (let i = 0; i < 3; i++) fx("drop", prop.x + 16, c.y, { dx: -28 - i * 9, dy: 55, delay: i * 80, ms: 500 });
+          bubbleAt(c.x, prop.y, "Кап-кап!");
           break;
         case "sway":
           st.n = cycle(st.n, 3);
           paintProp(prop);
           anim(node, "is-shake", 600);
           audio.play(prop.id === "rocker" ? "clack" : "rustle");
+          bubbleAt(c.x, prop.y, "Кач-кач!");
           break;
         case "paddle":
         case "quack":
@@ -489,16 +518,19 @@ export function mount(root: HTMLElement): () => void {
           anim(node, "is-bobbing", 800);
           audio.play(prop.tap === "quack" ? "honk" : "splash");
           burst("bubble", c.x, prop.y + prop.h * .8, 3);
+          bubbleAt(c.x, prop.y, prop.tap === "quack" ? "Кря-кря!" : "Плеск!");
           break;
         case "flap":
           st.on = !st.on;
           paintProp(prop);
           anim(node, "is-wiggle", 600);
           audio.play("rustle");
+          bubbleAt(c.x, prop.y, "Хлоп!");
           break;
         case "drum":
           anim(node, "is-boing", 600);
           audio.play(prop.id === "bridge" ? "clack" : "thump");
+          bubbleAt(c.x, prop.y, "Бум-бум!");
           break;
         case "none":
           break;
@@ -516,6 +548,7 @@ export function mount(root: HTMLElement): () => void {
       node.style.top = pct(y, WORLD_H);
       fxLayer.append(node);
       later(() => node.remove(), 1700);
+      speak(text);
     }
 
     // ---------------- darkness
@@ -584,6 +617,7 @@ export function mount(root: HTMLElement): () => void {
       const b = el("p", { class: "dm-bubble", text });
       ch.node.append(b);
       later(() => b.remove(), 1600);
+      speak(text);
     }
 
     function sleepTick(ch: CharRun): void {
@@ -817,7 +851,11 @@ export function mount(root: HTMLElement): () => void {
 
   show(current);
   void finds.load().then((list) => {
-    if (list.length === 0) hint(view, "Коснись лампы или перетащи героя!", 3200);
+    if (list.length === 0) {
+      const tip = "Жми на картинки и перетаскивай героев. Сверху можно сменить день и ночь.";
+      hint(view, tip, 4200);
+      speak(tip);
+    }
   });
   return () => {
     stopScene?.();

@@ -3460,3 +3460,11 @@ ${eye(84, 76, 5)}${eye(116, 76, 5)}${smile(93, 88, 107, 5, 3)}`,
 ];
 
 export const levels = pictures;
+
+// Route indices (including winter links) belong to `levels`, not the curriculum.
+// Keep the authored long-path sequence: continuous movement matters more there
+// than the number of pen lifts. Equal-size pictures retain their original order.
+export const curriculum = worlds.flatMap(({ id }) => {
+  const group = levels.filter((picture) => picture.world === id);
+  return id === "paths" ? group : group.sort((a, b) => a.strokes.length - b.strokes.length);
+});

@@ -6,6 +6,7 @@ import { gameFinds } from "../../shared/finds";
 import { goHome } from "../../shared/router";
 import { reducedMotion, useStyles } from "../../shared/style";
 import { confirmLeave, hint, svgNode, toolbar } from "../../shared/ui";
+import { voiceIdFor } from "../../shared/voice-lines";
 import { centre, showDrag, showTap, whenIdle } from "../../shared/guide";
 import baseCss from "../../shared/base.css?inline";
 import { createScope } from "../../shared/lifecycle";
@@ -68,13 +69,14 @@ export function mount(root: HTMLElement): () => void {
   void finds.load().then((list) => {
     found = list.filter((id) => all.includes(id)).length;
     paintScore();
-    if (list.length === 0) hint(view, "Перетащи продукт на доску, сковородку, в кастрюлю или блендер — и угости гостя!", 3600);
+    if (list.length === 0) hint(view, "Положи еду на сковородку или в кастрюлю и угости гостя! Лишнее можно убрать в ведро.", 4200);
   });
 
   // ------------------------------------------------ guest
   const fig = el("img", { class: "kt-guest__fig", attrs: { alt: "", draggable: "false" } });
   const face = el("span", { class: "kt-face", attrs: { "aria-hidden": "true" } });
   const bubble = el("p", { class: "kt-bubble", attrs: { role: "status" } });
+  const mood = el("span", { class: "kt-mood", attrs: { hidden: "" } });
   const meter = el("span", { class: "kt-meter", attrs: { "aria-hidden": "true" } });
   const picker = el(
     "div",
@@ -94,13 +96,35 @@ export function mount(root: HTMLElement): () => void {
   const guestBox = el("section", { class: "kt-guest", attrs: { "aria-label": "Гость" } }, [
     svgNode(KITCHEN, "kt-guest__back"),
     picker,
-    el("div", { class: "kt-guest__stand" }, [fig, face, bubble]),
+    el("div", { class: "kt-guest__stand" }, [fig, face, mood, bubble]),
     el("div", { class: "kt-table" }, [svgNode(TABLE, "kt-table__art"), svgNode(PLATE, "kt-plate")]),
     meter,
   ]);
 
   function paintMeter(): void {
     meter.replaceChildren(...Array.from({ length: BITES_TO_FULL }, (_, i) => el("i", { class: i < bites ? "is-on" : "" })));
+  }
+
+  guestBox.querySelector(".kt-guest__stand")!.addEventListener("click", () => {
+    const tinted = ["is-yuck", "is-raw", "is-spicy", "is-burnt"].some((c) => fig.classList.contains(c));
+    if (!tinted && mood.hidden) return;
+    audio.unlock();
+    audio.play("tap");
+    clearMood();
+  });
+
+  const MOOD: Partial<Record<Reaction, string>> = {
+    yuck: "Не любит",
+    raw: "Не любит",
+    love: "Любит!",
+    yum: "Вкусно!",
+  };
+
+  function clearMood(): void {
+    fig.className = "kt-guest__fig";
+    face.classList.remove("is-on");
+    mood.hidden = true;
+    mood.textContent = "";
   }
 
   function pickGuest(id: GuestId): void {
@@ -112,7 +136,7 @@ export function mount(root: HTMLElement): () => void {
     fig.src = character(id);
     fig.alt = GUESTS[id].name;
     for (const b of picker.querySelectorAll<HTMLElement>(".kt-picker__btn")) b.classList.toggle("is-on", b.dataset.id === id);
-    face.classList.remove("is-on");
+    clearMood();
     replayClass(fig, "is-hop");
     const hello: Record<GuestId, string> = {
       ryzhik: "Я хочу есть!",
@@ -125,10 +149,18 @@ export function mount(root: HTMLElement): () => void {
     say(hello[id]);
   }
 
-  function say(text: string, ms = 1800): void {
+  function speak(text: string, fallback?: string): void {
+    const id = voiceIdFor(text);
+    if (id && audio.hasVoice(id)) audio.say(id);
+    else if (fallback) audio.say(fallback);
+    else if (id) audio.say(id);
+  }
+
+  function say(text: string, ms = 1800, fallback?: string): void {
     bubble.textContent = text;
     replayClass(bubble, "is-open");
     later(() => bubble.classList.remove("is-open"), ms);
+    speak(text, fallback);
   }
 
 
@@ -171,10 +203,26 @@ export function mount(root: HTMLElement): () => void {
       fig.className = "kt-guest__fig";
       replayClass(fig, `is-${r}`);
       audio.play(SOUND[r]);
-      if (r === "yum" || r === "love") audio.say("v26");
-      if (r === "yuck") audio.say("v27");
+      const fallback = r === "yum" || r === "love" ? "v26" : r === "yuck" ? "v27" : undefined;
       const list = SAY[r];
-      say(list[Math.floor(Math.random() * list.length)]!);
+      say(list[Math.floor(Math.random() * list.length)]!, 1800, fallback);
+      const moodText = MOOD[r];
+      if (moodText) {
+        mood.hidden = false;
+        mood.textContent = moodText;
+        mood.classList.toggle("is-no", r === "yuck" || r === "raw");
+        mood.classList.toggle("is-yes", r === "love" || r === "yum");
+      } else {
+        mood.hidden = true;
+        mood.textContent = "";
+      }
+      if (r === "yuck" || r === "raw") {
+        later(() => {
+          if (guest !== who) return;
+          hint(view, "Нажми на гостя — снова обычный вид.", 2800);
+          speak("Нажми на гостя — снова обычный вид.");
+        }, 1600);
+      }
       if (r === "love") puff("heart", 6);
       if (r === "spicy") puff("steam", 7);
       if (r === "burnt") puff("smoke", 6);
@@ -211,7 +259,23 @@ export function mount(root: HTMLElement): () => void {
     );
     return { op, node, slot, contents: [], done: false, chops: 0, timer: 0 };
   });
-  const bin = el("div", { class: "kt-bin", attrs: { role: "img", "aria-label": "Ведро: убрать" } }, [svgNode(BIN, "kt-bin__art")]);
+  const bin = el(
+    "button",
+    {
+      class: "kt-bin",
+      attrs: { type: "button", "aria-label": "Ведро: убери, что не нужно" },
+      on: {
+        click: () => {
+          audio.unlock();
+          audio.play("tap");
+          hint(view, "Сюда тащи, что не нужно.", 2600);
+          speak("Сюда тащи, что не нужно.");
+        },
+      },
+    },
+    [svgNode(BIN, "kt-bin__art"), el("span", { class: "kt-bin__name", text: "Убрать" })],
+  );
+
 
   function paintTool(t: ToolRun): void {
     for (const n of t.slot.querySelectorAll(".kt-dish")) n.remove();
@@ -285,6 +349,8 @@ export function mount(root: HTMLElement): () => void {
     window.clearTimeout(t.timer);
     t.node.classList.add("is-busy");
     audio.play(t.op === "fry" ? "sizzle" : "bubble");
+    if (t.op === "fry") say("Жарим!", 1200);
+    if (t.op === "boil") say("Варим!", 1200);
     t.timer = window.setTimeout(() => finish(t), 1700);
   }
 
@@ -362,6 +428,7 @@ export function mount(root: HTMLElement): () => void {
         onStart: () => {
           audio.unlock();
           audio.play("pick");
+          say(`${INGREDIENTS[id].name}!`, 1400);
         },
         onMove: (p) => {
           for (const t of tools) t.node.classList.toggle("is-over", inside(t.node, p, 6));
