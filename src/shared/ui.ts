@@ -138,7 +138,7 @@ export function hint(parent: HTMLElement, text: string, ms = 1800): void {
  * Confirm leaving a game in progress. «Играть дальше» stays; «В домик»
  * runs onLeave once. Does not touch history or the browser back button.
  */
-export function confirmLeave(onLeave: () => void): void {
+export function confirmLeave(onLeave: () => void, opts?: { leaveLabel?: string }): void {
   if (document.querySelector("dialog.leave")) return;
 
   const back = document.querySelector<HTMLElement>(".btn--back");
@@ -155,7 +155,7 @@ export function confirmLeave(onLeave: () => void): void {
   const leave = el(
     "button",
     { class: "btn btn--ghost", attrs: { type: "button" }, on: { click: () => choose(true) } },
-    [el("span", { text: "В домик" })],
+    [el("span", { text: opts?.leaveLabel ?? "В домик" })],
   );
   const dialog = el("dialog", { class: "leave", attrs: { "aria-modal": "true", "aria-labelledby": "leave-title", "aria-describedby": "leave-text" } }, [
     el("h2", { attrs: { id: "leave-title" }, text: "Вернуться в домик?" }),

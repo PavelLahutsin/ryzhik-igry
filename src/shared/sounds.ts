@@ -14,7 +14,7 @@ export const SOUND_KINDS = [
   // building
   "clack", "chug", "toot", "rocket", "honk", "splash",
   // nature & animals
-  "tweet", "drip", "meow", "woof", "frog", "owl", "squirrel", "hedgehog", "bear", "bee", "cricket",
+  "tweet", "drip", "meow", "woof", "frog", "owl", "squirrel", "hedgehog", "bear", "bee", "cricket", "cluck", "oink", "baa", "neigh", "quack",
   // kartinka & coloring
   "buzz", "powerup", "hurt", "flip",
 ] as const;
@@ -212,6 +212,21 @@ const R: Record<SoundKind, Recipe> = {
   bee: (c, o, t) => tone(c, o, t, 220, 0.6, { to: 260, type: "sawtooth", vol: 0.03, attack: 0.05, vibrato: 25 }),
   cricket: (c, o, t) => {
     for (let i = 0; i < 6; i++) tone(c, o, t + i * 0.05, 4200, 0.03, { vol: 0.025 });
+  },
+  cluck: (c, o, t) => {
+    for (let i = 0; i < 3; i++) tone(c, o, t + i * 0.09, 420, 0.06, { to: 280, type: "square", vol: 0.04 });
+  },
+  oink: (c, o, t) => {
+    tone(c, o, t, 220, 0.12, { to: 140, type: "sawtooth", vol: 0.05, attack: 0.02 });
+    tone(c, o, t + 0.14, 180, 0.16, { to: 110, type: "sawtooth", vol: 0.04 });
+  },
+  baa: (c, o, t) => tone(c, o, t, 340, 0.45, { to: 280, type: "triangle", vol: 0.06, attack: 0.06, vibrato: 10 }),
+  neigh: (c, o, t) => {
+    tone(c, o, t, 520, 0.35, { to: 360, type: "sawtooth", vol: 0.04, attack: 0.05, vibrato: 14 });
+    tone(c, o, t + 0.28, 400, 0.35, { to: 240, type: "sawtooth", vol: 0.03, vibrato: 18 });
+  },
+  quack: (c, o, t) => {
+    for (let i = 0; i < 2; i++) tone(c, o, t + i * 0.16, 280, 0.1, { to: 200, type: "square", vol: 0.045 });
   },
   // ---- kartinka & coloring
   buzz: (c, o, t) => tone(c, o, t, 180, 0.35, { to: 140, type: "sawtooth", vol: 0.04, vibrato: 30 }),

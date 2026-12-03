@@ -1,4 +1,5 @@
-/* «Нажми и послушай» */
+/* «Мир звуков» */
+
 .game--tapni { padding-bottom: 10px; }
 .tp-stage { padding: 0; }
 .tp-scene {
@@ -21,6 +22,15 @@
 }
 .tp-scene--priroda { background: linear-gradient(#cfeaf7 0 38%, #b9dd9a 38% 86%, #9fd3ec 86% 100%); }
 .tp-scene--prazdnik { background: linear-gradient(#fde0ea 0 40%, #fff3c4 40% 72%, #f7d9a8 72% 100%); }
+.tp-scene--nasekomye { background: linear-gradient(#d9f2c8 0 40%, #f4e4a8 40% 100%); }
+.tp-scene--pticy { background: linear-gradient(#b9e0f5 0 55%, #c8e8a8 55% 100%); }
+.tp-scene--ogorod { background: linear-gradient(#cfeaf7 0 28%, #c5e38a 28% 100%); }
+.tp-scene--more { background: linear-gradient(#9fd3ec 0 55%, #65c9c2 55% 100%); }
+.tp-scene--les { background: linear-gradient(#cfe8c0 0 30%, #7aaa5a 30% 100%); }
+.tp-scene--ferma { background: linear-gradient(#cfeaf7 0 32%, #e9c08f 32% 70%, #b9dd9a 70% 100%); }
+.tp-scene--zima { background: linear-gradient(#d8ecf8 0 55%, #f4f7fb 55% 100%); }
+.tp-scene--cirk { background: linear-gradient(#fde0ea 0 35%, #fff3c4 35% 100%); }
+.tp-scene--zabavy { background: linear-gradient(#fff3c4 0 40%, #f7d9a8 40% 100%); }
 .tp-spot {
   position: absolute;
   width: min(25vw, 19vh, 150px);
@@ -69,7 +79,7 @@
 }
 .tp-score.is-bump { animation: toy-bounce 500ms cubic-bezier(0.3, 1.6, 0.5, 1); }
 @media (max-width: 420px) {
-  /* v23: 12 icon-only tabs (11 scenes + toys) sit on two rows of six on a 360px phone. */
+  /* v30: 15 icon-only tabs (14 scenes + toys) wrap on a 360px phone. */
   .tp-tab { padding: 2px; min-height: 40px; }
   .tp-tab__name { display: none; }
   .tp-tab__icon, .tp-tab__icon svg, .tp-tab__icon img { width: 32px; height: 32px; }
@@ -82,8 +92,8 @@
     grid-template-rows: auto minmax(0, 1fr);
     gap: 8px;
   }
-  .game--tapni > .toolbar { grid-column: 1 / -1; }
-  /* v23: 12 tabs — two columns, so they fit a 360px-high phone in landscape. */
+  .game--tapni > .toolbar, .game--tapni > .tp-tip { grid-column: 1 / -1; }
+  /* v30: 15 tabs — two columns in landscape. */
   .tp-tabs { display: grid; grid-template-columns: repeat(2, auto); align-content: center; gap: 6px; }
   .tp-tab { padding: 3px; min-height: 40px; }
   .tp-tab.is-on { transform: translateX(-3px) scale(1.06); }
@@ -91,4 +101,13 @@
   .tp-tab__icon, .tp-tab__icon svg, .tp-tab__icon img { width: 32px; height: 32px; }
   .tp-toys { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .tp-spot { width: min(16vw, 22vh, 120px); height: min(16vw, 22vh, 120px); }
+}
+
+.tp-tip {
+  margin: 0 16px 4px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: center;
+  flex: 0 0 auto;
 }
