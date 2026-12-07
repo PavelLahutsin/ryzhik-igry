@@ -302,6 +302,7 @@ export const VOICE_LINES: Record<string, string> = {
   v289: "Ночь!",
   v290: "Жми на картинки и перетаскивай героев. Сверху можно сменить день и ночь.",
   v291: "Пирамидка!",
+  v292: "Нажми на стрелку, чтобы вернуть рисунок.",
 };
 
 /** When each line plays (also the list for NEEDED_ASSETS.json). */
@@ -578,6 +579,7 @@ export const VOICE_WHEN: Record<string, string> = {
   v289: "Домик: кнопка сменила на ночь",
   v290: "Домик: короткая подсказка при входе",
   v291: "Домик: песочница",
+  v292: "Свободное рисование: после очистки листа",
 };
 
 /** v13: the game's name, said when it opens (when its «Как играть» is not shown). */
@@ -642,8 +644,7 @@ export const HOWTO_VOICE: Record<string, string> = {
   domik: "v222",
   kuhnya: "v167",
   risovalka: "v28",
-  // No own line yet (the prompt list stays v01–v37): «Смотри, я покажу!».
-  bukvy: "v07",
+  bukvy: "v68",
   tochki: "v29",
   professii: "v30",
   stroyka: "v34",

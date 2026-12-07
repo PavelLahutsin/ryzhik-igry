@@ -746,7 +746,7 @@ img.star:not(.is-on) {
     min-height: 44px;
   }
   .win__card .btn {
-    min-height: 48px;
+    min-height: 56px;
     font-size: 18px;
   }
 }

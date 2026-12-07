@@ -1700,8 +1700,8 @@ img.art-img {
   appearance: none;
   border: 0;
   flex: none;
-  min-width: 48px;
-  min-height: 48px;
+  min-width: 56px;
+  min-height: 56px;
   padding: 6px 14px;
   border-radius: 999px;
   display: inline-flex;

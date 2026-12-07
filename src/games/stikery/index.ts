@@ -191,10 +191,7 @@ export function mount(root: HTMLElement): () => void {
       undo = pic.items;
       pic = { ...pic, items: [] };
       audio.play("whoosh");
-      scope.later(() => {
-        undo = null;
-        paintTools();
-      }, 6000);
+      // Keep undo until the next edit or leaving the picture.
     }
     save();
     paintAll();
