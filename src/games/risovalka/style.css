@@ -388,8 +388,9 @@
 }
 .rv-free__color,
 .rv-free__tool {
-  width: 52px;
-  height: 52px;
+  min-width: 56px;
+  width: 56px;
+  height: 56px;
   border: 0;
   border-radius: 50%;
   box-shadow: 0 0 0 3px #fff, 0 3px 0 3px rgba(59, 46, 37, 0.18);
@@ -442,12 +443,8 @@
     justify-content: center;
   }
 }
-@media (max-height: 500px) {
-  .rv-free__color,
-  .rv-free__tool {
-    width: 44px;
-    height: 44px;
-  }
+@media (max-height: 500px) and (min-aspect-ratio: 5/4) {
+  .rv-free__palette { justify-content: flex-start; overflow-y: auto; padding: 8px; }
 }
 
 /* A slip off the line: the board flashes softly. */

@@ -151,8 +151,8 @@
 .kt-picker__btn {
   appearance: none;
   border: 0;
-  width: 54px;
-  height: 54px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   padding: 2px;
   background: var(--surface);
@@ -394,6 +394,7 @@
 .kt-tool.is-wiggle { animation: kt-nod 400ms ease; }
 
 .kt-bin {
+  min-height: 56px;
   appearance: none;
   border: 0;
   background: transparent;
@@ -478,7 +479,7 @@
 @media (max-aspect-ratio: 5/4) and (max-width: 600px) {
   .kt-tool { min-height: 80px; }
   .kt-tool__name { font-size: 13px; } /* v13: was 11; «Сковородка» must fit a 64 px tool */
-  .kt-bin { width: 44px; }
+  .kt-bin { width: 56px; }
 }
 
 @media (min-aspect-ratio: 5/4) {
@@ -493,9 +494,8 @@
   .kt-tool__name { display: none; }
   .kt-pantry { padding: 6px; gap: 5px; }
   .kt-food { padding: 3px; border-radius: 12px; }
-  .kt-picker__btn { width: 48px; height: 48px; }
   .kt-picker { gap: 4px; left: 6px; top: 6px; }
-  .kt-bin { width: 40px; }
+  .kt-bin { width: 56px; }
 }
 
 /* ---------------- keyframes */

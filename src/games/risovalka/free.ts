@@ -97,38 +97,67 @@ export function freeRoute(root: HTMLElement): () => void {
     erasing = true;
     paint();
   }
-  function wipe(): void {
-    audio.play("magic");
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // One undo step, local to this sheet. A canvas copy survives rotation too.
+  const copy = (): HTMLCanvasElement => {
+    const sheet = document.createElement("canvas");
+    sheet.width = canvas.width;
+    sheet.height = canvas.height;
+    sheet.getContext("2d")!.drawImage(canvas, 0, 0);
+    return sheet;
+  };
+  let saved: HTMLCanvasElement | null = null;
+  // Ink in its own pixels. Resize always scales from this, so flipping the
+  // phone back and forth does not shrink the drawing.
+  let ink: HTMLCanvasElement | null = null;
+  let sized = false;
+  let scale = 1;
+  let last: { x: number; y: number } | null = null;
+  let pointer: number | null = null;
+  function clearLabel(): void {
+    const label = saved ? "Вернуть рисунок" : "Чистый лист";
+    clear.setAttribute("aria-label", label);
+    clear.firstElementChild!.textContent = saved ? "↶" : "Чистый лист";
+  }
+  function redraw(sheet?: HTMLCanvasElement): void {
     ctx.fillStyle = "#fffdf8";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.restore();
+    if (!sheet || !sheet.width || !sheet.height) return;
+    const k = Math.min(canvas.width / sheet.width, canvas.height / sheet.height);
+    if (!Number.isFinite(k) || k <= 0) return;
+    const w = sheet.width * k, h = sheet.height * k;
+    ctx.drawImage(sheet, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+  }
+  function wipe(): void {
+    audio.play("magic");
+    if (saved) {
+      redraw(saved);
+      ink = saved;
+      saved = null;
+    } else {
+      saved = ink ?? copy();
+      redraw();
+      ink = copy();
+      audio.say("v292");
+    }
+    clearLabel();
   }
 
-  // Keep the drawing when the screen turns: copy it into the new size.
-  let scale = 1;
   const fit = (): void => {
     const r = paper.getBoundingClientRect();
     if (r.width < 10 || r.height < 10) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.round(r.width * dpr);
-    const h = Math.round(r.height * dpr);
+    const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
     if (w === canvas.width && h === canvas.height) return;
-    const old = canvas.width > 0 && canvas.height > 0 ? ctx.getImageData(0, 0, canvas.width, canvas.height) : null;
-    const oldW = canvas.width;
-    const oldH = canvas.height;
+    if (pointer !== null) ink = copy();
     canvas.width = w;
     canvas.height = h;
     scale = dpr;
-    ctx.fillStyle = "#fffdf8";
-    ctx.fillRect(0, 0, w, h);
-    if (old) {
-      const tmp = document.createElement("canvas");
-      tmp.width = oldW;
-      tmp.height = oldH;
-      tmp.getContext("2d")!.putImageData(old, 0, 0);
-      ctx.drawImage(tmp, 0, 0);
+    if (sized) redraw(ink ?? undefined);
+    else {
+      ctx.fillStyle = "#fffdf8";
+      ctx.fillRect(0, 0, w, h);
+      ink = copy();
+      sized = true;
     }
   };
   const ro = new ResizeObserver(fit);
@@ -136,8 +165,6 @@ export function freeRoute(root: HTMLElement): () => void {
   scope.add(() => ro.disconnect());
   fit();
 
-  let last: { x: number; y: number } | null = null;
-  let pointer: number | null = null;
   const at = (e: PointerEvent): { x: number; y: number } => {
     const r = canvas.getBoundingClientRect();
     return { x: (e.clientX - r.left) * scale, y: (e.clientY - r.top) * scale };
@@ -161,6 +188,7 @@ export function freeRoute(root: HTMLElement): () => void {
   const down = (e: PointerEvent): void => {
     if (pointer !== null) return;
     audio.unlock();
+    if (saved) { saved = null; clearLabel(); }
     pointer = e.pointerId;
     canvas.setPointerCapture?.(e.pointerId);
     last = at(e);
@@ -180,6 +208,7 @@ export function freeRoute(root: HTMLElement): () => void {
     if (e.pointerId !== pointer) return;
     pointer = null;
     last = null;
+    ink = copy();
   };
   canvas.style.touchAction = "none";
   canvas.addEventListener("pointerdown", down);
