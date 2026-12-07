@@ -106,6 +106,13 @@ export function freeRoute(root: HTMLElement): () => void {
     return sheet;
   };
   let saved: HTMLCanvasElement | null = null;
+  // Ink in its own pixels. Resize always scales from this, so flipping the
+  // phone back and forth does not shrink the drawing.
+  let ink: HTMLCanvasElement | null = null;
+  let sized = false;
+  let scale = 1;
+  let last: { x: number; y: number } | null = null;
+  let pointer: number | null = null;
   function clearLabel(): void {
     const label = saved ? "Вернуть рисунок" : "Чистый лист";
     clear.setAttribute("aria-label", label);
@@ -114,8 +121,9 @@ export function freeRoute(root: HTMLElement): () => void {
   function redraw(sheet?: HTMLCanvasElement): void {
     ctx.fillStyle = "#fffdf8";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    if (!sheet) return;
+    if (!sheet || !sheet.width || !sheet.height) return;
     const k = Math.min(canvas.width / sheet.width, canvas.height / sheet.height);
+    if (!Number.isFinite(k) || k <= 0) return;
     const w = sheet.width * k, h = sheet.height * k;
     ctx.drawImage(sheet, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
   }
@@ -123,35 +131,40 @@ export function freeRoute(root: HTMLElement): () => void {
     audio.play("magic");
     if (saved) {
       redraw(saved);
+      ink = saved;
       saved = null;
     } else {
-      saved = copy();
+      saved = ink ?? copy();
       redraw();
+      ink = copy();
       audio.say("v292");
     }
     clearLabel();
   }
 
-  let scale = 1;
   const fit = (): void => {
     const r = paper.getBoundingClientRect();
     if (r.width < 10 || r.height < 10) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
     if (w === canvas.width && h === canvas.height) return;
-    const sheet = copy();
+    if (pointer !== null) ink = copy();
     canvas.width = w;
     canvas.height = h;
     scale = dpr;
-    redraw(sheet);
+    if (sized) redraw(ink ?? undefined);
+    else {
+      ctx.fillStyle = "#fffdf8";
+      ctx.fillRect(0, 0, w, h);
+      ink = copy();
+      sized = true;
+    }
   };
   const ro = new ResizeObserver(fit);
   ro.observe(paper);
   scope.add(() => ro.disconnect());
   fit();
 
-  let last: { x: number; y: number } | null = null;
-  let pointer: number | null = null;
   const at = (e: PointerEvent): { x: number; y: number } => {
     const r = canvas.getBoundingClientRect();
     return { x: (e.clientX - r.left) * scale, y: (e.clientY - r.top) * scale };
@@ -195,6 +208,7 @@ export function freeRoute(root: HTMLElement): () => void {
     if (e.pointerId !== pointer) return;
     pointer = null;
     last = null;
+    ink = copy();
   };
   canvas.style.touchAction = "none";
   canvas.addEventListener("pointerdown", down);
