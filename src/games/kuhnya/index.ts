@@ -384,6 +384,7 @@ export function mount(root: HTMLElement): () => void {
       return;
     }
     if (t.op === "blend" && !t.done && !t.node.classList.contains("is-busy")) {
+      window.clearTimeout(t.timer);
       t.node.classList.add("is-busy");
       audio.play("blend");
       later(() => audio.play("blend"), 400);

@@ -153,6 +153,13 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
   };
 
   let noteTimer = 0;
+  let navTimer = 0;
+  const audioTimers: number[] = [];
+  const laterAudio = (fn: () => void, ms: number): void => {
+    audioTimers.push(window.setTimeout(() => {
+      if (!disposed) fn();
+    }, ms));
+  };
   const flashNote = (text: string, ms = 1200): void => {
     note.textContent = text;
     window.clearTimeout(noteTimer);
@@ -184,7 +191,9 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
   resize();
   const resizeObs = new ResizeObserver(resize);
   resizeObs.observe(body);
-  requestAnimationFrame(resize);
+  const resizeFrame = requestAnimationFrame(() => {
+    if (!disposed) resize();
+  });
 
   const paintLives = (lost = false): void => {
     livesHud.setAttribute("aria-label", livesLabel(game.lives, game.maxLives));
@@ -220,13 +229,13 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
 
   const stopWin = game.on("win", () => {
     audio.play("reveal");
-    setTimeout(() => audio.play("win"), 500);
+    laterAudio(() => audio.play("win"), 500);
     percent.textContent = "100%";
     goalFill.style.width = "100%";
     note.textContent = "Картинка открыта!";
     paintEffects();
     const saved = markCompleted(level.id, starsFor(game.hits));
-    window.setTimeout(() => {
+    navTimer = window.setTimeout(() => {
       void saved.then(() => {
         if (!disposed) navigate(`/win/${level.id}`, { replace: true });
       });
@@ -245,7 +254,7 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
   });
   const stopRewind = game.on("rewind", () => {
     audio.play("buzz");
-    setTimeout(() => audio.play("hurt"), 120);
+    laterAudio(() => audio.play("hurt"), 120);
     audio.say("v14");
     paintLives(true);
     if (game.failed) return;
@@ -322,12 +331,16 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
   return () => {
     disposed = true;
     cancelAnimationFrame(frame);
+    cancelAnimationFrame(resizeFrame);
     resizeObs.disconnect();
     stopWin();
     stopCapture();
     stopRewind();
     stopItem();
     window.clearTimeout(noteTimer);
+    window.clearTimeout(navTimer);
+    for (const t of audioTimers) window.clearTimeout(t);
+    audioTimers.length = 0;
     stopFail();
     retryBtn.removeEventListener("click", restartLevel);
     canvas.removeEventListener("pointerdown", onDown);

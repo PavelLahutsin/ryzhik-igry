@@ -71,11 +71,15 @@ export function showIntro(
   host.append(box);
 
   let timers: number[] = [];
+  let runFrame = 0;
   const clear = (): void => {
     timers.forEach((t) => clearTimeout(t));
     timers = [];
+    if (runFrame) cancelAnimationFrame(runFrame);
+    runFrame = 0;
   };
   const run = (): void => {
+    if (!open) return;
     clear();
     svg.classList.remove("is-run");
     void svg.getBoundingClientRect();
@@ -119,6 +123,9 @@ export function showIntro(
   });
   box.addEventListener("pointerdown", (e) => e.stopPropagation());
   scope.add(close);
-  requestAnimationFrame(run);
+  runFrame = requestAnimationFrame(() => {
+    runFrame = 0;
+    run();
+  });
   return close;
 }

@@ -177,6 +177,19 @@ export function mount(root: HTMLElement): () => void {
   function runScene(scene: SceneDef, mem: SceneMemory): { stop: () => void; repaintNight: () => void } {
     const scope = createScope();
     const { later } = scope;
+    // Frames scheduled by this scene; all cancelled when the scene stops.
+    const frames = new Set<number>();
+    const frame = (fn: () => void): void => {
+      const id = requestAnimationFrame(() => {
+        frames.delete(id);
+        if (!scope.disposed) fn();
+      });
+      frames.add(id);
+    };
+    scope.add(() => {
+      for (const id of frames) cancelAnimationFrame(id);
+      frames.clear();
+    });
     const world = el("div", { class: `dm-world dm-world--${scene.id}` });
     const back = el("div", { class: "dm-back" });
     const dark = el("div", { class: "dm-dark", attrs: { "aria-hidden": "true" } });
@@ -709,8 +722,7 @@ export function mount(root: HTMLElement): () => void {
       world.append(node);
       placeCarry(item);
       const land = clampFoot(toX, toY, scene.floor + 40);
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
+      frame(() => frame(() => {
           node.classList.add("is-falling");
           item.x = land.x;
           item.y = land.y;
@@ -819,7 +831,7 @@ export function mount(root: HTMLElement): () => void {
     resize();
     repaintNight();
     // Start with Ryzhik in view on a scrolling phone.
-    requestAnimationFrame(() => {
+    frame(() => {
       const rz = chars.find((c) => c.state.id === "ryzhik");
       if (rz && scroller.classList.contains("is-scroll")) scroller.scrollLeft = rz.state.x * unit - scroller.clientWidth / 2;
       // On a phone held sideways show the ground, where everyone stands.
