@@ -43,6 +43,8 @@ describe("clearTips leaves no window listeners behind", () => {
     await Promise.resolve();
     expect(document.querySelector(".tip")).not.toBeNull();
 
+    // The pointerdown listener is armed on a 300 ms timer; advance past it.
+    vi.advanceTimersByTime(300);
     // pointerdown on the highlighted button: adds the capture-phase click
     // blocker whose removal is scheduled on a macrotask timer…
     btn.dispatchEvent(new Event("pointerdown", { bubbles: true }));

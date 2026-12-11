@@ -21,7 +21,7 @@ describe("detached-node guards", () => {
   });
 
   it("praiseOverlay does not focus a button after the overlay left the DOM", () => {
-    const overlay = praiseOverlay({ actions: [{ label: "Ещё раз", onClick: () => {} }] });
+    praiseOverlay({ actions: [{ label: "Ещё раз", onClick: () => {} }] });
     // Never attached: the 50 ms focus timer must skip it entirely.
     vi.advanceTimersByTime(100);
     expect(document.activeElement).toBe(document.body);
