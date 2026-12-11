@@ -108,11 +108,10 @@ export const HOWTO: Record<string, HowTo> = {
   professii: {
     title: "Профессии",
     steps: [
-      { move: "drag", from: { o: "cup" }, to: { c: "mishka" }, text: "Найди нужный предмет и отнеси его" },
-      { move: "swipe", from: { mark: "heart" }, text: "Иногда нужно потереть" },
-      { move: "tap", from: { mark: "star" }, text: "Найди опасный предмет и нажми на него" },
+      { move: "tap", from: { mark: "heart" }, text: "Выбери, кому помочь" },
+      { move: "drag", from: { o: "apple" }, to: { mark: "basket" }, text: "Ладошка покажет, что делать" },
     ],
-    rules: "Играем во врача, пожарного, продавца и учимся безопасности дома. Рыжик говорит, что сделать, а ладошка показывает, если ребёнок задумался. Доктор и пожарный действуют по шагам: предмет, который сделал своё дело (градусник, шланг, лестница…), уходит с подноса, а лишние предметы остаются — их нужно не перепутать. В магазине купленное полностью на полке становится серым с галочкой, потом оплачиваем монетками.",
+    rules: "Выбери профессию. Ветеринар лечит зверят, пожарный помогает на пожаре, в лавке собирают покупки, а дома ищут опасности на картинке.",
     develops: "Знания о профессиях и безопасности, внимание к инструкции, счёт до 10 (покупки и монетки).",
   },
   stroyka: {
@@ -231,7 +230,7 @@ for (const [id, spec] of Object.entries(STARS)) {
 }
 /** v12: every drag-and-drop game can be played with two taps, and a drop on empty space is no mistake. */
 export const TAP_TAP = "Можно и без перетаскивания: нажми на картинку (она подпрыгнет и засветится), потом нажми, куда её положить; нажми на неё ещё раз — передумали. Мимо цели — не ошибка: картинка просто вернётся.";
-for (const id of ["teni", "sortirovka", "odezhda", "stroyka", "mozaika", "formy", "professii", "kuhnya"]) {
+for (const id of ["teni", "sortirovka", "odezhda", "stroyka", "mozaika", "formy", "kuhnya"]) {
   const h = HOWTO[id];
   if (h) h.rules = `${h.rules} ${TAP_TAP}`;
 }

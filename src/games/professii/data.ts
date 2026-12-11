@@ -3,17 +3,17 @@ import type { ListLine, Step, Thing } from "./logic";
 
 export type SceneId = "zayka" | "kotik" | "mishka" | "house-fire" | "cat-tree" | "forest-fire";
 
-type Base = LevelInfo & { world: string; intro: string; done: string; icon: string };
+type Base = LevelInfo & { world: string; voice: string; done: string; icon: string };
 export type GuidedLevel = Base & { kind: "steps"; scene: SceneId; tools: string[]; steps: Step[]; start?: string[]; mood?: string };
 export type ShopLevel = Base & { kind: "shop"; list: ListLine[]; shelf: string[] };
 export type SafetyLevel = Base & { kind: "safety"; room: "kitchen" | "room"; things: Thing[] };
 export type Scenario = GuidedLevel | ShopLevel | SafetyLevel;
 
 export const worlds = [
-  { id: "doctor", title: "Доктор", color: "#6db3d4" },
-  { id: "fire", title: "Пожарный", color: "#e8463a" },
-  { id: "shop", title: "Магазин", color: "#7cc46a" },
-  { id: "safety", title: "Безопасный дом", color: "#ffb23f" },
+  { id: "doctor", title: "Ветеринар лечит зайку", color: "#6db3d4" },
+  { id: "fire", title: "Пожарный спешит на помощь", color: "#e8463a" },
+  { id: "shop", title: "Продавец собирает корзинку", color: "#7cc46a" },
+  { id: "safety", title: "Спасатель бережёт дом", color: "#ffb23f" },
 ];
 
 export const levels: Scenario[] = [
@@ -26,10 +26,10 @@ export const levels: Scenario[] = [
     scene: "zayka",
     start: ["sweat"],
     mood: "is-sad is-fever",
-    intro: "Ой, Зайка заболел! Давай его полечим.",
+    voice: "v296",
     tools: ["thermo", "medicine", "blanket", "tea", "bandage"],
     steps: [
-      { tool: "thermo", zone: "mouth", kind: "use", say: "Сначала измерим температуру. Дай Зайке градусник.", show: ["thermo"], done: "38,5 — жар! Будем лечить." },
+      { tool: "thermo", zone: "mouth", kind: "use", say: "Поднеси градусник ко рту.", show: ["thermo"], done: "38,5 — жар! Будем лечить." },
       { tool: "blanket", zone: "body", kind: "use", say: "Укроем Зайку тёплым одеялом.", hide: ["thermo", "sweat"], show: ["blanket"], mood: "" },
       { tool: "tea", zone: "mouth", kind: "use", say: "И напоим тёплым чаем с малиной.", show: ["tea", "hearts"], mood: "is-happy" },
     ],
@@ -44,13 +44,13 @@ export const levels: Scenario[] = [
     scene: "kotik",
     start: ["scratch"],
     mood: "is-sad",
-    intro: "Котёнок упал и поцарапал лапку. Поможем?",
+    voice: "v297",
     tools: ["cotton", "cream", "bandage", "sticker", "thermo"],
     steps: [
-      { tool: "cotton", zone: "paw", kind: "rub", say: "Протри лапку ваткой — поводи по ней туда-сюда.", hide: ["scratch"], show: ["clean"], done: "Чисто!" },
+      { tool: "cotton", zone: "paw", kind: "rub", say: "Протри лапку ваткой.", hide: ["scratch"], show: ["clean"], done: "Чисто!" },
       { tool: "cream", zone: "paw", kind: "use", say: "Помажем мазью, чтобы не болело.", show: ["cream"] },
       { tool: "bandage", zone: "paw", kind: "use", say: "Теперь забинтуем лапку.", show: ["bandage"], mood: "" },
-      { tool: "sticker", zone: "body", kind: "use", say: "Котёнок был смелым! Подари ему наклейку.", show: ["sticker", "hearts"], mood: "is-happy" },
+      { tool: "sticker", zone: "body", kind: "use", say: "Подари котёнку наклейку.", show: ["sticker", "hearts"], mood: "is-happy" },
     ],
     done: "Лапка заживёт! Котёнок мурлычет: спасибо!",
   },
@@ -62,7 +62,7 @@ export const levels: Scenario[] = [
     icon: "light",
     scene: "mishka",
     mood: "is-sad",
-    intro: "Мишутка охрип — болит горлышко.",
+    voice: "v298",
     tools: ["light", "spray", "scarf", "honey", "thermo", "cotton"],
     steps: [
       { tool: "light", zone: "mouth", kind: "use", say: "Скажи: «А-а-а!» Посвети фонариком в ротик.", show: ["light"], mood: "is-open", done: "Горлышко красное." },
@@ -79,7 +79,7 @@ export const levels: Scenario[] = [
     title: "Пожар в домике",
     icon: "water",
     scene: "house-fire",
-    intro: "Пожар! Пожарная машина уже приехала!",
+    voice: "v299",
     tools: ["hose", "water", "ladder", "bucket"],
     steps: [
       { tool: "hose", zone: "hydrant", kind: "use", say: "Подключи шланг к красной колонке с водой.", show: ["hose"], done: "Вода пошла!" },
@@ -96,7 +96,7 @@ export const levels: Scenario[] = [
     title: "Котёнок на дереве",
     icon: "ladder",
     scene: "cat-tree",
-    intro: "Котёнок залез на дерево и боится слезть!",
+    voice: "v300",
     tools: ["ladder", "glove", "milk", "hose"],
     steps: [
       { tool: "ladder", zone: "tree", kind: "use", say: "Поставь лестницу к дереву.", show: ["ladder"] },
@@ -112,13 +112,13 @@ export const levels: Scenario[] = [
     title: "Костёр в лесу",
     icon: "bucket",
     scene: "forest-fire",
-    intro: "Кто-то забыл костёр в лесу! Огонь ползёт по траве.",
+    voice: "v301",
     tools: ["bucket", "shovel", "hose", "glove"],
     steps: [
-      { tool: "bucket", zone: "pond", kind: "use", say: "Пожарный наберёт воду. Нажми на пруд.", show: ["splash"], done: "Полное ведро!" },
+      { tool: "bucket", zone: "pond", kind: "use", say: "Поднеси ведёрко к пруду.", show: ["splash"], done: "Полное ведро!" },
       { tool: "bucket", zone: "fire-a", kind: "rub", say: "Заливай костёр водой!" },
       { tool: "bucket", zone: "fire-b", kind: "rub", say: "Огонь в траве! Заливай и его." },
-      { tool: "shovel", zone: "embers", kind: "rub", say: "Засыпь угольки песком лопатой, чтобы не разгорелись.", show: ["sand", "hearts"] },
+      { tool: "shovel", zone: "embers", kind: "rub", say: "Засыпь угольки песком.", show: ["sand", "hearts"] },
     ],
     done: "Лес спасён! Звери говорят: спасибо!",
   },
@@ -128,7 +128,7 @@ export const levels: Scenario[] = [
     kind: "shop",
     title: "За фруктами",
     icon: "apple",
-    intro: "Мама дала список. Найди на полках всё, что нарисовано!",
+    voice: "v302",
     list: [
       { id: "apple", n: 1 },
       { id: "banana", n: 1 },
@@ -143,7 +143,7 @@ export const levels: Scenario[] = [
     kind: "shop",
     title: "Считаем покупки",
     icon: "pear",
-    intro: "Теперь в списке есть цифры — бери столько, сколько написано.",
+    voice: "v302",
     list: [
       { id: "apple", n: 2 },
       { id: "mushroom", n: 1 },
@@ -158,7 +158,7 @@ export const levels: Scenario[] = [
     kind: "shop",
     title: "К празднику",
     icon: "balloon",
-    intro: "Готовим праздник! Купи всё по списку.",
+    voice: "v302",
     list: [
       { id: "balloon", n: 3 },
       { id: "cherry", n: 1 },
@@ -174,7 +174,7 @@ export const levels: Scenario[] = [
     kind: "shop",
     title: "На пикник",
     icon: "cup",
-    intro: "Собираемся на пикник! Купи всё по списку.",
+    voice: "v302",
     list: [
       { id: "banana", n: 2 },
       { id: "cup", n: 2 },
@@ -189,7 +189,7 @@ export const levels: Scenario[] = [
     kind: "shop",
     title: "Для зайчат",
     icon: "carrot",
-    intro: "Зайчата ждут угощения. Сложи в корзинку всё по списку!",
+    voice: "v302",
     list: [
       { id: "carrot", n: 3 },
       { id: "apple", n: 1 },
@@ -204,7 +204,7 @@ export const levels: Scenario[] = [
     kind: "shop",
     title: "На площадку",
     icon: "ball",
-    intro: "Давай купим игрушки для прогулки. Выбери их по списку!",
+    voice: "v302",
     list: [
       { id: "ball", n: 2 },
       { id: "kite", n: 1 },
@@ -219,7 +219,7 @@ export const levels: Scenario[] = [
     kind: "shop",
     title: "В кукольное кафе",
     icon: "cup",
-    intro: "Куклы придут в кафе пить чай. Купи чашки и угощение!",
+    voice: "v302",
     list: [
       { id: "cup", n: 4 },
       { id: "banana", n: 1 },
@@ -235,7 +235,7 @@ export const levels: Scenario[] = [
     kind: "shop",
     title: "Для макета города",
     icon: "house",
-    intro: "Давай построим игрушечный город с рекой. Купи всё по списку!",
+    voice: "v302",
     list: [
       { id: "house", n: 3 },
       { id: "car", n: 2 },
@@ -253,9 +253,9 @@ export const levels: Scenario[] = [
     title: "Опасности на кухне",
     icon: "plita",
     room: "kitchen",
-    intro: "На кухне есть опасные вещи. Найди их все — их пять!",
+    voice: "v303",
     things: [
-      { id: "plita", danger: true, say: "Плита горячая! Трогать нельзя — можно обжечься." },
+      { id: "plita", danger: true, say: "Плита горячая. Не трогай!" },
       { id: "chaynik", danger: true, say: "В чайнике кипяток! Горячий пар обжигает." },
       { id: "nozh", danger: true, say: "Нож острый! Его берут только взрослые." },
       { id: "spichki", danger: true, say: "Спички — не игрушка! С огнём не играем." },
@@ -273,12 +273,12 @@ export const levels: Scenario[] = [
     title: "Опасности в комнате",
     icon: "rozetka",
     room: "room",
-    intro: "А в комнате? Найди пять опасных вещей.",
+    voice: "v303",
     things: [
-      { id: "rozetka", danger: true, say: "Розетка! Пальчики и игрушки в неё не суём — там ток." },
+      { id: "rozetka", danger: true, say: "Не трогай розетку: там ток." },
       { id: "utyug", danger: true, say: "Утюг горячий! Гладят только взрослые." },
       { id: "nozhnicy", danger: true, say: "Ножницы острые! Убираем их на место." },
-      { id: "tabletki", danger: true, say: "Таблетки — не конфеты! Лекарство даёт только взрослый." },
+      { id: "tabletki", danger: true, say: "Лекарство даёт только взрослый." },
       { id: "okno", danger: true, say: "Открытое окно! На подоконник не залезаем." },
       { id: "mishka", danger: false, say: "Плюшевый мишка — добрый друг, не опасный." },
       { id: "knigi", danger: false, say: "Книжки не опасные. Почитаем?" },

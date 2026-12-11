@@ -183,7 +183,7 @@ function doctorZones(): string {
 }
 
 export function clinicScene(k: PatientKind): string {
-  return svg(`${clinic()}${patient(k)}${bedFront()}${doctorFx()}${doctorZones()}`, "0 0 1000 800");
+  return svg(`${clinic()}${patient(k)}${bedFront()}${k === "zayka" ? [560, 678].map(x => `<g transform="translate(${x} 600)" pointer-events="none"><ellipse rx="39" ry="27" fill="${FUR.zayka}" ${O}/><ellipse cy="7" rx="19" ry="11" fill="#f5cbd0"/><path d="M-13 -9v4 M0 -12v5 M13 -9v4" stroke="#cb999b" stroke-width="4" stroke-linecap="round"/></g>`).join("") : ""}${doctorFx()}${doctorZones()}`, "0 0 1000 800");
 }
 
 // ---------------------------------------------------------------- firefighters

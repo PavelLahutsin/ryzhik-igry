@@ -6,7 +6,9 @@ import { createScope, type Scope } from "../../shared/lifecycle";
 import { mountLevelGame, type PlayApi } from "../../shared/levelgame";
 import { OBJECTS, type ObjectId } from "../../shared/objects";
 import { reducedMotion, useStyles } from "../../shared/style";
-import { svgNode } from "../../shared/ui";
+import { goHome, navigateGame } from "../../shared/router";
+import { VOICE_LINES } from "../../shared/voice-lines";
+import { toolbar, svgNode } from "../../shared/ui";
 import { showDrag, showTap } from "../../shared/guide";
 import baseCss from "../../shared/base.css?inline";
 import css from "./style.css?inline";
@@ -44,6 +46,26 @@ import {
   usedUp,
 } from "./logic";
 
+function picker(root: HTMLElement): () => void {
+  const bar = toolbar("Профессии", goHome);
+  const exit = bar.querySelector("button")!;
+  exit.textContent = "← Все игры";
+  exit.setAttribute("aria-label", "Все игры");
+  const cards = worlds.map(world => {
+    const index = levels.findIndex(level => level.world === world.id);
+    const first = levels[index]!;
+    return el("button", { class: "pr-card", attrs: { type: "button", "data-world": world.id }, on: {
+      click: () => { audio.unlock(); navigateGame("professii", `/play/${index + 1}`); },
+    } }, [svgNode(thumbArt(first), "pr-thumb"), el("b", { text: world.title })]);
+  });
+  const view = el("div", { class: "screen screen--list game--professii" }, [bar,
+    el("p", { class: "list__lead", text: "Кому поможем сегодня?" }), el("div", { class: "pr-cards" }, cards),
+    el("button", { class: "btn", attrs: { type: "button" }, text: "Все задания", on: { click: () => navigateGame("professii", "/levels") } }),
+  ]);
+  root.append(view);
+  return () => view.remove();
+}
+
 /** «Профессии»: doctor, firefighter, shop and a safe home — step by step, with Ryzhik's help. */
 export function mount(root: HTMLElement): () => void {
   useStyles(baseCss, css);
@@ -51,9 +73,13 @@ export function mount(root: HTMLElement): () => void {
     {
       id: "professii",
       title: "Профессии",
-      subtitle: "Поиграй в доктора, пожарного и магазин — Рыжик подскажет, что делать",
+      subtitle: "Выбери задание",
       levels,
       worlds,
+      home: picker,
+      openWorlds: true,
+      backToPicker: true,
+      listTitle: "Все задания",
       thumb: (level) => svgNode(thumbArt(level), "pr-thumb"),
       caption: (level) => level.title,
       play,
@@ -89,6 +115,7 @@ type Ctx = {
 function play(stage: HTMLElement, level: Scenario, _index: number, api: PlayApi): () => void {
   const scope = createScope();
   const { later } = scope;
+  audio.say(level.voice, { after: true });
   const ctx: Ctx = { stage, api, later, scope };
   stage.classList.add("pr-stage");
   if (level.kind === "steps") playSteps(ctx, level);
@@ -203,9 +230,7 @@ function playSteps(ctx: Ctx, level: GuidedLevel): void {
   let hints = 0;
   let finished = false;
 
-  const guide = guideBar(level.intro);
-  if (level.id === "vrach-zayka") audio.say("v31");
-  if (level.scene === "house-fire" || level.scene === "forest-fire") later(() => audio.say("v32"), 1400);
+  const guide = guideBar(VOICE_LINES[level.voice]!);
   // The fire engine arrives with its siren.
   if (level.scene === "house-fire" || level.scene === "forest-fire") later(() => audio.play("siren"), 400);
   const { box, svg } = sceneBox(SCENES[level.scene](), level.scene, ctx.scope);
@@ -326,7 +351,7 @@ function playSteps(ctx: Ctx, level: GuidedLevel): void {
             stepDone();
           } else if (res === "wrong-tool" && cur) {
             audio.play("boing");
-            guide.say(`Это ${tool.name.toLowerCase()}. А сейчас нужен другой предмет: ${TOOLS[cur.tool]!.name.toLowerCase()}.`);
+            guide.say(cur.say);
             replayClass(node, "is-wrong");
             later(() => !finished && sayStep(), 2600);
           } else if (res === "wrong-place" && cur) {
@@ -334,7 +359,7 @@ function playSteps(ctx: Ctx, level: GuidedLevel): void {
             guide.say("Почти! Попробуй вот сюда.");
             const z = svg.querySelector(`[data-zone="${cur.zone}"]`);
             if (z) replayClass(z, "is-show");
-            later(() => !finished && sayStep(), 2200);
+            later(() => !finished && guideHand(), 350);
           } else if (res === "rubbing") {
             guide.say("Води туда-сюда, не отпуская!");
           }
@@ -351,7 +376,7 @@ function playSteps(ctx: Ctx, level: GuidedLevel): void {
     const z = svg.querySelector(`[data-zone="${cur.zone}"]`);
     if (!tool || !z) return;
     replayClass(tool, "is-needed");
-    showDrag(mid(tool), mid(z));
+    showDrag(mid(tool), mid(z), stage);
   }
 
   api.setHint(() => {
@@ -364,7 +389,7 @@ function playSteps(ctx: Ctx, level: GuidedLevel): void {
   api.setDemo(() => !finished && guideHand());
 
   guide.dots(0, level.steps.length);
-  later(() => !finished && sayStep(), 2200);
+  later(() => !finished && guideHand(), 350);
 }
 
 // ---------------------------------------------------------------- shop
@@ -376,8 +401,7 @@ function playShop(ctx: Ctx, level: ShopLevel): void {
   let hints = 0;
   let paid = 0;
   const need = coinsNeeded(level.list);
-  const guide = guideBar(level.intro);
-  audio.say("v33");
+  const guide = guideBar(VOICE_LINES[level.voice]!);
   guide.dots(0, need);
 
   const listRows = level.list.map((line) =>
@@ -471,7 +495,7 @@ function playShop(ctx: Ctx, level: ShopLevel): void {
   }
 
   function pay(): void {
-    guide.say(`Всё купили! Теперь заплати: положи в кассу ${need} ${need === 1 ? "монетку" : need < 5 ? "монетки" : "монеток"}.`);
+    guide.say(`В кассу — ${need} ${need === 1 ? "монетку" : need < 5 ? "монетки" : "монеток"}.`);
     guide.dots(0, need);
     const counter = el("b", { class: "pr-till__count", text: "0" });
     const till = el("div", { class: "pr-till" }, [svgNode(tillArt(), "pr-till__art"), counter]);
@@ -500,7 +524,7 @@ function playShop(ctx: Ctx, level: ShopLevel): void {
             if (paid === need) {
               audio.play("till");
               later(() => {
-                guide.say("Спасибо за покупки! — говорит продавец.");
+                guide.say("Спасибо за покупки!");
                 audio.play("magic");
               }, 500);
               api.setHint(null);
@@ -514,7 +538,7 @@ function playShop(ctx: Ctx, level: ShopLevel): void {
     api.setHint(() => {
       hints++;
       const coin = coins.querySelector(".pr-coin:not(.is-placed)");
-      if (coin) showDrag(mid(coin), mid(till));
+      if (coin) showDrag(mid(coin), mid(till), stage);
     });
   }
 
@@ -522,16 +546,17 @@ function playShop(ctx: Ctx, level: ShopLevel): void {
     if (cartComplete(level.list, cart)) {
       const coin = layout.querySelector(".pr-coin:not(.is-placed)");
       const till = layout.querySelector(".pr-till");
-      if (coin && till && paid < need) showDrag(mid(coin), mid(till));
+      if (coin && till && paid < need) showDrag(mid(coin), mid(till), stage);
       return;
     }
     const line = level.list.find((l) => remaining(level.list, cart, l.id) > 0);
     const item = line && shelf.querySelector(`[data-id="${line.id}"]`);
     if (item) {
       replayClass(item, "is-needed");
-      showDrag(mid(item), mid(basket));
+      showDrag(mid(item), mid(basket), stage);
     }
   }
+  later(shopHand, 350);
   api.setDemo(shopHand);
 
   api.setHint(() => {
@@ -548,7 +573,7 @@ function playSafety(ctx: Ctx, level: SafetyLevel): void {
   const s = startSafety();
   let hints = 0;
   const total = level.things.filter((t) => t.danger).length;
-  const guide = guideBar(level.intro);
+  const guide = guideBar(VOICE_LINES[level.voice]!);
   guide.dots(0, total);
   const { box, svg } = sceneBox(level.room === "kitchen" ? kitchenScene() : roomScene(), level.room, ctx.scope);
   if (!reducedMotion()) svg.classList.add("is-live");
@@ -592,11 +617,13 @@ function playSafety(ctx: Ctx, level: SafetyLevel): void {
   svg.addEventListener("click", onTap);
   ctx.scope.add(() => svg.removeEventListener("click", onTap));
 
-  api.setDemo(() => {
+  const safetyHand = () => {
     const left = dangersLeft(level.things, s)[0];
     const hit = left && svg.querySelector(`[data-thing="${left.id}"] .pr-thing__hit`);
-    if (hit) showTap(mid(hit));
-  });
+    if (hit) { replayClass(hit.parentElement!, "is-hint"); showTap(mid(hit), stage); }
+  };
+  later(safetyHand, 350);
+  api.setDemo(safetyHand);
 
   api.setHint(() => {
     const left = dangersLeft(level.things, s)[0];
