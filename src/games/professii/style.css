@@ -68,7 +68,7 @@
 
 .pr-guide__text {
   margin: 0;
-  font: 800 17px/1.25 var(--font-ui);
+  font: 800 21px/1.25 var(--font-ui);
   color: var(--ink);
 }
 
@@ -391,7 +391,7 @@
     gap: 6px;
   }
   .pr-guide__text {
-    font-size: 15px;
+    font-size: 18px;
   }
 }
 
@@ -807,3 +807,8 @@
     max-height: 62px;
   }
 }
+
+.pr-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(165px, 44%), 1fr)); gap: 12px; padding: 6px; }
+.pr-card { display: grid; justify-items: center; align-content: center; gap: 6px; padding: 12px; color: var(--ink); background: var(--surface); border: 2px solid var(--line); border-radius: 20px; font: 700 20px/1.2 var(--font-ui); cursor: pointer; }
+.pr-card .pr-thumb { width: 68px; height: 68px; }
+.game--professii .toolbar button[aria-label="Все игры"] { width: auto; padding-inline: 12px; font-size: 18px; white-space: nowrap; }

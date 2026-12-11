@@ -56,12 +56,6 @@ export const LEVEL_TIPS: Record<string, Record<string, LevelTip>> = {
     t13: { at: ".td-board", text: "Теперь точек больше десяти!" },
     g1: { at: ".td-board", text: "Много точек — больше двадцати! Следующая светится зелёным" },
   },
-  professii: {
-    "vrach-kotik": { at: '[data-tool="cotton"]', text: "Ватку надо потереть по лапке туда-сюда" },
-    "pozhar-dom": { at: '[data-tool="water"]', text: "Води струёй по огню, пока он не погаснет" },
-    "magazin-1": { at: ".pr-list", text: "Это список: купи всё, что в нём" },
-    "dom-kuhnya": { at: ".pr-scene-wrap", text: "Нажимай на всё опасное" },
-  },
   stroyka: {
     s10: { at: ".sk-model", text: "Смотри на картинку и ставь кубик в его окошко" },
     s7: { at: ".sk-say", text: "На вагончиках цифры: 1, 2, 3…" },

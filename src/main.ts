@@ -103,7 +103,7 @@ function onHash(): void {
       // First time in this game: show «Как играть».
       void howToSeen(game.id).then((seen) => {
         if (mine !== token) return;
-        if (!seen) void showHowTo(game.id);
+        if (!seen && game.id !== "professii") void showHowTo(game.id);
         // v13: Ryzhik says the game's name (when recorded) unless «Как играть» speaks;
         // v22: not twice when the menu tile has just said it.
         else {

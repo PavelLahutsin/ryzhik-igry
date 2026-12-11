@@ -85,12 +85,13 @@ import { HOWTO_VOICE, MUSIC_FILES, PRAISE_LINES, VOICE_LINES, VOICE_WHEN, WIN_JI
 describe("voice and music files", () => {
   it("keeps active voice slots stable and does not reuse retired recordings", () => {
     const retired = new Set(["v02", "v37"]);
-    const ids = Array.from({ length: 295 }, (_, i) => `v${String(i + 1).padStart(2, "0")}`).filter((id) => !retired.has(id));
+    const ids = Array.from({ length: 303 }, (_, i) => `v${String(i + 1).padStart(2, "0")}`).filter((id) => !retired.has(id));
     expect(Object.keys(VOICE_LINES)).toEqual(ids);
     for (const id of ids.filter((id) => id >= "v38")) expect(VOICE_WHEN[id], id).toBeTruthy();
     expect(HOWTO_VOICE.bukvy).toBe("v68");
     const music = new Set([...Object.values(MUSIC_FILES), WIN_JINGLE]);
-    for (let i = 1; i <= 12; i++) expect(music.has(`m${String(i).padStart(2, "0")}`), `m${i}`).toBe(true);
+    expect(MUSIC_FILES.professii).toBeUndefined(); // m09 must not mask the new synth score
+    for (let i = 1; i <= 12; i++) if (i !== 9) expect(music.has(`m${String(i).padStart(2, "0")}`), `m${i}`).toBe(true);
   });
   it("only points at known lines", () => {
     for (const id of [...PRAISE_LINES, ...Object.values(HOWTO_VOICE), ...Object.keys(VOICE_WHEN)]) expect(VOICE_LINES[id], id).toBeTruthy();

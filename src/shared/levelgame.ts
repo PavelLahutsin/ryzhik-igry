@@ -94,6 +94,8 @@ export type LevelGameDef<L extends LevelInfo> = {
   home?: (root: HTMLElement) => () => void;
   /** Title of the level list when it is not the first screen. */
   listTitle?: string;
+  /** Return directly to the game’s own activity picker. */
+  backToPicker?: boolean;
   /** Runs once before progress is first read (e.g. levels moved from another game). */
   migrate?: () => Promise<void>;
 };
@@ -392,7 +394,7 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
       [lampIcon()],
     );
     tool.append(hintBtn);
-    const bar = toolbar(`${numberOf(level)}. ${level.title}`, () => confirmLeave(() => navigateGame(def.id, LIST)), tool);
+    const bar = toolbar(`${numberOf(level)}. ${level.title}`, () => def.backToPicker ? navigateGame(def.id, "/") : confirmLeave(() => navigateGame(def.id, LIST)), tool);
     const stage = el("div", { class: "stage" });
     const view = el("div", { class: `screen screen--play game--${def.id}` }, [bar, stage]);
     root.append(view);
@@ -522,7 +524,7 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
     scope.later(() => afterHowTo(() => {
       if (!scope.disposed && !won) tipOnce("task-navigation", bar.querySelector(".btn--howto"), VOICE_LINES.v295!, 6500, "v295");
     }), 2000);
-    if (tutorial) {
+    if (tutorial && !def.backToPicker) {
       document.body.classList.add("is-tutorial");
       let moves = 0;
       const onUp = (): void => {
