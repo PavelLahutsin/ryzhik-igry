@@ -117,7 +117,12 @@ export function praiseOverlay(options: {
   // Ryzhik's voice, once recorded (see voice-lines.ts); silent until then.
   setTimeout(() => overlay.isConnected && audio.say(options.voice ?? praiseLine(Math.random, title)), 250);
   for (let i = 0; i < (options.stars ?? 0); i++) setTimeout(() => overlay.isConnected && audio.star(i), 350 + i * 260);
-  setTimeout(() => (buttons[0] as HTMLButtonElement | undefined)?.focus({ preventScroll: true }), 50);
+  // Guard against focusing a detached node: if the overlay was removed before
+  // the timer fires (fast navigation), .focus() would land on <body> silently.
+  setTimeout(() => {
+    if (!overlay.isConnected) return;
+    (buttons[0] as HTMLButtonElement | undefined)?.focus({ preventScroll: true });
+  }, 50);
   return overlay;
 }
 
@@ -128,6 +133,8 @@ export function hint(parent: HTMLElement, text: string, ms = 1800): void {
   parent.append(node);
   requestAnimationFrame(() => node.classList.add("is-open"));
   setTimeout(() => {
+    // If the parent screen is gone, the node went with it — nothing to close.
+    if (!node.isConnected) return;
     node.classList.remove("is-open");
     setTimeout(() => node.remove(), 300);
   }, ms);
