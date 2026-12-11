@@ -64,9 +64,6 @@ describe("tipOnce", () => {
     // Finish the fade and drop the one-shot click blocker.
     await vi.advanceTimersByTimeAsync(400);
 
-    // The unblock timer is cleared once the tip is gone, so run any still
-    // pending cleanup explicitly (this mirrors clearTips() on a screen change).
-    clearTips();
     btn.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     expect(click).toHaveBeenCalledTimes(1);
   });

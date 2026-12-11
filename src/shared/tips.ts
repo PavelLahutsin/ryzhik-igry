@@ -19,6 +19,8 @@ let closeNow: (() => void) | null = null;
  * its unblock macrotask runs; clearTips() drops it early so nothing leaks.
  */
 let pendingUnblock: (() => void) | null = null;
+/** The 0 ms timer that will run `pendingUnblock`, if still pending. */
+let pendingUnblockTimer: ReturnType<typeof setTimeout> | null = null;
 /** Bumped by clearTips(), so a fading old bubble does not start the next one. */
 let generation = 0;
 
@@ -132,10 +134,16 @@ function next(): void {
       // screen goes away before the timer runs — otherwise it would leak.
       const unblock = (): void => {
         window.removeEventListener("click", blockClick, true);
-        if (pendingUnblock === unblock) pendingUnblock = null;
+        if (pendingUnblock === unblock) {
+          pendingUnblock = null;
+          pendingUnblockTimer = null;
+        }
       };
       pendingUnblock = unblock;
-      track(unblock, 0);
+      // Deliberately NOT tracked: finish() runs right below and would cancel
+      // it, leaving the blocker on window until the next clearTips().
+      // clearTips() cancels this timer itself when it drops the blocker early.
+      pendingUnblockTimer = setTimeout(unblock, 0);
     }
     finish();
     bubble.classList.remove("is-open");
@@ -160,6 +168,10 @@ export function clearTips(): void {
   // A tap caught mid-flight keeps a capture-phase click blocker on window
   // until its unblock macrotask runs; when the screen goes away before that,
   // drop it here so no blocker ever leaks behind a detached tip.
+  if (pendingUnblockTimer !== null) {
+    clearTimeout(pendingUnblockTimer);
+    pendingUnblockTimer = null;
+  }
   pendingUnblock?.();
   document.querySelectorAll(".tip, .tip-ring").forEach((n) => n.remove());
   showing = false;
