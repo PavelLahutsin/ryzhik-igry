@@ -296,7 +296,10 @@ function play(stage: HTMLElement, level: MozaikaLevel, _index: number, api: Play
   const observer = new ResizeObserver(() => relayout());
   observer.observe(area);
   scope.add(() => observer.disconnect());
-  requestAnimationFrame(relayout);
+  const relayoutFrame = requestAnimationFrame(() => {
+    if (!scope.disposed) relayout();
+  });
+  scope.add(() => cancelAnimationFrame(relayoutFrame));
 
   return scope.dispose;
 }
