@@ -14,6 +14,11 @@ const queue: Tip[] = [];
 let showing = false;
 /** Closes the bubble on screen right away (set while one is shown). */
 let closeNow: (() => void) | null = null;
+/**
+ * A tap caught mid-flight keeps a capture-phase click blocker on window until
+ * its unblock macrotask runs; clearTips() drops it early so nothing leaks.
+ */
+let pendingUnblock: (() => void) | null = null;
 /** Bumped by clearTips(), so a fading old bubble does not start the next one. */
 let generation = 0;
 
@@ -85,11 +90,18 @@ function next(): void {
   if (!reducedMotion()) requestAnimationFrame(() => bubble.classList.add("is-open"));
   else bubble.classList.add("is-open", "is-still");
   let gone = false;
-  const timers: Array<ReturnType<typeof setTimeout>> = [];
+  const timers: Array<{ dispose: () => void }> = [];
+  /** Track a timeout so clearTips()/cut() can always undo its side effects. */
+  function track(fn: () => void, ms: number): void {
+    let id: ReturnType<typeof setTimeout>;
+    id = setTimeout(fn, ms);
+    timers.push({ dispose: () => clearTimeout(id) });
+  }
   const finish = (): void => {
     gone = true;
     window.removeEventListener("pointerdown", done, true);
-    for (const t of timers) clearTimeout(t);
+    for (const t of [...timers]) t.dispose();
+    timers.length = 0;
     ring.remove();
     if (closeNow === cut) closeNow = null;
   };
@@ -115,7 +127,15 @@ function next(): void {
         }
       };
       window.addEventListener("click", blockClick, true);
-      setTimeout(() => window.removeEventListener("click", blockClick, true), 0);
+      // Remove the blocker on a macrotask (after this tap's click). Record it
+      // in `pendingUnblock`, so finish()/clearTips() can drop it early if the
+      // screen goes away before the timer runs — otherwise it would leak.
+      const unblock = (): void => {
+        window.removeEventListener("click", blockClick, true);
+        if (pendingUnblock === unblock) pendingUnblock = null;
+      };
+      pendingUnblock = unblock;
+      track(unblock, 0);
     }
     finish();
     bubble.classList.remove("is-open");
@@ -128,8 +148,8 @@ function next(): void {
   }
   const gen = generation;
   closeNow = cut;
-  timers.push(setTimeout(() => window.addEventListener("pointerdown", done, true), 300));
-  timers.push(setTimeout(() => done(), tip.ms));
+  track(() => window.addEventListener("pointerdown", done, true), 300);
+  track(() => done(), tip.ms);
 }
 
 /** Drop tips that wait (the screen changed). */
@@ -137,6 +157,10 @@ export function clearTips(): void {
   queue.length = 0;
   generation++;
   closeNow?.();
+  // A tap caught mid-flight keeps a capture-phase click blocker on window
+  // until its unblock macrotask runs; when the screen goes away before that,
+  // drop it here so no blocker ever leaks behind a detached tip.
+  pendingUnblock?.();
   document.querySelectorAll(".tip, .tip-ring").forEach((n) => n.remove());
   showing = false;
 }
