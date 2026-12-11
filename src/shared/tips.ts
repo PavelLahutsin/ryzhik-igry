@@ -9,7 +9,7 @@ import { reducedMotion } from "./style";
  * id, never blocks: it goes away by itself or on any touch.
  */
 
-type Tip = { id: string; target: Element; text: string; ms: number };
+type Tip = { id: string; target: Element; text: string; ms: number; voice: string };
 const queue: Tip[] = [];
 let showing = false;
 /** Closes the bubble on screen right away (set while one is shown). */
@@ -17,11 +17,11 @@ let closeNow: (() => void) | null = null;
 /** Bumped by clearTips(), so a fading old bubble does not start the next one. */
 let generation = 0;
 
-export function tipOnce(id: string, target: Element | null, text: string, ms = 4200): void {
+export function tipOnce(id: string, target: Element | null, text: string, ms = 4200, voice = "v08"): void {
   if (!target) return;
   void loadSeen().then((s) => {
     if (s.tips.includes(id) || queue.some((t) => t.id === id)) return;
-    queue.push({ id, target, text, ms });
+    queue.push({ id, target, text, ms, voice });
     next();
   });
 }
@@ -44,7 +44,7 @@ function next(): void {
   showing = true;
   void markSeen("tips", tip.id);
   audio.play("sparkle");
-  audio.say("v08");
+  audio.say(tip.voice, { after: true });
   const ring = el("span", { class: "tip-ring", attrs: { "aria-hidden": "true" } });
   Object.assign(ring.style, { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px` });
   const below = r.top + r.height / 2 < window.innerHeight / 2;

@@ -71,12 +71,12 @@ export function mount(root: HTMLElement): () => void {
     });
     const scene = SCENES[i];
     if (!scene) {
-      stage.replaceChildren(el("div", { class: "tp-toys" }, TOYS.map((toy) => touchable(toy, (id) => heard(`toys:${id}`), "toy toy--big"))));
+      stage.replaceChildren(el("div", { class: "tp-toys" }, TOYS.map((toy) => touchable(toy, (id) => heard(`toys:${id}`), "toy toy--big", "tapni"))));
       return;
     }
     const field = el("div", { class: `tp-scene tp-scene--${scene.id}`, attrs: { role: "group", "aria-label": scene.title } });
     for (const spot of scene.spots) {
-      const node = touchable(spot, (id) => heard(`${scene.id}:${id}`), "toy tp-spot");
+      const node = touchable(spot, (id) => heard(`${scene.id}:${id}`), "toy tp-spot", "tapni");
       node.style.left = `${spot.x}%`;
       node.style.top = `${spot.y}%`;
       field.append(node);

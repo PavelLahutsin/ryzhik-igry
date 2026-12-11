@@ -36,6 +36,10 @@ export type Song = { beat: number; wave: OscillatorType; notes: number[]; bass: 
 export const SONGS: Record<string, Song> = {
   home: { beat: 0.42, wave: "triangle", notes: [C5, 0, E5, G5, 0, E5, D5, 0, C5, 0, D5, E5, G5, 0, E5, 0], bass: [C3, A3 / 2, F3, G3] },
   domik: { beat: 0.45, wave: "sine", notes: [G4, 0, C5, E5, 0, D5, C5, 0, A4, 0, C5, D5, 0, C5, G4, 0], bass: [C3, F3, G3, C3] },
+  "domik-spring": { beat: .38, wave: "triangle", notes: [G4,C5,0,D5,E5,0,D5,0], bass: [C3,G3] },
+  "domik-summer": { beat: .43, wave: "sine", notes: [E5,0,G5,E5,D5,C5,0,0], bass: [F3,C3] },
+  "domik-autumn": { beat: .55, wave: "triangle", notes: [A4,0,G4,0,E5,D5,C5,0], bass: [A3/2,F3] },
+  "domik-winter": { beat: .60, wave: "sine", notes: [G5,0,0,E5,0,C5,0,0], bass: [C3,0] },
   kuhnya: { beat: 0.34, wave: "triangle", notes: [C5, E5, G5, 0, A5, G5, E5, 0, D5, E5, C5, 0, D5, 0, C5, 0], bass: [C3, F3, G3, C3] },
   professii: { beat: 0.36, wave: "triangle", notes: [E5, 0, G5, A5, 0, G5, E5, 0, D5, 0, E5, G5, 0, E5, D5, 0], bass: [C3, A3 / 2, D3, G3] },
   stroyka: { beat: 0.33, wave: "square", notes: [C5, 0, C5, E5, 0, G5, 0, E5, D5, 0, D5, F5, 0, A5, 0, F5], bass: [C3, D3, C3, G3] },
@@ -43,6 +47,12 @@ export const SONGS: Record<string, Song> = {
   sliyanie: { beat: 0.48, wave: "sine", notes: [E5, 0, D5, 0, C5, 0, D5, E5, 0, G5, 0, E5, D5, 0, C5, 0], bass: [C3, G3, A3 / 2, F3] },
   default: { beat: 0.44, wave: "sine", notes: [C5, 0, D5, E5, 0, G5, 0, E5, D5, 0, C5, 0, A4, 0, C5, 0], bass: [C3, F3, G3, E3] },
 };
+
+// Night variations keep the seasonal motif, quieter in register and slower.
+for (const season of ["spring", "summer", "autumn", "winter"]) {
+  const key = `domik-${season}`, song = SONGS[key]!;
+  SONGS[key + "-night"] = { ...song, wave: "sine", beat: song.beat * 1.25, notes: song.notes.map(n => n * .75), bass: song.bass.map(n => n * .75) };
+}
 
 /** Music for a game; the coloring game has its own sounds and lullabies. */
 export function musicFor(game: string): Song | null {

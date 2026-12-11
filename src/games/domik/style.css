@@ -545,3 +545,7 @@
   }
   .dm-char[data-pose="sleep"] .dm-char__body { transform: rotate(-78deg) translate(10%, 30%); }
 }
+
+.game--domik .dm-tabs { display: grid; grid-template-columns: repeat(auto-fit,minmax(145px,1fr)); padding: 8px; align-content: start; }
+.game--domik .dm-tab { flex-direction: column; justify-content: center; min-height: 90px; padding: 8px; }
+.game--domik .dm-tab__name { display: block; }

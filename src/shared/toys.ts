@@ -11,7 +11,7 @@ import { svgNode } from "./ui";
 export type Motion = "bounce" | "wobble" | "spin" | "hop" | "squash" | "float" | "swing" | "shake";
 export type Touchable = { id: string; name: string; svg: string; sound: SoundKind; motion: Motion; word: string };
 
-export function touchable(t: Touchable, onTouch?: (id: string) => void, cls = "toy"): HTMLElement {
+export function touchable(t: Touchable, onTouch?: (id: string) => void, cls = "toy", channel = "toy"): HTMLElement {
   const word = el("span", { class: "toy__word", attrs: { "aria-hidden": "true" }, text: t.word });
   const node = el(
     "button",
@@ -21,7 +21,7 @@ export function touchable(t: Touchable, onTouch?: (id: string) => void, cls = "t
       on: {
         click: () => {
           audio.unlock();
-          audio.playObject(t.id, t.sound, "toy");
+          audio.playObject(t.id, t.sound, channel);
           replayClass(node, "is-on");
           replayClass(word, "is-on");
           onTouch?.(t.id);

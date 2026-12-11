@@ -5,7 +5,9 @@ import { HOWTO, type Art, type Step } from "./howto-data";
 import { OBJECTS } from "./objects";
 import { loadSeen, markSeen } from "./seen";
 import { reducedMotion } from "./style";
-import { HOWTO_VOICE } from "./voice-lines";
+import { modes as winterModes } from "../games/zima/modes";
+import { subSegments } from "./router";
+import { VOICE_LINES, HOWTO_VOICE } from "./voice-lines";
 
 /**
  * «Как играть»: a picture-first card shown the first time a game opens and
@@ -16,6 +18,8 @@ const HAND =
   '<svg viewBox="0 0 64 72" aria-hidden="true"><path d="M14 4 C10 4 8 7 8 11 V40 L4 35 C1 32 -2 35 1 39 L15 60 C19 66 25 69 33 69 H40 C51 69 58 61 58 50 V33 C58 29 55 27 52 27 C49 27 47 29 47 32 V30 C47 26 44 24 41 24 C38 24 36 26 36 29 V27 C36 23 33 21 30 21 C27 21 25 23 25 26 V11 C25 7 22 4 18 4 Z" fill="#fff7ec" stroke="#3b2e25" stroke-width="3.5" stroke-linejoin="round"/></svg>';
 
 const MARKS: Record<string, string> = {
+  snowball: '<svg viewBox="0 0 90 90"><circle cx="45" cy="48" r="31" fill="#f6fcff" stroke="#73a5c5" stroke-width="4"/></svg>',
+  snowman: '<svg viewBox="0 0 90 90"><g fill="#fff" stroke="#73a5c5" stroke-width="3"><circle cx="45" cy="61" r="24"/><circle cx="45" cy="29" r="17"/></g><circle cx="41" cy="26" r="2"/><circle cx="50" cy="26" r="2"/><path d="m45 30 14 3-14 2" fill="#df7338"/></svg>',
   dots: '<svg viewBox="0 0 100 60"><path d="M10 50 C 30 0, 70 0, 90 50" fill="none" stroke="#8a6f5c" stroke-width="5" stroke-dasharray="1 9" stroke-linecap="round"/><circle cx="10" cy="50" r="7" fill="#3fae6a"/><path class="ht-ink" d="M10 50 C 30 0, 70 0, 90 50" fill="none" stroke="#ff8a3d" stroke-width="6" stroke-linecap="round" pathLength="100"/></svg>',
   grid: '<svg viewBox="0 0 90 90"><rect x="3" y="3" width="84" height="84" rx="10" fill="#d8ecf5" stroke="#3b2e25" stroke-width="3"/><rect x="12" y="12" width="30" height="30" rx="6" fill="#ffd27a"/><rect x="48" y="48" width="30" height="30" rx="6" fill="#9ed36a"/></svg>',
   maze: '<svg viewBox="0 0 90 90"><rect x="3" y="3" width="84" height="84" rx="10" fill="#e9f7dc" stroke="#3b2e25" stroke-width="3"/><path d="M30 3 V60 M60 30 V87" stroke="#3b2e25" stroke-width="5" stroke-linecap="round"/><path class="ht-ink" d="M15 15 V75 H45 V15 H75 V75" fill="none" stroke="#ff8a3d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="100"/></svg>',
@@ -72,7 +76,8 @@ export function afterHowTo(fn: () => void): void {
 
 /** Show the card for a game. Resolves when the child taps «Понятно!» — or anywhere. */
 export function showHowTo(gameId: string): Promise<void> {
-  const h = HOWTO[gameId];
+  const mode = gameId === "zima" ? winterModes.find(m => m.id === subSegments(location.hash, gameId)[0]) : undefined;
+  const h = mode ? { ...HOWTO.zima!, title: mode.title, steps: [{ move: "tap" as const, from: { mark: mode.mark }, text: VOICE_LINES[mode.line]! }] } : HOWTO[gameId];
   if (!h || open) return Promise.resolve();
   return new Promise((resolve) => {
     const ok = el("button", { class: "btn btn--play ht-ok", attrs: { type: "button" } }, [el("span", { text: "Понятно!" })]);
@@ -122,7 +127,7 @@ export function showHowTo(gameId: string): Promise<void> {
       detachKeys = null;
     };
     document.body.append(overlay);
-    const line = HOWTO_VOICE[gameId];
+    const line = mode?.line ?? HOWTO_VOICE[gameId];
     // After the game's name, if the menu tile is still saying it.
     if (line) audio.say(line, { after: true });
     requestAnimationFrame(() => overlay.classList.add("is-open"));

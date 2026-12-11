@@ -438,7 +438,7 @@ export const audio = {
       }
       const g = c.createGain();
       // Touched things are a bit louder than the game's clicks (the limiter keeps it soft).
-      g.gain.value = CHANNEL_GAIN;
+      g.gain.value = channel === "tapni" ? 0.9 : CHANNEL_GAIN;
       g.connect(fx);
       channels.set(channel, g);
       recipe(kind)(c, g, c.currentTime);
@@ -499,7 +499,7 @@ export const audio = {
       setTimeout(() => prev.disconnect(), 120);
     }
     const g = c.createGain();
-    g.gain.value = CHANNEL_GAIN;
+    g.gain.value = channel === "tapni" ? 0.9 : CHANNEL_GAIN;
     g.connect(fx);
     channels.set(channel, g);
     voiceBuffer(c, url)

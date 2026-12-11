@@ -3,7 +3,7 @@ import type { SceneDef } from "./scenes";
 
 export const VERANDA: SceneDef = {
     id: "veranda",
-    title: "Веранда",
+    title: "На веранде цветут цветы", season: "spring",
     floor: 760,
     icon: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
       <g stroke="#3b2e25" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">

@@ -1,75 +1,55 @@
 import { audio } from "../../shared/audio";
-import { el } from "../../shared/dom";
-import { gameProgress } from "../../shared/progress";
-import { goHome, navigate } from "../../shared/router";
-import { WINTER } from "../../shared/season";
+import { el, replayClass } from "../../shared/dom";
+import { goHome, listenGame, navigateGame } from "../../shared/router";
 import { useStyles } from "../../shared/style";
-import { starRow, svgNode, toolbar } from "../../shared/ui";
-import { SHAPES } from "../teni/shapes";
+import { toolbar } from "../../shared/ui";
+import { VOICE_LINES } from "../../shared/voice-lines";
 import baseCss from "../../shared/base.css?inline";
-import { games } from "../registry";
 import css from "./style.css?inline";
+import { modes } from "./modes";
 
-type Levels = { levels: ReadonlyArray<{ id: string; title: string }> };
-const LEVELS: Record<string, () => Promise<Levels>> = {
-  sliyanie: () => import("../sliyanie/levels"),
-  odezhda: () => import("../odezhda/levels"),
-  sortirovka: () => import("../sortirovka/levels"),
-  tochki: () => import("../tochki/levels"),
-  risovalka: () => import("../risovalka/pictures"),
-  mozaika: () => import("../mozaika/levels"),
-  formy: () => import("../formy/levels"),
-};
-
-/** «Зима»: the winter levels of other games in one place, open all winter. */
 export function mount(root: HTMLElement): () => void {
   useStyles(baseCss, css);
-  const grid = el("div", { class: "zm-grid" });
-  const view = el("div", { class: "screen screen--list game--zima" }, [
-    toolbar("Зима", goHome),
-    el("p", { class: "zm-note", text: "Снеговики, ёлочки, санки и варежки — зимние уровни из разных игр. Зимой они открыты сразу." }),
-    grid,
-  ]);
+  const view = el("div", { class: "screen screen--list game--zima" });
   root.append(view);
-
-  const card = (opts: { game: string; title: string; path: string; icon: string; stars?: number }): HTMLElement => {
-    const g = games.find((x) => x.id === opts.game);
-    return el(
-      "button",
-      {
-        class: "zm-card",
-        attrs: { type: "button", "aria-label": `${opts.title} — ${g?.title ?? ""}` },
-        on: {
-          click: () => {
-            audio.unlock();
-            audio.play("tap");
-            navigate(opts.path);
-          },
-        },
-      },
-      [
-        el("span", { class: "zm-card__art" }, [svgNode(SHAPES[opts.icon]?.svg ?? SHAPES.snowman!.svg, "zm-card__icon")]),
-        el("span", { class: "zm-card__title", text: opts.title }),
-        el("span", { class: "zm-card__game", text: g?.title ?? "" }),
-        opts.stars !== undefined ? starRow(opts.stars, "stars zm-card__stars") : el("span", { class: "zm-card__free", text: "Без звёзд, просто играть" }),
-      ],
-    );
-  };
-
-  void (async () => {
-    const cards: HTMLElement[] = [];
-    for (const w of WINTER) {
-      const load = LEVELS[w.game];
-      if (!load) continue;
-      const [{ levels }, progress] = await Promise.all([load(), gameProgress(w.game).load()]);
-      const index = levels.findIndex((l) => l.id === w.level);
-      if (index < 0) continue;
-      cards.push(card({ game: w.game, title: levels[index]!.title, path: `/${w.game}/play/${index + 1}`, icon: w.icon, stars: progress.stars[w.level] ?? 0 }));
+  const menu = () => navigateGame("zima", "/");
+  const stop = listenGame("zima", ([id]) => {
+    const mode = modes.find(m => m.id === id);
+    if (!mode) {
+      view.replaceChildren(toolbar("Зимние игры", goHome), el("div", { class: "zm-grid" }, modes.map(m =>
+        el("button", { class: "zm-card", attrs: { type: "button" }, on: { click: () => { audio.unlock(); navigateGame("zima", m.id); } } }, [
+          el("span", { class: "zm-picture", text: m.icon, attrs: { "aria-hidden": "true" } }), el("b", { text: m.title }),
+        ]))));
+      return;
     }
-    cards.push(card({ game: "stikery", title: "Зимняя картинка", path: "/stikery/zima", icon: "mitten" }));
-    cards.push(card({ game: "raskraska", title: "Рыжик лепит снеговика", path: "/raskraska/picture/ryzhik_snegovik", icon: "snowman" }));
-    if (view.isConnected) grid.replaceChildren(...cards);
-  })();
-
-  return () => view.remove();
+    const build = mode.id === "build";
+    let hits = 0;
+    const tell = () => { audio.unlock(); audio.say(mode.line); };
+    const prompt = el("p", { class: "zm-note", text: VOICE_LINES[mode.line] });
+    const field = el("div", { class: "zm-field" });
+    const counter = el("p", { class: "zm-note", attrs: { role: "status" } });
+    const next = el("button", { class: "btn btn--play", text: "↻ Ещё раз", on: { click: () => navigateGame("zima", mode.id) } });
+    const target = el("button", { class: build ? "zm-ball" : "zm-runner", attrs: { type: "button", "aria-label": build ? "Снежок" : "Снеговик" }, text: mode.icon });
+    const update = () => { counter.textContent = "● ".repeat(hits) + "○ ".repeat(3 - hits); };
+    const finger = el("span", { class: "zm-finger", text: "👆", attrs: { "aria-hidden": "true" } });
+    target.append(finger);
+    target.onclick = () => {
+      if (hits >= 3) return;
+      audio.unlock(); audio.play("pop"); finger.remove(); hits++; update();
+      if (build) target.style.fontSize = `${52 + hits * 12}px`;
+      else {
+        const x = target.offsetLeft + target.offsetWidth / 2;
+        field.style.setProperty("--hit-x", `${x}px`);
+        replayClass(field, "is-hit");
+      }
+      if (hits === 3) {
+        field.replaceChildren(el("span", { class: "zm-finished", text: "⛄" }));
+        prompt.textContent = "Получилось!"; audio.say("v03"); view.append(next); next.focus();
+      }
+    };
+    field.append(target); update();
+    view.replaceChildren(toolbar(mode.title, menu, el("button", { class: "btn btn--back", text: "🔊", attrs: { "aria-label": "Повтори подсказку" }, on: { click: tell } })), prompt, field, counter);
+    audio.say(mode.line, { after: true });
+  });
+  return () => { stop(); view.remove(); };
 }

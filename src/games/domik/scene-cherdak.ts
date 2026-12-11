@@ -3,7 +3,7 @@ import type { SceneDef } from "./scenes";
 
 export const CHERDAK: SceneDef = {
     id: "cherdak",
-    title: "Чердак",
+    title: "Чердак хранит секреты", season: "autumn",
     floor: 760,
     indoorLamp: "atticLamp",
 

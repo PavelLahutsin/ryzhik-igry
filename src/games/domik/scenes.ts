@@ -49,6 +49,7 @@ export type PropDef = {
 export type SceneDef = {
   id: string;
   title: string;
+  season: "winter" | "spring" | "summer" | "autumn";
   /** Characters stand on the ground band below this y. */
   floor: number;
   indoorLamp?: string;
@@ -63,7 +64,7 @@ export type SceneDef = {
 export const SCENES: SceneDef[] = [
   {
     id: "dom",
-    title: "Дом",
+    title: "Дома тепло", season: "winter",
     floor: 760,
     back: A.roomBack,
     indoorLamp: "lamp",
@@ -90,7 +91,7 @@ export const SCENES: SceneDef[] = [
   },
   {
     id: "sad",
-    title: "Сад",
+    title: "Сад просыпается", season: "spring",
     floor: 690,
     back: (night) => A.gardenBack(night),
     icon: A.svg(100, 100, `<path d="M46 96 V60" stroke="#9b6a3c" stroke-width="10"/><circle cx="50" cy="40" r="30" fill="#6fbf4a" stroke="#3b2e25" stroke-width="5"/><circle cx="38" cy="36" r="7" fill="#e8463a"/><circle cx="62" cy="46" r="7" fill="#e8463a"/>`),
@@ -115,7 +116,7 @@ export const SCENES: SceneDef[] = [
   },
   {
     id: "les",
-    title: "Лес",
+    title: "Лес шуршит", season: "autumn",
     floor: 680,
     back: (night) => A.forestBack(night),
     icon: A.svg(100, 100, `<path d="M50 6 L 20 54 H 36 L 14 88 H 86 L 64 54 H 80 Z" fill="#3f8f2c" stroke="#3b2e25" stroke-width="5" stroke-linejoin="round"/><rect x="44" y="88" width="12" height="10" fill="#9b6a3c"/>`),
@@ -139,7 +140,7 @@ export const SCENES: SceneDef[] = [
     ],
   },
   {
-    id: "rechka", title: "Речка", floor: 782, back: A.riverBack, icon: A.boatArt(0),
+    id: "rechka", title: "Речка журчит", season: "spring", floor: 782, back: A.riverBack, icon: A.boatArt(0),
     props: [
       { id: "bridge", name: "Мостик", x: 120, y: 342, w: 455, h: 282, art: A.bridgeArt, tap: "drum" },
       { id: "sailboat", name: "Лодочка", x: 776, y: 336, w: 270, h: 204, art: (s) => A.boatArt(s.n), tap: "paddle" },
@@ -152,7 +153,7 @@ export const SCENES: SceneDef[] = [
     cast: [{ id: "ryzhik", x: 786, y: 905 }, { id: "papa", x: 1220, y: 967 }],
   },
   {
-    id: "detskaya", title: "Детская", floor: 775, back: A.nurseryBack, icon: A.tentArt(true), indoorLamp: "nightlight",
+    id: "detskaya", title: "Игрушки оживают", season: "winter", floor: 775, back: A.nurseryBack, icon: A.tentArt(true), indoorLamp: "nightlight",
     props: [
       { id: "tent", name: "Шалаш", x: 50, y: 360, w: 475, h: 407, art: (s) => A.tentArt(s.on), tap: "flap" },
       { id: "rocker", name: "Лошадка-качалка", x: 1130, y: 530, w: 390, h: 297, art: A.rockerArt, tap: "sway" },
@@ -166,7 +167,7 @@ export const SCENES: SceneDef[] = [
   },
   {
     id: "plyazh",
-    title: "Пляж",
+    title: "Волны играют", season: "summer",
     floor: 755,
     back: A.beachBack,
     icon: A.beachIcon,
@@ -187,7 +188,7 @@ export const SCENES: SceneDef[] = [
   },
   {
     id: "dvor",
-    title: "Двор",
+    title: "Двор звенит", season: "summer",
     floor: 750,
     back: A.yardBack,
     icon: A.yardIcon,
