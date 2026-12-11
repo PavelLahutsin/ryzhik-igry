@@ -1,8 +1,4 @@
-/**
- * v13 «Зима»: a seasonal pack on the home screen. It only groups winter
- * levels that already exist in other games; while it is winter they are
- * open from the pack (and in their own lists), with no locks.
- */
+/** Seasonal unlocks in the original games, independent of the winter playground. */
 /** `icon`: a «Тени» picture for the card (the winter thing of that level). */
 export type PackItem = { game: string; level: string; icon: string };
 

@@ -1,3 +1,4 @@
+import { VOICE_LINES } from "./voice-lines";
 import { audio } from "./audio";
 import { el, svgEl, replayClass } from "./dom";
 import { markOpened, wasOpened } from "./played";
@@ -518,6 +519,9 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
     // away and again after short pauses; the lamp and extra buttons appear
     // after the child has made a couple of moves.
     let stopIdle: () => void;
+    scope.later(() => afterHowTo(() => {
+      if (!scope.disposed && !won) tipOnce("task-navigation", bar.querySelector(".btn--howto"), VOICE_LINES.v295!, 6500, "v295");
+    }), 2000);
     if (tutorial) {
       document.body.classList.add("is-tutorial");
       let moves = 0;

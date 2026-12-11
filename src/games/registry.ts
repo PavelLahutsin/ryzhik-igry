@@ -81,8 +81,8 @@ function foundThings(gameId: string, load: () => Promise<{ allFinds: () => strin
 export const games: GameEntry[] = [
   {
     id: "zima",
-    title: "Зима",
-    note: "Снеговики, ёлочки и санки из разных игр",
+    title: "Зимние игры",
+    note: "Слепи снеговика и поиграй в снежки",
     color: "#6db3d4",
     art: { src: tileIcon("zima"), figure: true },
     wide: true,

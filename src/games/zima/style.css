@@ -39,3 +39,15 @@
 .zm-card__game { font: 700 14px/1.2 var(--font-ui); color: var(--ink-soft); }
 .zm-card__free { font: 700 13px/1.2 var(--font-ui); color: var(--ink-soft); }
 .zm-card__stars { height: 22px; }
+.zm-picture,.zm-finished { font-size: 64px; }
+.zm-field { position: relative; display: grid; place-items: center; flex: 1; min-height: 116px; border-radius: 24px; overflow: hidden; background: linear-gradient(#cce9ff 65%, #fff 65%); }
+.zm-field button { border: none; background: transparent; cursor: pointer; font-size: 56px; min-height: 80px; min-width: 80px; }
+.zm-runner { position: absolute; animation: zm-run 4s ease-in-out infinite alternate; }
+@keyframes zm-run { from { left: 2%; } to { left: calc(98% - 84px); } }
+.zm-field.is-hit::after { left: calc(var(--hit-x) - 15px); top: calc(50% - 15px); width: 30px; height: 30px; background: white; border: 2px solid #8db7d4; border-radius: 50%; content: ''; pointer-events: none; position: absolute; font-size: 70px; color: #3678ab; animation: zm-hit .42s both; }
+@keyframes zm-hit { from { transform: translateY(65px) scale(1.4); } to { transform: translateY(0) scale(.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .zm-runner { animation: none; } }
+
+.zm-ball { position: relative; }
+.zm-finger { position: absolute; right: -8px; bottom: -4px; font-size: 32px; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .zm-field.is-hit::after { animation: none; display: none; } }

@@ -11,7 +11,7 @@ export type Art =
   | { o: ObjectId }
   | { c: string }
   | { shadow: ObjectId }
-  | { mark: "dots" | "grid" | "maze" | "piece" | "slot" | "basket" | "lamp" | "plate" | "pyramid" | "block" | "ghost" | "number" | "big" | "pot" | "coin" | "till" | "brush" | "heart" | "star" };
+  | { mark: "snowball" | "snowman" | "dots" | "grid" | "maze" | "piece" | "slot" | "basket" | "lamp" | "plate" | "pyramid" | "block" | "ghost" | "number" | "big" | "pot" | "coin" | "till" | "brush" | "heart" | "star" };
 
 /** What the hand does in the picture. */
 export type Move = "drag" | "tap" | "trace" | "swipe";
@@ -57,13 +57,13 @@ export const HOWTO: Record<string, HowTo> = {
     develops: "Фантазию и рассказ по картинке («кто где»), пространственные слова, мелкую моторику.",
   },
   zima: {
-    title: "Зима",
+    title: "Зимние игры",
     steps: [
-      { move: "tap", from: { o: "star" }, text: "Выбери зимний уровень" },
-      { move: "tap", from: { o: "house" }, text: "Он откроется в своей игре" },
+      { move: "tap", from: { mark: "snowball" }, text: "Нажимай на снежок — он растёт" },
+      { move: "tap", from: { mark: "snowman" }, text: "Нажми на снеговика — бросишь снежок" },
     ],
-    rules: "Сезонный набор: зимние уровни из разных игр в одном месте — снеговик в «Вырасти сад», снег и санки в «Одень Рыжика», зимняя прогулка в «Разложи по корзинкам», ёлочка и снеговик в «Рисуем по точкам» и «Обведи картинку», зимняя мозаика, ёлочки по росту в «Размер и форма», зимний фон в «Картинке из наклеек» и раскраска со снеговиком. С 1 ноября до конца февраля эти уровни открыты сразу; звёзды за них идут в свои игры.",
-    develops: "То же, что в каждой игре, на одной теме: зимние слова и приметы, разговор о зиме.",
+    rules: "Выбери игру. Три нажатия на снежок превращают его в снеговика. В снежках нажимай на бегущего снеговика. Здесь нет таймера и проигрыша.",
+    develops: "Координация и внимание.",
   },
   kuhnya: {
     title: "Кухня Рыжика",

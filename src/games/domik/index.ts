@@ -4,9 +4,9 @@ import { el, replayClass } from "../../shared/dom";
 import { freeDrag } from "../../shared/drag";
 import { gameFinds } from "../../shared/finds";
 import { OBJECTS } from "../../shared/objects";
-import { goHome } from "../../shared/router";
+import { goHome, listenGame, navigateGame } from "../../shared/router";
 import { reducedMotion, useStyles } from "../../shared/style";
-import { confirmLeave, hint, svgNode, toolbar } from "../../shared/ui";
+import { hint, svgNode, toolbar } from "../../shared/ui";
 import { voiceIdFor } from "../../shared/voice-lines";
 import baseCss from "../../shared/base.css?inline";
 import { createScope } from "../../shared/lifecycle";
@@ -76,7 +76,7 @@ export function mount(root: HTMLElement): () => void {
   const findTotal = allFinds().length;
   let found = 0;
   let night = false;
-  let current = 0;
+  let current = -1;
   let stopScene: (() => void) | null = null;
   const memory = new Map<string, SceneMemory>();
 
@@ -98,7 +98,8 @@ export function mount(root: HTMLElement): () => void {
 
   const scroller = el("div", { class: "dm-scroll" });
   const tabs = el("nav", { class: "dm-tabs", attrs: { "aria-label": "Где играть" } });
-  const view = el("div", { class: "screen screen--play game--domik" }, [toolbar("Домик Рыжика", () => confirmLeave(goHome), tools), el("div", { class: "stage dm-stage" }, [scroller]), tabs]);
+  const stage = el("div", { class: "stage dm-stage" }, [scroller]);
+  const view = el("div", { class: "screen game--domik" });
   root.append(view);
 
   const paintScore = (): void => {
@@ -118,7 +119,7 @@ export function mount(root: HTMLElement): () => void {
     });
   };
 
-  const tabButtons = SCENES.map((scene, i) =>
+  const tabButtons = SCENES.map((scene) =>
     el(
       "button",
       {
@@ -128,7 +129,7 @@ export function mount(root: HTMLElement): () => void {
           click: () => {
             audio.unlock();
             audio.play("tap");
-            show(i);
+            navigateGame("domik", scene.id);
           },
         },
       },
@@ -142,7 +143,7 @@ export function mount(root: HTMLElement): () => void {
     audio.unlock();
     audio.play("magic");
     night = !night;
-    audio.setTheme(night ? "domik-night" : "domik");
+    audio.setTheme(`domik-${SCENES[current]!.season}${night ? "-night" : ""}`);
     paintNightBtn();
     view.classList.toggle("is-night", night);
     repaintNight?.();
@@ -154,22 +155,12 @@ export function mount(root: HTMLElement): () => void {
 
   function show(i: number): void {
     current = i;
-    tabButtons.forEach((b, j) => {
-      b.classList.toggle("is-on", j === i);
-      b.setAttribute("aria-pressed", j === i ? "true" : "false");
-    });
-    const tab = tabButtons[i];
-    if (tab) {
-      const tr = tab.getBoundingClientRect();
-      const pr = tabs.getBoundingClientRect();
-      if (tr.left < pr.left) tabs.scrollLeft -= pr.left - tr.left;
-      else if (tr.right > pr.right) tabs.scrollLeft += tr.right - pr.right;
-      if (tr.top < pr.top) tabs.scrollTop -= pr.top - tr.top;
-      else if (tr.bottom > pr.bottom) tabs.scrollTop += tr.bottom - pr.bottom;
-    }
     stopScene?.();
     scroller.replaceChildren();
     const scene = SCENES[i]!;
+    view.className = `screen screen--play game--domik${night ? " is-night" : ""}`;
+    view.replaceChildren(toolbar(scene.title, () => navigateGame("domik", "/"), tools), stage);
+    audio.setTheme(`domik-${scene.season}${night ? "-night" : ""}`);
     const mem =
       memory.get(scene.id) ??
       ({
@@ -849,15 +840,26 @@ export function mount(root: HTMLElement): () => void {
     };
   }
 
-  show(current);
-  void finds.load().then((list) => {
-    if (list.length === 0) {
-      const tip = "Жми на картинки и перетаскивай героев. Сверху можно сменить день и ночь.";
-      hint(view, tip, 4200);
-      speak(tip);
+  let introduced = false;
+  const stopRoute = listenGame("domik", ([id]) => {
+    const i = SCENES.findIndex(scene => scene.id === id);
+    if (i < 0) {
+      stopScene?.(); stopScene = null; repaintNight = null; current = -1;
+      audio.setTheme("domik");
+      view.className = "screen screen--list game--domik";
+      view.replaceChildren(toolbar("Домик Рыжика", goHome), tabs);
+      return;
     }
+    show(i);
+    void finds.load().then(list => {
+      if (introduced || !view.isConnected || current !== i || list.length) return;
+      introduced = true;
+      const tip = "Жми на картинки и перетаскивай героев. Сверху можно сменить день и ночь.";
+      hint(view, tip, 4200); speak(tip);
+    });
   });
   return () => {
+    stopRoute();
     stopScene?.();
     view.remove();
   };

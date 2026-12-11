@@ -115,7 +115,7 @@ export const SCENES: TapScene[] = [
       t("pig", "oink", "bounce", "Хрю-хрю!", 72, 50),
       t("sheep", "baa", "wobble", "Бе-е-е!", 18, 80),
       t("horse", "neigh", "hop", "И-го-го!", 50, 78),
-      t("mouse", "rustle", "shake", "Пи-пи!", 82, 80),
+      t("mouse", "squeak", "shake", "Пи-пи!", 82, 80),
     ],
   },
   {

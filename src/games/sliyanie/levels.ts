@@ -52,7 +52,7 @@ export const levels: SliyanieLevel[] = [
   { id: "s4", world: "sad", chain: "sad", title: "Вырасти яблоки", size: 4, goal: 5, done: "Выросли яблоки!" },
   { id: "s5", world: "sad", chain: "sad", title: "Целый сад", size: 5, goal: 6, done: "Вырос целый сад — яблони, кусты и цветы!" },
   { id: "s6", world: "sad", chain: "sad", title: "Сад на полянке", size: 4, goal: 6, done: "Целый сад на маленькой полянке!" },
-  { id: "z1", world: "zima", chain: "zima", title: "Слепи ком", size: 3, goal: 2, done: "Получился снежный ком!" },
+  { id: "z1", world: "zima", chain: "zima", title: "Снежок растёт", size: 3, goal: 2, done: "Получился снежный ком!" },
   { id: "z2", world: "zima", chain: "zima", title: "Маленький снеговик", size: 3, goal: 3, done: "Вот и маленький снеговик!" },
   { id: "z3", world: "zima", chain: "zima", title: "Слепи снеговика", size: 4, goal: 4, done: "Какой большой снеговик!" },
   { id: "z4", world: "zima", chain: "zima", title: "Шапка для снеговика", size: 4, goal: 5, done: "Снеговику тепло в шапке!" },
