@@ -8,7 +8,7 @@ import { createScope } from "../../shared/lifecycle";
 import { speakButton } from "../../shared/speak";
 import { rate, rateHints } from "../../shared/stars";
 import { svgNode } from "../../shared/ui";
-import { ABC } from "./abc";
+import { letterName, sayName } from "./voice";
 import type { AbcLevel, FirstLevel, QuizLevel } from "./quiz-levels";
 import { wordArt } from "./word-art";
 
@@ -17,12 +17,6 @@ const sayIf = (id: string | undefined): boolean => {
   audio.say(id);
   return true;
 };
-/** Ryzhik's line for a letter: «М! Мммячик» (public/audio/voice/words/<file>.mp3). */
-export const letterVoice = (letter: string): string | undefined => {
-  const l = ABC.find((x) => x.letter === letter);
-  return l ? `words/${l.file}` : undefined;
-};
-
 export function quizThumb(level: QuizLevel): HTMLElement {
   const box = el("span", { class: "sk-thumb" });
   if (level.kind === "abc") for (const l of level.letters) box.append(el("b", { class: "bq-thumb__l", text: l.letter }));
@@ -52,7 +46,7 @@ export function playQuiz(stage: HTMLElement, level: QuizLevel, api: PlayApi): ()
   return level.kind === "abc" ? playAbc(stage, level, api) : playFirst(stage, level, api);
 }
 
-/** Three letter cards; a tap says the sound and the word and shows the three pictures. */
+/** Tap to hear a letter name and see its examples. */
 function playAbc(stage: HTMLElement, level: AbcLevel, api: PlayApi): () => void {
   const scope = createScope();
   const { later } = scope;
@@ -61,7 +55,7 @@ function playAbc(stage: HTMLElement, level: AbcLevel, api: PlayApi): () => void 
   const words = el("div", { class: "bq-words", attrs: { "aria-live": "polite" } });
   const cards = level.letters.map((l) => {
     const first = wordArt(l.words[0]!.art);
-    const card = el("button", { class: "bq-card", attrs: { type: "button", "aria-label": `Буква ${l.letter}` }, on: { click: () => open(l.letter) } }, [
+    const card = el("button", { class: "bq-card", attrs: { type: "button", "aria-label": `Буква ${letterName(l.letter)}` }, on: { click: () => open(l.letter) } }, [
       el("b", { class: "bq-card__l", text: l.letter }),
       ...(first ? [svgNode(first, "bq-card__art")] : []),
     ]);
@@ -75,8 +69,8 @@ function playAbc(stage: HTMLElement, level: AbcLevel, api: PlayApi): () => void 
     audio.unlock();
     for (const x of cards) x.card.classList.toggle("is-open", x === c);
     replayClass(c.card, "is-tapped");
-    if (!sayIf(letterVoice(letter))) audio.play("pop");
-    bar.say(c.l.say);
+    sayName(letter);
+    bar.say(`${letter} (${letterName(letter)}) — ${c.l.words[0]!.word}`);
     words.replaceChildren(
       ...c.l.words.map((w, i) => {
         const art = wordArt(w.art);
@@ -86,6 +80,7 @@ function playAbc(stage: HTMLElement, level: AbcLevel, api: PlayApi): () => void 
     heard.add(letter);
     c.card.classList.add("is-heard");
     if (heard.size === level.letters.length) {
+      for (const x of cards) x.card.disabled = true;
       api.setHint(null);
       later(() => audio.play("magic"), 1800);
       later(() => api.win(rateHints(0), `${level.letters.map((l) => l.letter).join(", ")} — здорово!`), 3200);
@@ -127,7 +122,7 @@ function playFirst(stage: HTMLElement, level: FirstLevel, api: PlayApi): () => v
     replayClass(pic, "is-new");
     bar.say("С какой буквы начинается слово?");
     buttons = r.options.map((o) => {
-      const b = el("button", { class: "sk-opt bq-letter", attrs: { type: "button", "aria-label": `Буква ${o}` }, on: { click: () => choose(o, b) } }, [el("span", { text: o })]);
+      const b = el("button", { class: "sk-opt bq-letter", attrs: { type: "button", "aria-label": `Буква ${letterName(o)}` }, on: { click: () => choose(o, b) } }, [el("span", { text: o })]);
       if (o === r.answer) b.dataset.ok = "";
       return b;
     });
@@ -152,15 +147,11 @@ function playFirst(stage: HTMLElement, level: FirstLevel, api: PlayApi): () => v
     autoHint.reset();
     b.classList.add("is-right");
     audio.play("pop");
-    const l = ABC.find((x) => x.letter === r.answer);
-    // «А! Арбуз»: the letter's sound, then the word.
-    bar.say(l?.say.startsWith(`${r.answer}!`) ? `${r.answer}! ${r.word}` : `${r.word}!`);
-    // The letter's recording says its first word: use it when that is this word.
-    const same = l?.words[0] ? wordArt(l.words[0].art) === wordArt(r.word) : false;
-    if (!(same && sayIf(letterVoice(r.answer)))) sayIf("v155");
+    bar.say(`${r.answer} (${letterName(r.answer)}) — ${r.word}`);
+    sayName(r.answer);
     at++;
     bar.grow.set(at, level.rounds.length);
-    if (at < level.rounds.length) return void later(show, 1500);
+    if (at < level.rounds.length) return void later(show, 2000);
     api.setHint(null);
     later(() => audio.play("magic"), 600);
     later(() => api.win(rate(misses, hints), "Отлично!"), 1700);

@@ -22,6 +22,6 @@ export const ABC_LEVELS: AbcLevel[] = groups.map((letters, i) => ({
   letters,
 }));
 
-export const FIRST_LEVELS: FirstLevel[] = FIRST_LETTER_LEVELS.map((l) => ({ id: l.id, world: "pervaya", kind: "first", title: l.title, rounds: l.rounds }));
+export const FIRST_LEVELS: FirstLevel[] = FIRST_LETTER_LEVELS.map((l, i) => ({ id: l.id, world: "pervaya", kind: "first", title: `Найди первую букву · ${i + 1}`, rounds: l.rounds }));
 
 export type QuizLevel = AbcLevel | FirstLevel;
