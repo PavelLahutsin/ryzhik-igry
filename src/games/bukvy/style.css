@@ -121,3 +121,73 @@
 @media (prefers-reduced-motion: reduce) {
   .bq-word, .bq-card.is-tapped, .bq-card.is-hint, .bq-pic.is-new { animation: none; }
 }
+
+/* The selector is a grid, not a second horizontal scroll area. */
+.game--bukvy .world-chips {
+  position: static;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  gap: 6px;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.game--bukvy .world-chip {
+  flex-direction: column;
+  justify-content: center;
+  white-space: normal;
+  padding: 6px 3px;
+  gap: 2px;
+  border-radius: 16px;
+  font-size: clamp(13px, 3.6vw, 17px);
+}
+.game--bukvy .world-chip.is-on {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--world) 35%, white);
+  box-shadow: inset 0 0 0 3px var(--ink);
+  text-shadow: none;
+}
+.game--bukvy .world[hidden], .game--bukvy .level-card__play,
+.game--bukvy .level-card__num { display: none; }
+.game--bukvy .world__prompt { margin: 8px 0 14px; font-weight: 700; }
+.game--bukvy .world .level-grid { grid-template-columns: repeat(auto-fill, minmax(min(124px, 45%), 1fr)); }
+.game--bukvy .level-card__name { font-size: 16px; white-space: normal; }
+.game--bukvy .level-card__art { background: #fffdf5; }
+.bq-album { align-self: center; color: var(--ink); font-weight: 800; padding: 6px 12px; }
+.bq-pair { display: flex; align-items: center; width: 100%; height: 100%; }
+.bq-pair > span { width: 50%; height: 86%; }
+.bq-pair svg { width: 100%; height: 100%; }
+.game--bukvy .rv-board { box-shadow: 0 0 0 3px var(--line); }
+.game--bukvy .rv-say { text-align: center; font-size: clamp(15px, 4vw, 20px); }
+.game--bukvy .rv-group:not(.is-finished) .rv-fill { opacity: .3; }
+.game--bukvy .rv-group .rv-marker__arrow { display: block; }
+.game--bukvy .rv-group .rv-guide.is-now { stroke: #166299; stroke-dasharray: .1 11; }
+@media (min-width: 950px) {
+  .game--bukvy .world-chips { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+}
+
+.game--bukvy .praise__card { max-height: 100%; overflow-y: auto; }
+.game--bukvy .praise__card > * { flex-shrink: 0; }
+.game--bukvy .rv-word__text { font-size: clamp(15px, 4.4vw, 22px); white-space: normal; }
+.game--bukvy .rv-word { max-width: 96%; }
+.game--bukvy .rv-word__pic { flex-shrink: 0; }
+.game--bukvy .rv-count__item { width: 17%; }
+.game--bukvy .rv-count__item .art-img { object-fit: contain; }
+.game--bukvy .list__lead { margin: 0; }
+.game--bukvy .world__stars { flex-shrink: 0; font-size: 14px; }
+.game--bukvy .world__title { font-size: clamp(17px, 4vw, 23px); }
+.game--bukvy.screen--list { gap: 12px; }
+.game--bukvy .level-card.is-next { animation: none; }
+@media (max-height: 680px) {
+  .game--bukvy.screen--list { gap: 8px; padding: 10px; }
+  .game--bukvy .list__lead { display: none; }
+  .game--bukvy .world-chip { padding: 4px 2px; min-height: 50px; font-size: 13px; }
+  .game--bukvy .world-chip__stars { display: none; }
+  .game--bukvy .world { padding: 9px; }
+  .game--bukvy .world__head { margin: 0; }
+  .game--bukvy .world__prompt { font-size: 14px; margin: 4px 0 10px; }
+  .game--bukvy .level-card__foot { padding: 6px 8px 0; }
+  .game--bukvy .level-card { padding-bottom: 6px; }
+}

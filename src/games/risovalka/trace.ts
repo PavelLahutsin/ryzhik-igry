@@ -4,10 +4,10 @@ import { el, svgEl, svgLocal, replayClass } from "../../shared/dom";
 import { coalesced, pointerTrack } from "../../shared/drag";
 import { createScope } from "../../shared/lifecycle";
 import type { PlayApi } from "../../shared/levelgame";
-import { OBJECTS } from "../../shared/objects";
+import { countVoice } from "../skolko/logic";
 import { reducedMotion } from "../../shared/style";
 import { svgNode } from "../../shared/ui";
-import { advance, countedSlips, numberWord, offTrack, splitSubpaths, starsFor, strokeDone, TOLERANCE, type Pt } from "./logic";
+import { advance, countedSlips, offTrack, splitSubpaths, starsFor, strokeDone, TOLERANCE, type Pt } from "./logic";
 import type { SoundKind } from "../../shared/sounds";
 import type { Picture } from "./pictures";
 
@@ -43,7 +43,11 @@ function sample(d: string, step = 3): Pt[] {
 /** v22: the spoken task and hints of the tracing games (see voice-lines.ts). */
 export const RV_VOICE = { task: "v68", start: "v69", back: "v70", again: "v71" } as const;
 
-export function play(stage: HTMLElement, level: Traceable, _index: number, api: PlayApi): () => void {
+export function play(stage: HTMLElement, level: Traceable, _index: number, api: PlayApi, lesson?: {
+  things: readonly { art: string; voice: string; text: string }[];
+  sayName: (letter: string) => void;
+  letterName: (letter: string) => string;
+}): () => void {
   const scope = createScope();
   const { later } = scope;
   const strokes = level.strokes.flatMap(splitSubpaths).map((d) => ({ d, samples: sample(d) }));
@@ -79,7 +83,7 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
   // v22: a child who cannot read yet hears the task and every hint the
   // words under the picture show (silent until the recordings are there).
   // The task is said when a level opens, at most once a minute.
-  if (!audio.saidRecently(RV_VOICE.task, 60000)) later(() => audio.say(RV_VOICE.task, { after: true }), 500);
+  if (!audio.saidRecently(RV_VOICE.task, 60000)) later(() => !finished && audio.say(RV_VOICE.task, { after: true }), 500);
   let hintSaidAt = 0;
   const sayHint = (text: string, voice: string): void => {
     say.textContent = text;
@@ -107,8 +111,12 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
   svg.insertBefore(order, marker);
 
   const box = el("div", { class: "rv-board" });
+  const group = level.world === "schitaem";
+  if (group) svg.classList.add("rv-group");
   box.append(svg);
   const say = el("p", { class: "rv-say", attrs: { "aria-live": "polite" } });
+  const progress = (): string => group ? `Обведи картинки: ${Math.floor(current * level.count! / strokes.length)} из ${level.count}` : "";
+  say.textContent = progress();
   stage.append(el("div", { class: "rv-wrap" }, [box, say]));
 
   function paint(): void {
@@ -187,6 +195,7 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
       audio.play("snap");
       drawing = false;
       current++;
+      if (group) say.textContent = progress();
       index = 0;
       if (current >= strokes.length) {
         finish();
@@ -207,7 +216,7 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
       replayClass(marker, "is-call");
       return false;
     }
-    say.textContent = "";
+    say.textContent = progress();
     retry.classList.remove("is-on");
     drawing = true;
     slipped = false;
@@ -221,7 +230,7 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
       if (Math.hypot(at.x - p.x, at.y - p.y) <= TOLERANCE * 1.8) {
         drawing = true;
         slipped = false;
-        say.textContent = "";
+        say.textContent = progress();
         retry.classList.remove("is-on");
       }
     }
@@ -293,21 +302,40 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
   }
 
   function showWord(): void {
+    const word = level.word ?? "";
+    const ch = level.letter ?? "";
+    const shown = ch && ch === ch.toLowerCase() ? word.toLowerCase() : word;
+    const at = shown.toLowerCase().indexOf(ch.toLowerCase());
+    const example = at < 0 ? [shown] : [shown.slice(0, at), el("b", { text: shown[at] }), shown.slice(at + 1)];
     const card = el("div", { class: "rv-word" }, [
       level.art ? svgNode(level.art, "rv-word__pic") : null,
-      el("span", { class: "rv-word__text" }, [el("b", { text: level.letter ?? "" }), ` — ${level.word ?? ""}`]),
+      el("span", { class: "rv-word__text" }, [ch, " — ", ...example]),
     ]);
     later(() => {
       box.append(card);
       say.textContent = level.done;
+      if (lesson && level.letter) {
+        say.textContent = `Буква «${lesson.letterName(level.letter)}»`;
+        lesson.sayName(level.letter);
+      }
       svg.classList.add("is-alive");
       audio.play("sparkle");
     }, 500);
-    later(() => api.win(starsFor(countedSlips(level.world, slips), hints), level.done, level.art ? svgNode(level.art, "praise__word") : undefined), 1900);
+    later(() => api.win(starsFor(countedSlips(level.world, slips), hints), level.done, level.art ? svgNode(level.art, "praise__word") : undefined), 2500);
+  }
+
+  // Existing count clips last up to 1.28 s. Keep the animation brisk when muted.
+  function interval(): number { return audio.enabled ? 1380 : 420; }
+  function speakCount(i: number): void {
+    const id = countVoice(i);
+    if (id && audio.hasVoice(id)) audio.say(id);
+    else audio.tone(523 * Math.pow(2, (i - 1) / 12), 0.15);
   }
 
   /** v23: the strokes of a «Считаем» picture go thing by thing (the same number of lines each). */
   function countOnPicture(n: number): void {
+    const beat = interval();
+    say.textContent = "Считай вместе со мной!";
     const per = Math.max(1, Math.floor(level.strokes.length / n));
     for (let i = 0; i < n; i++) {
       const pts = level.strokes.slice(i * per, (i + 1) * per).flatMap((d) => sample(d, 6));
@@ -322,14 +350,15 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
         num.textContent = String(i + 1);
         badge.append(num);
         extras.append(spot);
-        audio.tone(523 * Math.pow(2, i / 12), 0.15);
-      }, 300 + i * 420);
+        say.textContent = `${i + 1} из ${n}`;
+        speakCount(i + 1);
+      }, 300 + i * beat);
     }
     later(() => {
       say.textContent = level.done;
       svg.classList.add("is-alive");
       api.win(starsFor(countedSlips(level.world, slips), hints), level.done);
-    }, 800 + n * 420);
+    }, 300 + n * beat);
   }
 
   function countUp(n: number): void {
@@ -338,9 +367,11 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
       later(() => {
         box.append(el("div", { class: "rv-count rv-count--zero" }, [el("span", { class: "rv-count__plate", text: "Пусто!" })]));
         say.textContent = "Ноль — ничего нет!";
+        if (audio.hasVoice("words/count-0")) audio.say("words/count-0");
+        else audio.readLocal(say.textContent);
         svg.classList.add("is-alive");
       }, 400);
-      later(() => api.win(starsFor(countedSlips(level.world, slips), hints), "Ноль — ничего нет!"), 1800);
+      later(() => api.win(starsFor(countedSlips(level.world, slips), hints), "Ноль — ничего нет!"), 2500);
       return;
     }
     // v23 «Считаем»: the traced things themselves get numbers 1…n, one by one.
@@ -348,24 +379,31 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
       countOnPicture(n);
       return;
     }
-    // Show n apples around the digit, one by one, and say the number.
-    const ids = ["apple", "star", "ball", "flower", "pear", "cherry", "sun", "fish", "car"] as const;
-    const art = OBJECTS[ids[(n - 1) % ids.length]!].svg;
+    const thing = lesson?.things[n - 1];
+    if (!thing) {
+      api.win(starsFor(countedSlips(level.world, slips), hints), level.done);
+      return;
+    }
+    const beat = interval();
     const row = el("div", { class: "rv-count" });
     box.append(row);
     for (let i = 0; i < n; i++) {
       later(() => {
-        const item = svgNode(art, "rv-count__item");
+        const item = svgNode(thing.art, "rv-count__item");
         item.append(el("b", { text: String(i + 1) }));
         row.append(item);
-        audio.tone(523 * Math.pow(2, i / 12), 0.15);
-      }, 300 + i * 320);
+        say.textContent = String(i + 1);
+        speakCount(i + 1);
+      }, 300 + i * beat);
     }
     later(() => {
-      say.textContent = `${numberWord(n)}!`;
+      say.textContent = thing.text;
       svg.classList.add("is-alive");
-      api.win(starsFor(countedSlips(level.world, slips), hints), `${numberWord(n)}!`);
-    }, 600 + n * 320);
+      const phrase = `words/count-${n}`;
+      audio.say(audio.hasVoice(phrase) ? phrase : thing.voice, { after: true });
+    }, 300 + n * beat);
+    later(() => api.win(starsFor(countedSlips(level.world, slips), hints), thing.text),
+      300 + n * beat + (audio.enabled ? 2200 : 500));
   }
 
   function addExtras(): void {

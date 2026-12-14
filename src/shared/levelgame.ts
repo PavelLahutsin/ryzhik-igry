@@ -13,7 +13,7 @@ import { afterHowTo } from "./howto";
 import { LEVEL_TIPS } from "./tips-data";
 import { clearTips, tipOnce } from "./tips";
 import { loadSeen, markSeen } from "./seen";
-import { newStickers, stickerArt, type Sticker } from "./stickers";
+import { markStickerShown, newStickers, stickerArt, type Sticker } from "./stickers";
 import { isScore, type Score } from "./stars";
 import { reducedMotion } from "./style";
 import { HOWTO_VOICE } from "./voice-lines";
@@ -30,7 +30,7 @@ export type LevelInfo = {
   world?: string;
 };
 
-export type World = { id: string; title: string; color: string };
+export type World = { id: string; title: string; color: string; prompt?: string };
 
 export type PlayApi = {
   /**
@@ -74,6 +74,10 @@ export type LevelGameDef<L extends LevelInfo> = {
   curriculum?: readonly L[];
   /** Show only the nearest locked card per world. */
   compactLocked?: boolean;
+  /** Switch one section at a time, with a preview of the next locked task. */
+  sectionPicker?: boolean;
+  /** Let the game guide the first move without a floating navigation bubble. */
+  skipNavigationTip?: boolean;
   /**
    * v18: world ids in the order they are played, when a world added at the
    * end of the array has to come before an older one. Default: the order
@@ -170,6 +174,7 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
     return levelOpen(prerequisites, id, completed, { after, openWorlds: def.openWorlds, season: (lid) => seasonOpen(def.id, lid) });
   };
   let cleanup: (() => void) | null = null;
+  let selectedWorld: string | undefined;
   let token = 0;
 
   function show(sub: string[]): void {
@@ -204,6 +209,7 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
         }
         // The guided start runs once per game (again after «Показать подсказки снова»).
         const tutorial = level === (def.curriculum ? ordered[0] : def.levels[0]) && !progress.completed.includes(level.id) && !seen.tips.includes(`tutorial:${def.id}`);
+        selectedWorld = level.world;
         cleanup = renderPlay(level, index, tutorial);
       });
       document.body.dataset.route = "play";
@@ -218,7 +224,7 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
     const sections = el("div", { class: "worlds" });
     const view = el("div", { class: `screen screen--list game--${def.id}` }, [
       toolbar(def.home ? (def.listTitle ?? def.title) : def.title, def.home ? () => navigateGame(def.id, "/") : goHome, score),
-      listLead(def.id, def.subtitle),
+      def.sectionPicker ? el("p", { class: "list__lead", text: def.subtitle }) : listLead(def.id, def.subtitle),
       def.listTop?.() ?? null,
       sections,
     ]);
@@ -239,8 +245,18 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
       // v12: a sticky strip of world chips to jump to a world (3+ worlds).
       const chips: Array<{ chip: HTMLElement; section: HTMLElement }> = [];
       const named = groups.filter((g) => g.world).length;
-      const strip = named >= 3 ? el("nav", { class: "world-chips", attrs: { "aria-label": "Миры" } }) : null;
+      const picker = def.sectionPicker && named >= 3;
+      const strip = named >= 3 ? el("nav", { class: "world-chips", attrs: { "aria-label": picker ? "Разделы" : "Миры" } }) : null;
       if (strip) sections.before(strip);
+      const select = (id: string): void => {
+        selectedWorld = id;
+        for (const { chip, section } of chips) {
+          const active = chip.dataset.world === id;
+          section.hidden = !active;
+          chip.classList.toggle("is-on", active);
+          chip.setAttribute("aria-pressed", String(active));
+        }
+      };
       for (const group of groups) {
         const grid = el("div", { class: "level-grid" });
         const groupIds = group.items.map((item) => item.level.id);
@@ -257,18 +273,24 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
                   }),
                 ])
               : null,
+            group.world?.prompt ? el("p", { class: "world__prompt", text: group.world.prompt }) : null,
             grid,
           ],
         );
         let previewShown = false;
         for (const { level, index } of group.items) {
-          if (def.compactLocked && !unlocked(level.id, progress.completed)) {
+          if ((def.compactLocked || picker) && !unlocked(level.id, progress.completed)) {
             if (previewShown) continue;
             previewShown = true;
           }
           const card = levelCard(level, index, progress);
           if (!focus && card.classList.contains("is-next")) focus = card;
           grid.append(card);
+        }
+        // Keep the next task at hand even after dozens of completed levels.
+        if (picker) {
+          const next = grid.querySelector(".is-next");
+          if (next) grid.prepend(next);
         }
         sections.append(section);
         if (group === groups[0] && def.afterFirstWorld) sections.append(def.afterFirstWorld());
@@ -295,15 +317,25 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
                 click: () => {
                   audio.unlock();
                   audio.play("tap");
+                  if (picker) {
+                    select(w.id);
+                    if (section.getBoundingClientRect().top > window.innerHeight - 200) section.scrollIntoView({ block: "start" });
+                    return;
+                  }
                   section.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
                 },
               },
             },
             [el("span", { class: "world-chip__name", text: w.title }), el("span", { class: "world-chip__stars", text: `★${got}` })],
           );
+          if (picker) chip.dataset.world = w.id;
           strip.append(chip);
           chips.push({ chip, section });
         }
+      }
+      if (picker) {
+        select(selectedWorld ?? chips[0]!.chip.dataset.world!);
+        return;
       }
       if (strip) {
         // The chip of the world on screen lights up (and scrolls into the strip).
@@ -369,7 +401,7 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
       },
       [
         el("span", { class: "level-card__frame" }, [
-          open
+          open || def.sectionPicker
             ? el("span", { class: "level-card__art" }, [def.thumb(level, index)])
             : el("span", { class: "level-card__art level-card__mystery" }, [lockIcon()]),
           el("span", { class: "level-card__num", text: String(numberOf(level)) }),
@@ -495,6 +527,7 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
                   el("span", { class: "praise__sticker-text", text: list.length > 1 ? `Новые наклейки: ${list.length}!` : "Новая наклейка!" }),
                 ]),
               );
+              void markStickerShown(s).catch(() => undefined);
               scope.later(() => card.isConnected && audio.play("sparkle"), 1200);
             });
           });
@@ -522,7 +555,7 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
     // after the child has made a couple of moves.
     let stopIdle: () => void;
     scope.later(() => afterHowTo(() => {
-      if (!scope.disposed && !won) tipOnce("task-navigation", bar.querySelector(".btn--howto"), VOICE_LINES.v295!, 6500, "v295");
+      if (!def.skipNavigationTip && !scope.disposed && !won) tipOnce("task-navigation", bar.querySelector(".btn--howto"), VOICE_LINES.v295!, 6500, "v295");
     }), 2000);
     if (tutorial && !def.backToPicker) {
       document.body.classList.add("is-tutorial");
@@ -532,19 +565,19 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
         stage.removeEventListener("pointerup", onUp);
         document.body.classList.remove("is-tutorial");
         void markSeen("tips", `tutorial:${def.id}`);
-        scope.later(() => !won && !hintBtn.hidden && tipOnce("hint-lamp", hintBtn, "Лампочка подскажет, если трудно"), 600);
+        scope.later(() => !won && !def.skipNavigationTip && !hintBtn.hidden && tipOnce("hint-lamp", hintBtn, "Лампочка подскажет, если трудно"), 600);
       };
       stage.addEventListener("pointerup", onUp);
       scope.later(() => afterHowTo(() => {
         // The «Как играть» card may close after the child already left.
-        if (scope.disposed) return;
+        if (scope.disposed || won || (def.skipNavigationTip && hintBtn.hidden)) return;
         audio.say("v07");
         runDemo();
       }), 900);
       stopIdle = whenIdle(runDemo, 3500);
     } else {
       stopIdle = whenIdle(runDemo, 7000);
-      scope.later(() => !hintBtn.hidden && tipOnce("hint-lamp", hintBtn, "Лампочка подскажет, если трудно"), 1500);
+      scope.later(() => !def.skipNavigationTip && !hintBtn.hidden && tipOnce("hint-lamp", hintBtn, "Лампочка подскажет, если трудно"), 1500);
     }
     const tip = LEVEL_TIPS[def.id]?.[level.id];
     if (tip) scope.later(() => afterHowTo(() => tipOnce(`${def.id}:${level.id}`, stage.querySelector(tip.at) ?? stage, tip.text)), 1300);

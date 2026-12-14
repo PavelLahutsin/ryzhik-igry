@@ -5,7 +5,7 @@ import { freeDrag } from "../../shared/drag";
 import { createScope } from "../../shared/lifecycle";
 import { platform } from "../../shared/platform";
 import { goHome, subSegments } from "../../shared/router";
-import { STICKERS, earned, stickerArt, totalStars, type Sticker } from "../../shared/stickers";
+import { STICKERS, albumProgress, stickerArt, type Sticker } from "../../shared/stickers";
 import { useStyles } from "../../shared/style";
 import { confirmLeave, svgNode, toolbar } from "../../shared/ui";
 import baseCss from "../../shared/base.css?inline";
@@ -197,11 +197,11 @@ export function mount(root: HTMLElement): () => void {
     paintAll();
   });
 
-  void Promise.all([platform.storage.get<unknown>(KEY), totalStars().catch(() => 0)]).then(([raw, stars]) => {
+  void Promise.all([platform.storage.get<unknown>(KEY), albumProgress()]).then(([raw, albumState]) => {
     if (!view.isConnected) return;
     pic = normalizePicture(raw);
     if (wanted && BACKGROUNDS.some((b) => b.id === wanted)) pic = { ...pic, bg: wanted as BgId };
-    const have = new Set(STICKERS.slice(0, earned(stars)).map((s) => s.id));
+    const have = new Set(STICKERS.slice(0, albumState.have).map((s) => s.id));
     for (const id of STARTER) have.add(id);
     const album = STICKERS.filter((s) => have.has(s.id)).map(albumItem);
     fillTray([...DECOR.map(decorItem), ...Object.keys(EXTRA).map(extraItem), ...album]);

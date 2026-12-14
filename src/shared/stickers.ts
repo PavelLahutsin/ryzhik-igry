@@ -60,11 +60,34 @@ export async function totalStars(): Promise<number> {
 
 const KEY = "stickers";
 
-/** Stickers opened since the album was last shown in a praise card. */
+// A temporary summary failure or resetting one game must not revoke an award.
+// Old installations only have `shown`, which is also proof of ownership.
+type Album = { shown: number; have: number };
+let pending = Promise.resolve();
+function updateAlbum(stars: number, shown = 0): Promise<Album> {
+  const result = pending.then(async () => {
+    const old = await platform.storage.get<Partial<Album>>(KEY);
+    const seen = Math.max(old?.shown ?? 0, shown);
+    const have = Math.min(STICKERS.length, Math.max(seen, old?.have ?? 0, earned(stars)));
+    const state = { have, shown: seen };
+    if (have !== old?.have || seen !== old?.shown) await platform.storage.set(KEY, state);
+    return state;
+  });
+  pending = result.then(() => undefined, () => undefined);
+  return result;
+}
+
+export async function albumProgress(): Promise<Album & { stars: number }> {
+  const stars = await totalStars().catch(() => 0);
+  return { stars, ...await updateAlbum(stars).catch(() => ({ have: earned(stars), shown: 0 })) };
+}
+
 export async function newStickers(): Promise<Sticker[]> {
-  const have = earned(await totalStars());
-  const shown = (await platform.storage.get<{ shown: number }>(KEY))?.shown ?? 0;
-  if (have <= shown) return [];
-  await platform.storage.set(KEY, { shown: have });
+  const { shown, have } = await albumProgress();
   return STICKERS.slice(shown, have);
+}
+
+/** Acknowledge only after the praise card is in the document. */
+export async function markStickerShown(sticker: Sticker): Promise<void> {
+  await updateAlbum(0, STICKERS.findIndex((s) => s.id === sticker.id) + 1);
 }

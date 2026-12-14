@@ -366,6 +366,28 @@ function stopVoice(): void {
 }
 
 export const audio = {
+  /** Only an installed Russian voice. Never delegate to a network/default voice. */
+  readLocal(text: string): boolean {
+    if (!enabled || typeof window === "undefined" || document.hidden) return false;
+    try {
+      const synth = window.speechSynthesis;
+      const voice = synth?.getVoices().find((v) => v.localService && /^ru(-|$)/i.test(v.lang));
+      if (!voice) return false;
+      const line = new SpeechSynthesisUtterance(text);
+      line.voice = voice;
+      line.lang = voice.lang;
+      line.rate = 0.9;
+      stopVoice();
+      const mine = voiceToken;
+      line.onend = line.onerror = () => { if (mine === voiceToken) voiceDone(); };
+      voicePlaying = { stop: () => synth.cancel() };
+      synth.speak(line);
+      return true;
+    } catch {
+      stopVoice();
+      return false;
+    }
+  },
   get enabled(): boolean {
     return enabled;
   },

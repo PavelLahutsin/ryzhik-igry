@@ -1,7 +1,7 @@
 import { el } from "../shared/dom";
 import { goHome } from "../shared/router";
 import { toolbar } from "../shared/ui";
-import { STICKERS, earned, starsFor, stickerArt, totalStars } from "../shared/stickers";
+import { STICKERS, albumProgress, starsFor, stickerArt } from "../shared/stickers";
 
 /** «Мои наклейки»: stickers opened by stars from all games. */
 export function renderAlbum(root: HTMLElement): () => void {
@@ -10,9 +10,8 @@ export function renderAlbum(root: HTMLElement): () => void {
   const grid = el("div", { class: "album__grid" });
   const view = el("div", { class: "screen screen--album" }, [toolbar("Мои наклейки", goHome), note, grid]);
   root.append(view);
-  void totalStars().then((stars) => {
+  void albumProgress().then(({ stars, have }) => {
     if (gone) return;
-    const have = earned(stars);
     grid.replaceChildren(
       ...STICKERS.map((s, k) =>
         k < have
