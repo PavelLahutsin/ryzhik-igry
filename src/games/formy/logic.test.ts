@@ -117,6 +117,21 @@ describe("formy v9: every kind of task", () => {
     for (const w of worlds) expect(levels.filter((l) => l.world === w.id).length).toBeGreaterThanOrEqual(5);
   });
 
+  it("uses clear child-facing world and level names without changing stored ids", () => {
+    expect(worlds.map((world) => [world.id, world.title])).toEqual([
+      ["size", "Размеры"],
+      ["measure", "Длина, высота и толщина"],
+      ["shape", "Фигуры"],
+      ["logic", "Что лишнее? Что дальше?"],
+      ["mix", "Цвета, фигуры и углы"],
+    ]);
+    expect(levels.find((level) => level.id === "n7")?.title).toBe("Найди пару");
+    expect(levels.find((level) => level.id === "y10")?.title).toBe("Найди одинаковые фигурки");
+    expect(levels.find((level) => level.id === "f4")?.title).toBe("Звёздочка и сердечко");
+    expect(levels.find((level) => level.id === "c1")?.title).toBe("Где большое?");
+    expect(levels.find((level) => level.id === "y6")?.title).toBe("Где длиннее?");
+  });
+
   it("uses many task types", () => {
     const kinds = new Set(levels.map((l) => (l.mode === "pick" ? `pick:${l.spec.kind}` : l.mode)));
     for (const k of ["family", "pyramid", "sorter", "things", "order", "sort2", "pick:compare", "pick:same", "pick:odd", "pick:pattern", "pick:fit", "pick:corners"]) expect(kinds).toContain(k);

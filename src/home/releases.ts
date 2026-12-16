@@ -1,6 +1,14 @@
 // Add each release at the top, with a strictly larger version number.
 export const releases = [
   {
+    version: 2,
+    title: "«Размер и форма»",
+    items: [
+      "Разделы теперь проще подсказывают, что ты будешь изучать.",
+      "Названия фигур и заданий стали понятнее.",
+    ],
+  },
+  {
     version: 1,
     title: "«Цифры и буквы»",
     items: [
