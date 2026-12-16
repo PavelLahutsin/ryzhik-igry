@@ -750,3 +750,54 @@ img.star:not(.is-on) {
     font-size: 18px;
   }
 }
+
+
+/* Keep the shared toy pattern behind the game shell; the canvas remains on top. */
+.screen--start, .screen--list, .screen--win {
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  border-radius: var(--radius-lg);
+}
+.collection__empty::before {
+  content: "🧸  🪁  🧸";
+  display: block;
+  margin-bottom: 12px;
+  font-size: 32px;
+}
+.collection__world .world__head { background: color-mix(in srgb, var(--world) 18%, white); }
+
+/* Colorful playroom backdrop stays behind the layout and canvas. */
+.screen--start,
+.screen--list,
+.screen--win {
+  background: color-mix(in srgb, var(--bg) 83%, transparent);
+  border-radius: var(--radius-lg);
+}
+.collection__empty::before {
+  content: "🧸  🪁  🧸";
+  display: block;
+  margin-bottom: 12px;
+  font-size: 32px;
+}
+.collection__world .world__head {
+  background: color-mix(in srgb, var(--world) 18%, white);
+}
+
+.levels__guide {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--sky) 24%, white);
+  color: var(--ink);
+  font-weight: 800;
+  text-align: center;
+}
+
+.world__guide {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--sky) 22%, white);
+  color: var(--ink);
+  font-weight: 800;
+  text-align: center;
+}

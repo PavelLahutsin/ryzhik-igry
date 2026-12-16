@@ -8,8 +8,8 @@ import { toolbar } from "./levels";
 export function renderCollection(root: HTMLElement): () => void {
   const list = el("div", { class: "worlds" });
   const empty = el("p", {
-    class: "empty",
-    text: "Пока пусто. Открой первую картинку — и она появится здесь.",
+    class: "empty collection__empty",
+    text: "Пока пусто. Открой первую картинку — и она появится здесь! 🧸✨",
   });
   const view = el("div", { class: "screen screen--list" }, [
     toolbar("Коллекция", () => navigate("/")),
@@ -51,9 +51,9 @@ export function renderCollection(root: HTMLElement): () => void {
         );
       }
       list.append(
-        el("section", { class: "world", style: { "--world": world.color } }, [
+        el("section", { class: "world collection__world", style: { "--world": world.color } }, [
           el("header", { class: "world__head" }, [
-            el("h2", { class: "world__title", text: world.title }),
+            el("h2", { class: "world__title", text: `🧸 ${world.title} ✨` }),
             el("span", { class: "world__stars", text: `${done.length} из ${world.levels.length}` }),
           ]),
           grid,

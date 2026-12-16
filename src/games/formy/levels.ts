@@ -18,11 +18,11 @@ export type Sort2Level = Base & { mode: "sort2"; bins: { shape: Shape; tint: Tin
 export type FormLevel = FamilyLevel | PyramidLevel | SorterLevel | ThingsLevel | OrderLevel | PickLevel | Sort2Level;
 
 export const worlds = [
-  { id: "size", title: "Размеры", color: "#ff8a3d" },
-  { id: "measure", title: "Длина, высота и толщина", color: "#e8a23a" },
+  { id: "size", title: "Что больше, что меньше?", color: "#ff8a3d" },
+  { id: "measure", title: "Сравни: длиннее, выше, толще", color: "#e8a23a" },
   { id: "shape", title: "Фигуры", color: "#9b6cd8" },
   { id: "logic", title: "Что лишнее? Что дальше?", color: "#3fae6a" },
-  { id: "mix", title: "Цвета, фигуры и углы", color: "#6db3d4" },
+  { id: "mix", title: "Цвета и углы у фигур", color: "#6db3d4" },
 ];
 
 /** The first levels (ids kept: stars are stored by id). */
@@ -78,7 +78,7 @@ const FIRST: FormLevel[] = [
     ask: "Что круглое, что квадратное, а что похоже на треугольник?",
     done: "Ты видишь фигуры везде!",
   },
-  { id: "f4", world: "shape", mode: "sorter", title: "Звёздочка и сердечко", shapes: ["circle", "triangle", "star", "heart"], perShape: 1, ask: "Новые фигуры: звезда и сердечко!", done: "Все окошки заняты!" },
+  { id: "f4", world: "shape", mode: "sorter", title: "Звезда и сердце", shapes: ["circle", "triangle", "star", "heart"], perShape: 1, ask: "Новые фигуры: звезда и сердечко!", done: "Все окошки заняты!" },
   {
     id: "f5",
     world: "shape",

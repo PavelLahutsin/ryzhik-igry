@@ -19,7 +19,8 @@ const ITEM_NOTE: Record<ItemKind, string> = {
   star: "Звёздочка!",
 };
 
-const HINT = "Веди Рыжика пальцем или стрелками";
+export const HINT = "Веди Рыжика пальцем по полю или нажимай стрелки на клавиатуре.";
+export const WORLD_HINT = "Веди Рыжика по дорожке и замкни её, чтобы открыть часть картинки. Берегись пчёлок!";
 
 const KEYS: Record<string, { x: number; y: number }> = {
   ArrowLeft: { x: -1, y: 0 },
@@ -56,7 +57,7 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
     attrs: { "aria-live": "polite" },
   });
   const livesHud = makeLives(game.maxLives, game.lives);
-  const note = el("p", { class: "game__note", text: HINT });
+  const note = el("p", { class: "game__note", text: WORLD_HINT, attrs: { "aria-live": "polite" } });
   const goalFill = el("span", { class: "goal__fill" });
   const goal = el("div", { class: "goal", attrs: { "aria-hidden": "true" } }, [
     goalFill,
@@ -117,11 +118,13 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
     body,
   ]);
   root.append(view);
+  // No recording matches this level-specific instruction; keep it visible.
   if (introCard) {
     game.paused = true;
     introBtn.addEventListener("click", () => {
       game.paused = false;
       introCard.remove();
+      note.textContent = WORLD_HINT;
       canvas.focus();
     });
   }

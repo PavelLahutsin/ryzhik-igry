@@ -1,6 +1,6 @@
 /* Shared look of the games shell, taken from «Тайная картинка» v2 so all games feel like one family. */
 :root {
-  --bg: #f5ede0;
+  --bg: #fff1cb;
   --surface: #fffcf7;
   --line: #e9dac4;
   --ink: #3b2e25;
@@ -55,8 +55,11 @@ body {
 
 body {
   background-color: var(--bg);
-  background-image: radial-gradient(rgba(163, 73, 13, 0.04) 1.6px, transparent 1.8px);
-  background-size: 48px 48px;
+  /* Original inline vector doodles: teddy bear faces, blocks and balls. */
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='none' stroke='%23e49a65' stroke-opacity='.17' stroke-width='3'%3E%3Ccircle cx='39' cy='40' r='11'/%3E%3Ccircle cx='61' cy='40' r='11'/%3E%3Ccircle cx='50' cy='52' r='19'/%3E%3Ccircle cx='43' cy='51' r='2' fill='%23c97b52'/%3E%3Ccircle cx='57' cy='51' r='2' fill='%23c97b52'/%3E%3Cellipse cx='50' cy='59' rx='5' ry='3' fill='%23c97b52'/%3E%3Cpath d='M111 23h29v29h-29z' fill='%236db3d4' fill-opacity='.12' stroke='%236db3d4'/%3E%3Cpath d='M117 36h17M125 28v17'/%3E%3Ccircle cx='133' cy='123' r='19' stroke='%23e887a4'/%3E%3Cpath d='M114 123h38M133 104v38M119 110l28 27m0-27-28 27' stroke='%23e887a4'/%3E%3Cpath d='M31 132l11-18 11 18z' stroke='%237bbf8a'/%3E%3Cpath d='M28 145h31m-25-7h19' stroke='%237bbf8a'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(rgba(163, 73, 13, 0.045) 1.6px, transparent 1.8px);
+  background-size: 180px 180px, 48px 48px;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
@@ -1945,3 +1948,5 @@ img.art-img {
 .whats-new ul { padding-left: 22px; margin: 6px 0; }
 .whats-new li + li { margin-top: 8px; }
 .whats-new .btn--play { min-width: 0; min-height: 50px; font-size: 20px; }
+
+/* A brighter playroom backdrop with original, inline vector toy doodles. */

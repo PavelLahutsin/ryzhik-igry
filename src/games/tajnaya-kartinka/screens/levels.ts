@@ -7,8 +7,10 @@ import { starRow } from "../ui/icons";
 
 export function renderLevels(root: HTMLElement): () => void {
   const list = el("div", { class: "worlds" });
+  const guide = el("p", { class: "levels__guide", text: "Веди Рыжика по дорожке и замкни её, чтобы открыть часть картинки. Берегись пчёлок!", attrs: { "aria-live": "polite" } });
   const view = el("div", { class: "screen screen--list" }, [
     toolbar("Картинки", () => navigate("/")),
+    guide,
     list,
   ]);
   root.append(view);
@@ -29,6 +31,7 @@ export function renderLevels(root: HTMLElement): () => void {
           attrs: { "aria-label": world.title },
         },
         [
+          firstOpen ? el("p", { class: "world__guide", text: "Веди Рыжика по дорожке и замкни её, чтобы открыть часть картинки. Берегись пчёлок!" }) : null,
           el("header", { class: "world__head" }, [
             el("h2", { class: "world__title", text: world.title }),
             el("span", {

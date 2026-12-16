@@ -119,15 +119,15 @@ describe("formy v9: every kind of task", () => {
 
   it("uses clear child-facing world and level names without changing stored ids", () => {
     expect(worlds.map((world) => [world.id, world.title])).toEqual([
-      ["size", "Размеры"],
-      ["measure", "Длина, высота и толщина"],
+      ["size", "Что больше, что меньше?"],
+      ["measure", "Сравни: длиннее, выше, толще"],
       ["shape", "Фигуры"],
       ["logic", "Что лишнее? Что дальше?"],
-      ["mix", "Цвета, фигуры и углы"],
+      ["mix", "Цвета и углы у фигур"],
     ]);
     expect(levels.find((level) => level.id === "n7")?.title).toBe("Найди пару");
     expect(levels.find((level) => level.id === "y10")?.title).toBe("Найди одинаковые фигурки");
-    expect(levels.find((level) => level.id === "f4")?.title).toBe("Звёздочка и сердечко");
+    expect(levels.find((level) => level.id === "f4")?.title).toBe("Звезда и сердце");
     expect(levels.find((level) => level.id === "c1")?.title).toBe("Где большое?");
     expect(levels.find((level) => level.id === "y6")?.title).toBe("Где длиннее?");
   });
