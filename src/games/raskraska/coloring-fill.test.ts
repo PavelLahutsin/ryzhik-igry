@@ -95,6 +95,7 @@ describe("colouring screen", () => {
     try {
       expect(root.querySelector(".paint")?.classList.contains("paint--side")).toBe(false);
       expect(root.querySelector(".palette")?.parentElement?.classList.contains("dock")).toBe(true);
+      expect(root.querySelector(".dock")?.parentElement?.classList.contains("paint")).toBe(true);
       expect(root.querySelector(".paint__side")?.hasAttribute("hidden")).toBe(true);
       expect(toolLabels(root)).toEqual(["Заливка", "Фломастер", "Карандаш", "Мелки", "Ластик"]);
       expect(root.querySelector(".sizes")?.hasAttribute("hidden")).toBe(false);
@@ -112,6 +113,7 @@ describe("colouring screen", () => {
     try {
       expect(root.querySelector(".paint")?.classList.contains("paint--side")).toBe(true);
       expect(root.querySelector(".palette")?.parentElement?.classList.contains("paint__side")).toBe(true);
+      expect(root.querySelector(".dock")?.parentElement?.classList.contains("paint__main")).toBe(true);
       expect(root.querySelector(".paint__side")?.hasAttribute("hidden")).toBe(false);
       expect(toolLabels(root)).toEqual(["Заливка", "Фломастер", "Карандаш", "Мелки", "Ластик"]);
     } finally {
@@ -129,9 +131,11 @@ describe("colouring screen", () => {
       onChange?.();
       expect(root.querySelector(".paint")?.classList.contains("paint--side")).toBe(true);
       expect(root.querySelector(".palette")?.parentElement?.classList.contains("paint__side")).toBe(true);
+      expect(root.querySelector(".dock")?.parentElement?.classList.contains("paint__main")).toBe(true);
       landscape = false;
       onChange?.();
       expect(root.querySelector(".palette")?.parentElement?.classList.contains("dock")).toBe(true);
+      expect(root.querySelector(".dock")?.parentElement?.classList.contains("paint")).toBe(true);
       expect(root.querySelector(".paint__side")?.hasAttribute("hidden")).toBe(true);
     } finally {
       stop();

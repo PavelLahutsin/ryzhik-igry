@@ -176,7 +176,9 @@ export function mountPicture(
 
   const sideSlot = el("div", { class: "paint__side", attrs: { hidden: true } });
   const canvasBox = el("div", { class: "paint__canvas" }, [magnetBtn, zoomBtn, frame]);
-  const work = el("div", { class: "paint__work" }, [canvasBox, sideSlot]);
+  const main = el("div", { class: "paint__main" }, [canvasBox]);
+  const work = el("div", { class: "paint__work" }, [main]);
+  const dock = el("div", { class: "dock" }, [toolsRow, sizeRow, paletteRow, hint]);
   const paint = el("div", { class: "paint" }, [
     topbar({
       title,
@@ -186,19 +188,22 @@ export function mountPicture(
       class: "topbar--paint",
     }),
     work,
-    el("div", { class: "dock" }, [
-      toolsRow,
-      sizeRow,
-      paletteRow,
-      hint,
-    ]),
+    sideSlot,
+    dock,
   ]);
 
   const placePalette = (): void => {
     const beside = sideWatch.matches();
     paint.classList.toggle("paint--side", beside);
-    if (beside) sideSlot.append(paletteRow);
-    else hint.before(paletteRow);
+    if (beside) {
+      // Palette fills the height beside the sheet and the tools, so a short
+      // phone shows more than one colour and the sheet keeps the rest.
+      sideSlot.append(paletteRow);
+      main.append(dock);
+    } else {
+      hint.before(paletteRow);
+      work.after(dock);
+    }
     sideSlot.hidden = !beside;
   };
   const sideWatch = watchSidePalette(placePalette);

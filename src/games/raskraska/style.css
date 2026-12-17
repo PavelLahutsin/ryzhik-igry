@@ -602,9 +602,25 @@ p {
   gap: 8px;
 }
 
-.paint__work > .paint__canvas {
+.paint__main {
   flex: 1;
   min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.paint__work > .paint__canvas,
+.paint__main > .paint__canvas {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.paint__main > .dock {
+  flex: none;
+  width: 100%;
 }
 
 .paint__side {
@@ -1772,8 +1788,31 @@ p {
  * (the node stays in the dock). Swatches stay at --tap.
  */
 .paint.paint--side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   padding-left: calc(6px + env(safe-area-inset-left, 0px));
   padding-right: calc(6px + env(safe-area-inset-right, 0px));
+}
+
+.paint.paint--side > .topbar {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.paint.paint--side > .paint__work {
+  grid-column: 1;
+  grid-row: 2;
+  min-height: 0;
+  min-width: 0;
+}
+
+.paint.paint--side > .paint__side {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  align-self: stretch;
+  max-height: none;
+  height: auto;
 }
 
 .paint--side .palette {
@@ -1799,6 +1838,72 @@ p {
 @media (min-width: 1200px) and (min-height: 700px) {
   .paint--side .palette {
     grid-template-columns: repeat(2, var(--tap));
+  }
+}
+
+/* A landscape phone is wider than 720px, so the tablet rule would grow the
+   tools to 88px and leave the sheet a thin strip. Keep 64px targets, let the
+   palette use two columns for the whole height, and on a wide phone put the
+   tools and the sizes on one row. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .paint--side .tool,
+  .paint--side .sizes__btn {
+    min-height: 64px;
+    height: 64px;
+  }
+
+  .paint--side .dock {
+    max-width: none;
+    gap: 6px;
+  }
+
+  .paint--side .paint__canvas {
+    /* «В линиях» sits on the right. The sheet stays clear of it. */
+    padding-right: 148px;
+  }
+
+  .paint--side .palette {
+    grid-template-columns: repeat(2, var(--tap));
+    gap: 4px;
+    align-content: safe center;
+    padding: 0;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 800px) {
+  .paint--side .dock {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .paint--side .tools {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .paint--side .sizes {
+    flex: 0 0 auto;
+    width: auto;
+    grid-template-columns: repeat(4, 64px);
+  }
+
+  .paint--side .tool {
+    flex-direction: column;
+    padding: 4px;
+  }
+
+  .paint--side .tool__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 }
 

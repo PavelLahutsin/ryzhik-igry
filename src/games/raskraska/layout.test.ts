@@ -32,4 +32,13 @@ describe("palette beside the picture", () => {
     expect(css).toMatch(/min-width:\s*1200px\)\s*and\s*\(min-height:\s*700px\)/);
     expect(css).toContain("grid-template-columns: repeat(2, var(--tap))");
   });
+
+  it("keeps a short landscape phone from squeezing the sheet under 88px tools", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    const short = css.slice(css.indexOf("(orientation: landscape) and (max-height: 560px) {\n  .paint--side .tool"));
+    expect(short.startsWith("(orientation: landscape) and (max-height: 560px)")).toBe(true);
+    expect(short).toMatch(/\.paint--side \.tool,\s*\n\s*\.paint--side \.sizes__btn \{\s*\n\s*min-height: 64px;\s*\n\s*height: 64px;/);
+    expect(short).toMatch(/grid-template-columns: repeat\(2, var\(--tap\)\)/);
+    expect(short).toMatch(/min-width: 800px\)/);
+  });
 });
