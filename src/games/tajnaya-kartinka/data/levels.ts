@@ -149,6 +149,25 @@ export function gameConfig(level: Level, portrait = false): GameConfig {
   };
 }
 
+/**
+ * How demanding a level is for a small child. Bigger cells and slower bees
+ * lower the score. The curve test keeps neighbouring levels close together.
+ */
+export function levelPressure(level: Pick<Level, "cols" | "rows" | "enemies" | "winPercent" | "beeStep" | "fastBees" | "ladybugs" | "spiders" | "puddles">): number {
+  const cells = level.cols * level.rows;
+  const ground = (level.ladybugs ?? 0) + (level.spiders ?? 0);
+  const step = level.beeStep ?? 0.42;
+  return (
+    cells / 100 +
+    level.enemies +
+    (level.fastBees ?? 0) * 0.5 +
+    ground * 0.75 +
+    Math.min(2, level.puddles ?? 0) * 0.3 +
+    level.winPercent +
+    0.42 / step
+  );
+}
+
 /** Sanity checks for levels.json; returns a list of problems (empty when fine). */
 export function validateLevels(list: readonly Level[] = levels): string[] {
   const problems: string[] = [];
@@ -157,9 +176,16 @@ export function validateLevels(list: readonly Level[] = levels): string[] {
     if (seen.has(level.id)) problems.push(`${level.id}: повтор id`);
     seen.add(level.id);
     if (!level.title.trim()) problems.push(`${level.id}: нет названия`);
-    if (!(level.winPercent >= 0.5 && level.winPercent <= 0.85)) problems.push(`${level.id}: winPercent`);
-    if (!(level.enemies >= 1 && level.enemies <= 4)) problems.push(`${level.id}: enemies`);
+    if (!(level.winPercent >= 0.5 && level.winPercent <= 0.72)) problems.push(`${level.id}: winPercent`);
+    if (!(level.enemies >= 1 && level.enemies <= 2)) problems.push(`${level.id}: enemies`);
+    if ((level.fastBees ?? 0) > 1) problems.push(`${level.id}: fastBees`);
     if ((level.fastBees ?? 0) > level.enemies) problems.push(`${level.id}: fastBees > enemies`);
+    if ((level.ladybugs ?? 0) > 1) problems.push(`${level.id}: ladybugs`);
+    if ((level.spiders ?? 0) > 1) problems.push(`${level.id}: spiders`);
+    if ((level.ladybugs ?? 0) + (level.spiders ?? 0) > 1) problems.push(`${level.id}: и коровка, и паучок`);
+    if ((level.puddles ?? 0) > 2) problems.push(`${level.id}: puddles`);
+    if (level.beeStep !== undefined && level.beeStep < 0.42) problems.push(`${level.id}: beeStep`);
+    if (level.cols * level.rows > 16 * 9) problems.push(`${level.id}: слишком мелкие клетки`);
     for (const item of level.items ?? []) {
       if (!ITEM_KINDS.includes(item)) problems.push(`${level.id}: неизвестный предмет ${item}`);
     }

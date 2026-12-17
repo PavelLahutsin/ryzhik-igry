@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pictureCrop } from "../game/render";
-import { currentLevel, gameConfig, isUnlocked, levels, nextLevel, portraitSize, validateLevels, worlds } from "./levels";
+import { currentLevel, gameConfig, isUnlocked, levelPressure, levels, nextLevel, portraitSize, validateLevels, worlds } from "./levels";
 import levelsJson from "./levels.json";
 
 describe("levels.json", () => {
@@ -36,14 +36,69 @@ describe("levels.json", () => {
     expect(levels[0]!.intro).toBe("howto");
   });
 
-  it("never gets easier from one level to the next", () => {
-    for (let i = 1; i < levels.length; i++) {
-      const a = levels[i - 1]!;
-      const b = levels[i]!;
-      expect(b.winPercent, b.id).toBeGreaterThanOrEqual(a.winPercent);
-      expect(b.cols * b.rows, b.id).toBeGreaterThanOrEqual(a.cols * a.rows);
-      const threat = (l: typeof a): number => l.enemies + (l.fastBees ?? 0) + (l.ladybugs ?? 0) + (l.spiders ?? 0) * 1.5;
-      if (b.worldId !== a.worldId) expect(threat(b), b.id).toBeGreaterThanOrEqual(threat(a) - 1);
+  it("keeps the same pictures, names and count", () => {
+    expect(levels.map((level) => `${level.id}|${level.title}|${level.file}`)).toEqual([
+      "ryzhik-stoit|Рыжик|ryzhik-stoit.webp",
+      "ryzhik-mashet|Привет!|ryzhik-mashet.webp",
+      "ryzhik-zaryadka|Зарядка|ryzhik-zaryadka.webp",
+      "ryzhik-myachik|Мячик|ryzhik-myachik.webp",
+      "ryzhik-zmey|Воздушный змей|ryzhik-zmey.webp",
+      "mama|Мама|mama.webp",
+      "papa|Папа|papa.webp",
+      "bratik|Братик|bratik.webp",
+      "sad|В саду|sad.webp",
+      "piknik|Пикник|piknik.webp",
+      "belka|Белка|belka.webp",
+      "zayka|Зайка|zayka.webp",
+      "mishka|Мишка|mishka.webp",
+      "ezhik|Ёжик|ezhik.webp",
+      "vse-vmeste|Все вместе|vse-vmeste.webp",
+      "podvodny|Под водой|podvodny.svg",
+      "kosmos|Космос|kosmos.svg",
+      "zima|Зимний лес|zima.svg",
+      "raduga|Радуга|raduga.svg",
+      "zamok|Замок|zamok.svg",
+      "ferma|Ферма|ferma.svg",
+      "gorod|Город|gorod.svg",
+      "more|У моря|more.svg",
+      "park|Утиный пруд|park.svg",
+      "prazdnik|Праздник|prazdnik.svg",
+      "osen|Осенние тропинки|osen.svg",
+      "vokzal|На вокзале|vokzal.svg",
+      "kuhnya|Уютная кухня|kuhnya.svg",
+      "tsirk|Полосатый цирк|tsirk.svg",
+      "pustynya|Золотые дюны|pustynya.svg",
+      "izba_u_beryoz|Избушка у берёз|izba_u_beryoz.svg",
+      "mostik_nad_ruchyom|Мостик над ручьём|mostik_nad_ruchyom.svg",
+      "zelyony_vinograd|Зелёный виноград|zelyony_vinograd.svg",
+      "dvor_s_fonaryom|Двор с фонарём|dvor_s_fonaryom.svg",
+      "polyot_planyora|Полёт планёра|polyot_planyora.svg",
+    ]);
+  });
+
+  it("uses fewer, bigger cells once the first pictures are learned", () => {
+    const opening = worlds[0]!.cols * worlds[0]!.rows;
+    expect(opening).toBe(16 * 9);
+    expect(worlds[1]!.cols * worlds[1]!.rows).toBe(opening);
+    for (const world of worlds.slice(2)) {
+      expect(world.cols * world.rows, world.id).toBeLessThan(opening);
+    }
+    const tail = worlds.slice(-2);
+    const beforeTail = worlds[worlds.length - 3]!.cols * worlds[worlds.length - 3]!.rows;
+    for (const world of tail) expect(world.cols * world.rows, world.id).toBeLessThan(beforeTail);
+  });
+
+  it("stays inside a toddler curve: small steps, no late spike", () => {
+    const scores = levels.map(levelPressure);
+    const early = scores.slice(0, 5).reduce((sum, n) => sum + n, 0) / 5;
+    const late = scores.slice(-10).reduce((sum, n) => sum + n, 0) / 10;
+    expect(late).toBeLessThanOrEqual(early + 1.25);
+    for (let i = 0; i < scores.length; i++) {
+      expect(scores[i], levels[i]!.id).toBeLessThanOrEqual(6.2);
+      if (i === 0) continue;
+      const jump = scores[i]! - scores[i - 1]!;
+      expect(jump, levels[i]!.id).toBeLessThanOrEqual(1.15);
+      expect(jump, levels[i]!.id).toBeGreaterThanOrEqual(-1.7);
     }
   });
 
@@ -91,8 +146,8 @@ describe("portrait field", () => {
   it("keeps about the same number of cells but is nearly square", () => {
     for (const [c, r] of [
       [16, 9],
-      [18, 10],
-      [20, 11],
+      [14, 8],
+      [12, 8],
     ] as const) {
       const p = portraitSize(c, r);
       expect(Math.abs(p.cols * p.rows - c * r) / (c * r)).toBeLessThan(0.06);
