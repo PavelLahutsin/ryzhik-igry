@@ -362,3 +362,198 @@
     transition: none;
   }
 }
+
+/* ---------------- «Что нового» */
+.whats-new[open] {
+  gap: 14px;
+  padding: 16px 18px 20px;
+  border: 4px solid #ffd977;
+  border-radius: 30px;
+  background: linear-gradient(180deg, #fff3d1 0, var(--surface) 110px);
+  box-shadow: 0 0 0 6px rgb(255 255 255 / 55%), 0 30px 60px -24px rgb(59 46 37 / 65%);
+}
+
+.whats-new::backdrop {
+  background: rgb(59 46 37 / 45%);
+  backdrop-filter: blur(3px);
+}
+
+.whats-new h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 24px;
+}
+
+.whats-new h2::before {
+  content: "";
+  flex: none;
+  width: 30px;
+  height: 30px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 16.7 6.2 20l1.4-6.4-4.9-4.4 6.5-.7z' fill='%23ffc94a' stroke='%23d89a16' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.whats-new header .btn {
+  width: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  background: #fff;
+  box-shadow: inset 0 0 0 3px var(--line), 0 3px 0 #e6d2b5;
+  color: var(--ink-soft);
+}
+
+.whats-new header .btn:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 3px var(--line), 0 1px 0 #e6d2b5;
+}
+
+.whats-new__list {
+  margin: 0 -4px;
+  padding: 2px 4px 4px;
+}
+
+.whats-new section {
+  padding: 12px 14px 10px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: inset 0 0 0 2px #f6e3c6;
+}
+
+.whats-new section + section {
+  margin-top: 12px;
+}
+
+.whats-new small {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--orange-tint);
+  font: 800 13px/1.5 var(--font-ui);
+}
+
+.whats-new h3 {
+  margin-top: 6px;
+  font: 700 19px/1.25 var(--font-display);
+}
+
+.whats-new ul {
+  padding-left: 20px;
+}
+
+.whats-new li::marker {
+  color: var(--orange);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="full"] .whats-new[open] {
+    animation: news-in 360ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+}
+
+@keyframes news-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.94); }
+}
+
+/* ---------------- «Родителям» */
+.screen--parent .toolbar__title {
+  justify-self: center;
+  padding: 6px 20px;
+  border-radius: 999px;
+  background: var(--soft-panel);
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 85%);
+}
+
+.screen--parent .toolbar .btn--back {
+  background: linear-gradient(#fff, #fff6ea);
+  box-shadow: inset 0 0 0 3px var(--edge), 0 4px 0 #e3c294;
+}
+
+.screen--parent .toolbar .btn--back:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 0 0 3px var(--edge), 0 1px 0 #e3c294;
+}
+
+.screen--parent > .btn {
+  min-height: 60px;
+  font-size: 18px;
+  font-weight: 800;
+  background: linear-gradient(#fffdf8, #fff3dc);
+  box-shadow: inset 0 0 0 3px #ffd977, 0 4px 0 #f0c45a;
+}
+
+.screen--parent > .btn:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 0 0 3px #ffd977, 0 1px 0 #f0c45a;
+}
+
+.screen--parent .panel {
+  padding: 18px 20px;
+  border-radius: 28px;
+  background: linear-gradient(#fffdf9, #fff8ee);
+  box-shadow: 0 0 0 3px #f3e2c8, 0 6px 0 var(--edge), var(--lift);
+}
+
+.screen--parent .panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.screen--parent .panel h2::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 24px;
+  border-radius: 999px;
+  background: linear-gradient(#ffb36b, var(--orange));
+}
+
+.screen--parent .gate__keys .btn,
+.screen--parent .setting .btn {
+  background: linear-gradient(#fff, #fff8ee);
+  box-shadow: inset 0 0 0 3px var(--line), 0 4px 0 #e6d2b5;
+  transition: transform 90ms ease, box-shadow 90ms ease;
+}
+
+.screen--parent .gate__keys .btn:active,
+.screen--parent .setting .btn:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 0 0 3px var(--line), 0 1px 0 #e6d2b5;
+}
+
+.screen--parent .setting .btn.is-on {
+  background: var(--emerald);
+  box-shadow: 0 4px 0 var(--emerald-deep);
+}
+
+.screen--parent .setting .btn.is-armed {
+  background: #e8463a;
+  box-shadow: 0 4px 0 #b9302a;
+}
+
+.screen--parent .setting .btn:disabled {
+  transform: none;
+  box-shadow: inset 0 0 0 3px var(--line);
+  opacity: 0.75;
+}
+
+.screen--parent .gate__dots i {
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.screen--parent .gate__dots i.is-on {
+  transform: scale(1.15);
+}
+
+.screen--parent .rules summary::marker {
+  color: var(--orange);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen--parent .gate__keys .btn,
+  .screen--parent .setting .btn,
+  .screen--parent .gate__dots i {
+    transition: none;
+  }
+}
