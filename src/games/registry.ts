@@ -1,5 +1,6 @@
 
-import { starSummary } from "../shared/levelgame";
+import { LEVEL_IDS } from "./level-ids";
+import { adoptLevels, gameProgress, totalStars } from "../shared/progress";
 import { SHELL_PREFIX } from "../shared/platform/web";
 import { isWinter } from "../shared/season";
 
@@ -47,14 +48,16 @@ const free = async (): Promise<Summary> => ({ got: 0, max: 0, unit: "free" });
 export const freshKey = (game: Pick<GameEntry, "id" | "fresh">): string | null => (game.fresh ? `new:${game.id}:${game.fresh.since}` : null);
 
 /** A level game: stars on the tile, «Сбросить» clears "ryzhik-igry:<id>:progress". */
-function levelStars(
-  gameId: string,
-  load: () => Promise<{ levels: ReadonlyArray<{ id: string }> }>,
-): Pick<GameEntry, "summary" | "resetKeys"> {
+/** Stars for the home tile. The id list is local, so opening the menu does not download the game. */
+async function starSummary(gameId: string, ids: readonly string[]): Promise<{ got: number; max: number }> {
+  const progress = await gameProgress(gameId).load();
+  return { got: totalStars(progress.stars, ids), max: ids.length * 3 };
+}
+
+function levelStars(gameId: string): Pick<GameEntry, "summary" | "resetKeys"> {
   return {
     summary: async () => {
-      const { levels } = await load();
-      const s = await starSummary(gameId, levels.map((l) => l.id));
+      const s = await starSummary(gameId, LEVEL_IDS[gameId] ?? []);
       return { got: s.got, max: s.max, unit: "stars" };
     },
     resetKeys: [`${SHELL_PREFIX}${gameId}:progress`],
@@ -62,11 +65,11 @@ function levelStars(
 }
 
 /** A free-play game: found things on the tile, «Сбросить» clears "ryzhik-igry:<id>:found". */
-function foundThings(gameId: string, load: () => Promise<{ allFinds: () => string[] }>): Pick<GameEntry, "summary" | "resetKeys"> {
+function foundThings(gameId: string): Pick<GameEntry, "summary" | "resetKeys"> {
   return {
     summary: async () => {
-      const [{ allFinds }, { gameFinds }] = await Promise.all([load(), import("../shared/finds")]);
-      const all = allFinds();
+      const { gameFinds } = await import("../shared/finds");
+      const all = LEVEL_IDS[gameId] ?? [];
       const list = await gameFinds(gameId).load();
       return { got: list.filter((id) => all.includes(id)).length, max: all.length, unit: "finds" };
     },
@@ -101,7 +104,7 @@ export const games: GameEntry[] = [
     wide: true,
     fresh: { since: "v23", text: "Новые уровни" },
     load: () => import("./domik"),
-    ...foundThings("domik", () => import("./domik/scenes")),
+    ...foundThings("domik"),
   },
   {
     id: "kuhnya",
@@ -110,7 +113,7 @@ export const games: GameEntry[] = [
     color: "#e8463a",
     art: { src: tileIcon("kuhnya"), figure: true },
     load: () => import("./kuhnya"),
-    ...foundThings("kuhnya", () => import("./kuhnya/logic")),
+    ...foundThings("kuhnya"),
   },
   {
     id: "tapni",
@@ -120,7 +123,7 @@ export const games: GameEntry[] = [
     art: { src: tileIcon("tapni"), figure: true },
     fresh: { since: "v23", text: "Новое" },
     load: () => import("./tapni"),
-    ...foundThings("tapni", () => import("./tapni/scenes")),
+    ...foundThings("tapni"),
   },
   {
     id: "risovalka",
@@ -129,7 +132,7 @@ export const games: GameEntry[] = [
     color: "#9b6cd8",
     art: { src: tileIcon("risovalka"), figure: true },
     load: () => import("./risovalka"),
-    ...levelStars("risovalka", () => import("./risovalka/pictures")),
+    ...levelStars("risovalka"),
   },
   {
     id: "bukvy",
@@ -140,9 +143,9 @@ export const games: GameEntry[] = [
     fresh: { since: "v23", text: "Новое" },
     load: () => import("./bukvy"),
     summary: async () => {
-      const [{ MOVED_DIGITS }, { levels }, { adoptLevels }] = await Promise.all([import("./bukvy/letters"), import("./bukvy/all"), import("../shared/progress")]);
-      await adoptLevels("risovalka", "bukvy", MOVED_DIGITS);
-      const s = await starSummary("bukvy", levels.map((l) => l.id));
+      // Digits moved from «Обведи картинку». The same copy runs when the game opens.
+      await adoptLevels("risovalka", "bukvy", ["d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9"]);
+      const s = await starSummary("bukvy", LEVEL_IDS.bukvy ?? []);
       return { got: s.got, max: s.max, unit: "stars" };
     },
     resetKeys: [`${SHELL_PREFIX}bukvy:progress`],
@@ -154,7 +157,7 @@ export const games: GameEntry[] = [
     color: "#3fae6a",
     art: { src: tileIcon("tochki"), figure: true },
     load: () => import("./tochki"),
-    ...levelStars("tochki", () => import("./tochki/levels")),
+    ...levelStars("tochki"),
   },
   {
     id: "professii",
@@ -163,7 +166,7 @@ export const games: GameEntry[] = [
     color: "#6db3d4",
     art: { src: tileIcon("professii"), figure: true },
     load: () => import("./professii"),
-    ...levelStars("professii", () => import("./professii/data")),
+    ...levelStars("professii"),
   },
   {
     id: "stroyka",
@@ -173,7 +176,7 @@ export const games: GameEntry[] = [
     art: { src: tileIcon("stroyka"), figure: true },
     fresh: { since: "v23", text: "Новые уровни" },
     load: () => import("./stroyka"),
-    ...levelStars("stroyka", () => import("./stroyka/levels")),
+    ...levelStars("stroyka"),
   },
   {
     id: "formy",
@@ -183,7 +186,7 @@ export const games: GameEntry[] = [
     art: { src: tileIcon("formy"), figure: true },
     fresh: { since: "v23", text: "Новое" },
     load: () => import("./formy"),
-    ...levelStars("formy", () => import("./formy/levels")),
+    ...levelStars("formy"),
   },
   {
     id: "tajnaya-kartinka",
@@ -194,13 +197,11 @@ export const games: GameEntry[] = [
     wide: true,
     load: () => import("./tajnaya-kartinka"),
     summary: async () => {
-      const [{ levels }, { loadProgress }] = await Promise.all([
-        import("./tajnaya-kartinka/data/levels"),
-        import("./tajnaya-kartinka/storage"),
-      ]);
+      const { loadProgress } = await import("./tajnaya-kartinka/storage");
       const progress = await loadProgress();
-      const got = levels.reduce((sum, level) => sum + (progress.stars[level.id] ?? 0), 0);
-      return { got, max: levels.length * 3, unit: "stars" };
+      const ids = LEVEL_IDS["tajnaya-kartinka"] ?? [];
+      const got = ids.reduce((sum, id) => sum + (progress.stars[id] ?? 0), 0);
+      return { got, max: ids.length * 3, unit: "stars" };
     },
     resetKeys: ["ryzhik-kartinka:progress", "ryzhik-kartinka:last-win"],
   },
@@ -211,7 +212,7 @@ export const games: GameEntry[] = [
     color: "#6db3d4",
     art: { src: tileIcon("mozaika"), figure: true },
     load: () => import("./mozaika"),
-    ...levelStars("mozaika", () => import("./mozaika/levels")),
+    ...levelStars("mozaika"),
   },
   {
     id: "sliyanie",
@@ -220,7 +221,7 @@ export const games: GameEntry[] = [
     color: "#7cc46a",
     art: { src: tileIcon("sliyanie"), figure: true },
     load: () => import("./sliyanie"),
-    ...levelStars("sliyanie", () => import("./sliyanie/levels")),
+    ...levelStars("sliyanie"),
     // Levels plus the record and the started 2048 game (the chosen pictures stay).
     resetKeys: [`${SHELL_PREFIX}sliyanie:progress`, `${SHELL_PREFIX}sliyanie:best`, `${SHELL_PREFIX}sliyanie:big`],
   },
@@ -232,7 +233,7 @@ export const games: GameEntry[] = [
     art: { src: tileIcon("najdi-paru"), figure: true },
     fresh: { since: "v23", text: "Новое" },
     load: () => import("./najdi-paru"),
-    ...levelStars("najdi-paru", () => import("./najdi-paru/all")),
+    ...levelStars("najdi-paru"),
   },
   {
     id: "teni",
@@ -241,7 +242,7 @@ export const games: GameEntry[] = [
     color: "#9b8cf0",
     art: { src: tileIcon("teni"), figure: true },
     load: () => import("./teni"),
-    ...levelStars("teni", () => import("./teni/levels")),
+    ...levelStars("teni"),
   },
   {
     id: "odezhda",
@@ -251,7 +252,7 @@ export const games: GameEntry[] = [
     art: { src: tileIcon("odezhda"), figure: true },
     fresh: { since: "v23", text: "Новые уровни" },
     load: () => import("./odezhda"),
-    ...levelStars("odezhda", () => import("./odezhda/levels")),
+    ...levelStars("odezhda"),
   },
   {
     id: "sortirovka",
@@ -261,7 +262,7 @@ export const games: GameEntry[] = [
     art: { src: tileIcon("sortirovka"), figure: true },
     fresh: { since: "v23", text: "Новое" },
     load: () => import("./sortirovka"),
-    ...levelStars("sortirovka", () => import("./sortirovka/all")),
+    ...levelStars("sortirovka"),
   },
   {
     id: "labirint",
@@ -271,7 +272,7 @@ export const games: GameEntry[] = [
     art: { src: tileIcon("labirint"), figure: true },
     fresh: { since: "v23", text: "Новое" },
     load: () => import("./labirint"),
-    ...levelStars("labirint", () => import("./labirint/all")),
+    ...levelStars("labirint"),
   },
   {
     id: "raskraska",
