@@ -1,8 +1,15 @@
 import { audio } from "./audio";
 import { praiseLine } from "./voice-lines";
 import { artUrl } from "./art";
-import { el } from "./dom";
+import { el, svgEl } from "./dom";
 import { reducedMotion } from "./style";
+
+function backArrow(): SVGSVGElement {
+  const svg = svgEl("svg", { viewBox: "0 0 24 24", class: "back-arrow", "aria-hidden": "true" });
+  svg.innerHTML =
+    '<path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>';
+  return svg;
+}
 
 export function toolbar(title: string, onBack: () => void, extra?: HTMLElement | null): HTMLElement {
   return el("header", { class: "toolbar" }, [
@@ -13,7 +20,7 @@ export function toolbar(title: string, onBack: () => void, extra?: HTMLElement |
         attrs: { type: "button", "aria-label": "Назад" },
         on: { click: onBack },
       },
-      [el("span", { attrs: { "aria-hidden": "true" }, text: "←" })],
+      [backArrow()],
     ),
     // v13: long titles (level names) get a smaller size and a third line on phones, never cut.
     el("h1", { class: `toolbar__title${title.length > 20 ? " toolbar__title--long" : ""}`, text: title }),
