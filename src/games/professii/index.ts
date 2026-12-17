@@ -49,7 +49,7 @@ import {
 function picker(root: HTMLElement): () => void {
   const bar = toolbar("Профессии", goHome);
   const exit = bar.querySelector("button")!;
-  exit.textContent = "← Все игры";
+  // Keep the arrow. «← Все игры» is wider than the phone toolbar column and covers the title.
   exit.setAttribute("aria-label", "Все игры");
   const cards = worlds.map(world => {
     const index = levels.findIndex(level => level.world === world.id);
