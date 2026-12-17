@@ -12,6 +12,10 @@ it("starts four distinct jobs without progress and backs out one screen at a tim
   const root = document.body.appendChild(document.createElement("div"));
   const stop = mount(root);
   try {
+    const home = root.querySelector<HTMLButtonElement>('[aria-label="Все игры"]')!;
+    // The shared toolbar draws the back arrow as an SVG; the QA intent is "arrow only, no «Все игры» text".
+    expect(home.querySelector("svg.back-arrow")).not.toBeNull();
+    expect(home.textContent?.trim()).toBe("");
     for (const [world, url, scene, voice] of [
       ["doctor", 1, ".pr-scene--zayka [data-zone=mouth]", "v296"],
       ["fire", 4, ".pr-scene--house-fire [data-zone=hydrant]", "v299"],

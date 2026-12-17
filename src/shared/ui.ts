@@ -1,8 +1,15 @@
 import { audio } from "./audio";
 import { praiseLine } from "./voice-lines";
 import { artUrl } from "./art";
-import { el } from "./dom";
+import { el, svgEl } from "./dom";
 import { reducedMotion } from "./style";
+
+function backArrow(): SVGSVGElement {
+  const svg = svgEl("svg", { viewBox: "0 0 24 24", class: "back-arrow", "aria-hidden": "true" });
+  svg.innerHTML =
+    '<path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>';
+  return svg;
+}
 
 export function toolbar(title: string, onBack: () => void, extra?: HTMLElement | null): HTMLElement {
   return el("header", { class: "toolbar" }, [
@@ -13,7 +20,7 @@ export function toolbar(title: string, onBack: () => void, extra?: HTMLElement |
         attrs: { type: "button", "aria-label": "Назад" },
         on: { click: onBack },
       },
-      [el("span", { attrs: { "aria-hidden": "true" }, text: "←" })],
+      [backArrow()],
     ),
     // v13: long titles (level names) get a smaller size and a third line on phones, never cut.
     el("h1", { class: `toolbar__title${title.length > 20 ? " toolbar__title--long" : ""}`, text: title }),
@@ -46,10 +53,15 @@ export function praiseWord(index = Math.floor(Math.random() * PRAISE.length)): s
   return PRAISE[index % PRAISE.length]!;
 }
 
+/** System setting, or the app's own reduced-motion switch. */
+function quietMotion(): boolean {
+  return reducedMotion() || document.documentElement.dataset.motion === "reduced";
+}
+
 /** Falling paper confetti; skipped when the system asks for less motion. */
 export function confetti(count = 26): HTMLElement {
   const box = el("div", { class: "confetti", attrs: { "aria-hidden": "true" } });
-  if (reducedMotion()) return box;
+  if (quietMotion()) return box;
   const colors = ["#ff8a3d", "#ffc94a", "#157a62", "#6db3d4", "#f27aa0"];
   for (let i = 0; i < count; i++) {
     box.append(
@@ -66,7 +78,16 @@ export function confetti(count = 26): HTMLElement {
   return box;
 }
 
-export type PraiseAction = { label: string; primary?: boolean; onClick: () => void };
+export type PraiseIcon = "next" | "again" | "levels" | "home";
+export type PraiseAction = { label: string; primary?: boolean; icon?: PraiseIcon; onClick: () => void };
+
+/** The stars of the win card, each lit one with its own sparkle burst. */
+function praiseStars(filled: number): HTMLElement {
+  const bursts = Array.from({ length: Math.min(3, filled) }, (_, i) =>
+    el("i", { class: "praise__burst", style: { "--i": String(i) }, attrs: { "aria-hidden": "true" } }),
+  );
+  return el("span", { class: "praise__stars" }, [starRow(filled, "stars stars--big"), ...bursts]);
+}
 
 /** Win card over the game: praise, stars, big buttons. Never a "lose" screen. */
 export function praiseOverlay(options: {
@@ -89,7 +110,7 @@ export function praiseOverlay(options: {
       "button",
       {
         class: `btn ${action.primary ? "btn--play" : "btn--ghost"}`,
-        attrs: { type: "button" },
+        attrs: { type: "button", "data-icon": action.icon },
         on: {
           click: () => {
             // One choice only: a double tap must not open two levels.
@@ -106,7 +127,7 @@ export function praiseOverlay(options: {
   const card = el("div", { class: "praise__card", attrs: { role: "dialog", "aria-live": "polite" } }, [
     options.art ?? null,
     el("p", { class: "praise__title", text: title }),
-    options.stars ? starRow(options.stars, "stars stars--big") : null,
+    options.stars ? praiseStars(options.stars) : null,
     options.why ? el("p", { class: "praise__why", text: options.why }) : null,
     options.text ? el("p", { class: "praise__text", text: options.text }) : null,
     options.extra ?? null,

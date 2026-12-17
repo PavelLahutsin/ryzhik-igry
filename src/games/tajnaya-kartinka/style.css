@@ -606,16 +606,16 @@ img.star:not(.is-on) {
 }
 
 .win__art {
-  animation: win-in 0.6s ease-out;
+  animation: win-in 0.7s cubic-bezier(0.2, 1.35, 0.4, 1);
 }
 
 @keyframes win-in {
-  from {
-    transform: scale(0.9);
+  0% {
+    transform: scale(0.84) rotate(-2deg);
     opacity: 0;
   }
-  to {
-    transform: scale(1);
+  100% {
+    transform: scale(1) rotate(0);
     opacity: 1;
   }
 }
@@ -643,9 +643,19 @@ img.star:not(.is-on) {
   top: -20px;
   width: 12px;
   height: 18px;
-  border-radius: 3px;
+  border-radius: 40% 40% 40% 8px;
   opacity: 0;
   animation: confetti-fall 2.6s ease-in 1 forwards;
+}
+
+.confetti i:nth-child(3n) {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+}
+
+.confetti i:nth-child(3n + 1) {
+  border-radius: 3px 12px;
 }
 
 @keyframes confetti-fall {
@@ -664,12 +674,50 @@ img.star:not(.is-on) {
   .level-card.is-next,
   .intro__icon,
   .confetti i,
-  .stars--big .star.is-on {
+  .stars--big .star.is-on,
+  .game__note.is-flash,
+  .game__stage.is-won,
+  .win__art {
     animation: none;
   }
   .confetti {
     display: none;
   }
+  .level-card,
+  .goal__fill,
+  .game__note,
+  .win__art {
+    transition: none;
+  }
+  .level-card:not(:disabled):active {
+    transform: none;
+  }
+}
+
+[data-motion="reduced"] .screen--start .hero,
+[data-motion="reduced"] .level-card.is-next,
+[data-motion="reduced"] .intro__icon,
+[data-motion="reduced"] .confetti i,
+[data-motion="reduced"] .stars--big .star.is-on,
+[data-motion="reduced"] .game__note.is-flash,
+[data-motion="reduced"] .game__stage.is-won,
+[data-motion="reduced"] .win__art {
+  animation: none;
+}
+
+[data-motion="reduced"] .confetti {
+  display: none;
+}
+
+[data-motion="reduced"] .level-card,
+[data-motion="reduced"] .goal__fill,
+[data-motion="reduced"] .game__note,
+[data-motion="reduced"] .win__art {
+  transition: none;
+}
+
+[data-motion="reduced"] .level-card:not(:disabled):active {
+  transform: none;
 }
 
 /* The stage hugs the field; the body centres everything vertically. */
@@ -752,52 +800,258 @@ img.star:not(.is-on) {
 }
 
 
-/* Keep the shared toy pattern behind the game shell; the canvas remains on top. */
-.screen--start, .screen--list, .screen--win {
-  background: color-mix(in srgb, var(--bg) 86%, transparent);
-  border-radius: var(--radius-lg);
-}
-.collection__empty::before {
-  content: "🧸  🪁  🧸";
-  display: block;
-  margin-bottom: 12px;
-  font-size: 32px;
-}
-.collection__world .world__head { background: color-mix(in srgb, var(--world) 18%, white); }
-
-/* Colorful playroom backdrop stays behind the layout and canvas. */
+/* Warm playroom behind the shell. The canvas stays on top of the board. */
 .screen--start,
 .screen--list,
 .screen--win {
-  background: color-mix(in srgb, var(--bg) 83%, transparent);
+  background:
+    radial-gradient(circle at 8% 0%, rgba(255, 186, 120, 0.38), transparent 42%),
+    radial-gradient(circle at 100% 12%, rgba(255, 170, 196, 0.28), transparent 36%),
+    color-mix(in srgb, var(--bg) 84%, transparent);
   border-radius: var(--radius-lg);
 }
+
+.levels__guide,
+.world__guide,
+.game__note {
+  margin: 0 auto;
+  max-width: 40rem;
+  padding: 8px 14px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fffaf3, #fff1d4);
+  color: var(--ink);
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.3;
+  box-shadow: inset 0 0 0 3px #ffd7a2;
+}
+
+.game__note {
+  padding: 10px 16px;
+  border-radius: 20px;
+  font-size: 18px;
+  box-shadow:
+    inset 0 0 0 3px #ffd7a2,
+    0 4px 0 rgba(227, 154, 85, 0.28);
+}
+
+.game__note.is-joy {
+  background: linear-gradient(180deg, #fff7d2, #ffe7a3);
+  box-shadow:
+    inset 0 0 0 3px #ffc94a,
+    0 4px 0 rgba(224, 138, 0, 0.3);
+}
+
+.game__note.is-flash {
+  animation: note-pop 0.42s ease;
+}
+
+@keyframes note-pop {
+  0% {
+    transform: scale(0.96);
+  }
+  45% {
+    transform: scale(1.035);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.screen--game .game__stage {
+  align-self: center;
+  max-width: 100%;
+  border: 8px solid #fffaf6;
+  border-radius: 28px;
+  background: linear-gradient(180deg, #ffe7c4, #ffd0a6);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--world, #ffb23f) 58%, #fff7ea),
+    0 7px 0 rgba(163, 73, 13, 0.13);
+  outline: 4px solid transparent;
+  outline-offset: 3px;
+}
+
+.screen--game .game__stage.is-won {
+  animation: stage-glow 1s ease;
+}
+
+@keyframes stage-glow {
+  0% {
+    outline-color: transparent;
+  }
+  35% {
+    outline-color: #ffe08a;
+  }
+  100% {
+    outline-color: transparent;
+  }
+}
+
+.field {
+  border-radius: 18px;
+  box-shadow: none;
+}
+
+.level-card {
+  border-radius: 22px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.level-card.is-next {
+  animation: next-glow 1.8s ease-in-out infinite;
+}
+
+@keyframes next-glow {
+  0%,
+  100% {
+    box-shadow: var(--shadow-card), 0 0 0 4px var(--orange);
+  }
+  50% {
+    box-shadow: var(--shadow-card), 0 0 0 8px #ffd27a;
+  }
+}
+
+.level-card:not(:disabled):active {
+  transform: translateY(3px) scale(0.98);
+}
+
+.level-card__art {
+  border-radius: 18px 18px 0 0;
+}
+
+.screen--collection {
+  gap: 18px;
+}
+
+.collection__empty {
+  padding: 22px 18px;
+  border-radius: 26px;
+  background: linear-gradient(180deg, #fffaf3, #fff1d8);
+  color: var(--ink);
+  font-weight: 800;
+  text-align: center;
+  box-shadow:
+    inset 0 0 0 4px #ffd7a2,
+    0 8px 0 rgba(227, 154, 85, 0.18);
+}
+
 .collection__empty::before {
   content: "🧸  🪁  🧸";
   display: block;
-  margin-bottom: 12px;
-  font-size: 32px;
+  margin-bottom: 10px;
+  font-size: 34px;
+  letter-spacing: 0.08em;
 }
+
+.collection__world {
+  padding: 16px;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--world) 20%, #fffaf4);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--world) 42%, white),
+    0 10px 0 color-mix(in srgb, var(--world) 24%, #ead7bc);
+}
+
 .collection__world .world__head {
-  background: color-mix(in srgb, var(--world) 18%, white);
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--world) 24%, white);
 }
 
-.levels__guide {
-  margin: 0;
-  padding: 12px 16px;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--sky) 24%, white);
-  color: var(--ink);
-  font-weight: 800;
-  text-align: center;
+.collection__world .world__stars {
+  background: #fff;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--world) 32%, #f0d8b0);
 }
 
-.world__guide {
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--sky) 22%, white);
-  color: var(--ink);
-  font-weight: 800;
-  text-align: center;
+.collection__world .level-card {
+  background: #fffdf9;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 6px color-mix(in srgb, var(--world) 48%, #ffd7a8),
+    0 8px 0 rgba(163, 73, 13, 0.08);
+}
+
+.collection__world .level-card:active {
+  transform: translateY(3px) scale(0.98);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 6px color-mix(in srgb, var(--world) 48%, #ffd7a8),
+    0 2px 0 rgba(163, 73, 13, 0.08);
+}
+
+.screen--win .win__art {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(48vh, 560px);
+  border-radius: 28px;
+  background: #fffaf4;
+  box-shadow:
+    0 0 0 6px #fff,
+    0 0 0 12px #ffe3a8,
+    var(--shadow-card);
+}
+
+.screen--win .praise__why {
+  background: #fff4d4;
+  box-shadow: inset 0 0 0 2px #ffd98a;
+}
+
+/* Still motion wins over the decorative rules above. */
+@media (prefers-reduced-motion: reduce) {
+  .screen--start .hero,
+  .level-card.is-next,
+  .intro__icon,
+  .confetti i,
+  .stars--big .star.is-on,
+  .game__note.is-flash,
+  .game__stage.is-won,
+  .win__art {
+    animation: none;
+  }
+  .confetti {
+    display: none;
+  }
+  .level-card,
+  .collection__world .level-card,
+  .goal__fill,
+  .game__note,
+  .win__art {
+    transition: none;
+  }
+  .level-card:not(:disabled):active,
+  .collection__world .level-card:active {
+    transform: none;
+    filter: brightness(0.97);
+  }
+}
+
+[data-motion="reduced"] .screen--start .hero,
+[data-motion="reduced"] .level-card.is-next,
+[data-motion="reduced"] .intro__icon,
+[data-motion="reduced"] .confetti i,
+[data-motion="reduced"] .stars--big .star.is-on,
+[data-motion="reduced"] .game__note.is-flash,
+[data-motion="reduced"] .game__stage.is-won,
+[data-motion="reduced"] .win__art {
+  animation: none;
+}
+
+[data-motion="reduced"] .confetti {
+  display: none;
+}
+
+[data-motion="reduced"] .level-card,
+[data-motion="reduced"] .collection__world .level-card,
+[data-motion="reduced"] .goal__fill,
+[data-motion="reduced"] .game__note,
+[data-motion="reduced"] .win__art {
+  transition: none;
+}
+
+[data-motion="reduced"] .level-card:not(:disabled):active,
+[data-motion="reduced"] .collection__world .level-card:active {
+  transform: none;
+  filter: brightness(0.97);
 }

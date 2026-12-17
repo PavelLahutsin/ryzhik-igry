@@ -55,6 +55,23 @@ void Promise.all([
   }),
 ]).then(() => syncMusic());
 
+/**
+ * Recorded music and voice are big files. Nothing fetches them until the
+ * first tap (or until the audio context is already running). A play() the
+ * browser rejects for autoplay still downloads the whole mp3.
+ */
+let heardGesture = false;
+/** A line asked for before the first tap. Played from that tap, not before. */
+let pendingSay: string | null = null;
+
+function noteGesture(): void {
+  heardGesture = true;
+  const id = pendingSay;
+  if (!id) return;
+  pendingSay = null;
+  audio.say(id);
+}
+
 function context(): AudioContext | null {
   if (ctx) return ctx;
   const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -308,6 +325,8 @@ function syncMusic(): void {
   if (want && url && fileKnown(url)) {
     // A recorded track replaces the synthesized loop.
     stopSynth();
+    // Do not fetch the mp3 while the page is still loading.
+    if (!heardGesture && !(ctx && ctx.state === "running")) return;
     if (trackUrl !== url) {
       stopTrack();
       track = new Audio(url);
@@ -433,6 +452,7 @@ export const audio = {
   },
   /** Call from a user gesture once; later sounds can then play. */
   unlock(): void {
+    noteGesture();
     askPlaybackSession();
     const c = context();
     if (c && c.state !== "running") void resume(c).then(syncMusic);
@@ -583,6 +603,10 @@ export const audio = {
     const c = ctx;
     // Through WebAudio once it runs: plays also after a game finished loading
     // (outside the tap), where iOS refuses a new media element.
+    if (!heardGesture && !(c && c.state === "running")) {
+      pendingSay = id;
+      return;
+    }
     if (c && c.state === "running" && voiceBus && typeof fetch === "function") {
       let started = false;
       let ended = false;
@@ -661,6 +685,7 @@ if (typeof document !== "undefined") {
   // track the browser refused earlier (e.g. after the system Back) retries.
   const wake = (): void => {
     if (!enabled) return;
+    noteGesture();
     askPlaybackSession();
     const c = context();
     if (c && c.state !== "running") void resume(c).then(syncMusic);

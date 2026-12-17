@@ -75,7 +75,7 @@ export function showNews(view: HTMLElement, onDismiss?: () => void, after = 0): 
     ]),
     el("div", { class: "whats-new__list", attrs: { tabindex: 0 } }, releases.filter((r) => r.version > after).map((r) =>
       el("section", {}, [
-        el("small", { text: `Выпуск ${r.version}` }),
+        el("small", { text: "date" in r && r.date ? `Выпуск ${r.version} · ${r.date}` : `Выпуск ${r.version}` }),
         el("h3", { text: r.title }),
         el("ul", {}, r.items.map((text) => el("li", { text }))),
       ]),

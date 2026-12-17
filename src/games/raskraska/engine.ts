@@ -1,3 +1,4 @@
+import { pointerAction, type PointerAction } from "./fill-mode";
 import { REGION_RASTER_WIDTH, buildRegionLabels, nearestLabel, paintLabel } from "./regions";
 
 export type Tool = "fill" | "pencil" | "brush" | "marker" | "crayon" | "eraser";
@@ -171,6 +172,8 @@ export class ColoringBook {
   private h = 0;
   private labels: Uint32Array<ArrayBufferLike> = new Uint32Array();
   private tool: Tool = "fill";
+  /** Parent switch: taps fill a region, brushes and the eraser do nothing. */
+  private fillOnly = false;
   private color = "#ff8a3d";
   private rgb: Rgb = hexToRgb(this.color);
   private sizeCss = 22;
@@ -303,9 +306,36 @@ export class ColoringBook {
     return this.redoStack.length > 0;
   }
 
+  /** Active tool. Fill-only keeps this on the bucket. */
+  get activeTool(): Tool {
+    return this.tool;
+  }
+
   setTool(tool: Tool): void {
+    if (this.fillOnly && tool !== "fill") return;
     if (this.stroking) this.finishStroke();
     this.tool = tool;
+  }
+
+  /**
+   * Youngest mode. A tap fills the region under the finger. Brush strokes
+   * are dropped, including one that was still being drawn.
+   */
+  setFillOnly(on: boolean): void {
+    this.fillOnly = on;
+    if (!on) return;
+    this.cancelStroke();
+    this.tool = "fill";
+  }
+
+  /** What the finger does: fill a region, draw a stroke, or leave the sheet. */
+  private liftedAction(dragged: boolean): PointerAction {
+    return pointerAction({
+      fillOnly: this.fillOnly,
+      tool: this.tool,
+      dragged,
+      pinched: this.gesturing,
+    });
   }
 
   setColor(hex: string): void {
@@ -921,7 +951,7 @@ export class ColoringBook {
 
     this.pointerId = event.pointerId;
     this.downCss = { x: event.clientX, y: event.clientY };
-    if (this.tool === "fill") return;
+    if (this.liftedAction(false) !== "stroke") return;
 
     const point = this.toBitmap(event);
     if (!this.ensureClip(point.x, point.y)) return;
@@ -946,10 +976,10 @@ export class ColoringBook {
     }
     if (event.pointerId !== this.pointerId) return;
 
-    if (this.tool === "fill") {
+    const moved = Math.hypot(event.clientX - this.downCss.x, event.clientY - this.downCss.y);
+    if (this.liftedAction(moved >= TAP_SLOP) !== "stroke") {
       // A zoomed picture can be dragged with one finger: a fill is a tap,
       // so a drag is free for moving the picture around.
-      const moved = Math.hypot(event.clientX - this.downCss.x, event.clientY - this.downCss.y);
       if (!this.panning && this.zoomed && moved >= TAP_SLOP) {
         this.panning = true;
         this.panStart = { x: event.clientX, y: event.clientY, zx: this.zoom.x, zy: this.zoom.y };
@@ -989,13 +1019,13 @@ export class ColoringBook {
     if (event.pointerId !== this.pointerId) return;
     this.pointerId = null;
 
-    if (this.tool === "fill") {
+    const dragged = Math.hypot(event.clientX - this.downCss.x, event.clientY - this.downCss.y) >= TAP_SLOP;
+    const action = this.liftedAction(dragged);
+    if (action !== "stroke") {
       const wasPanning = this.panning;
       this.panning = false;
       this.panStart = null;
-      if (wasPanning) return;
-      const moved = Math.hypot(event.clientX - this.downCss.x, event.clientY - this.downCss.y);
-      if (moved < TAP_SLOP) {
+      if (action === "fill" && !wasPanning) {
         const point = this.toBitmap(event);
         this.fillAt(point.x, point.y);
       }
@@ -1018,7 +1048,7 @@ export class ColoringBook {
     if (!this.pointers.has(event.pointerId)) return;
     // The system took the touch (an edge swipe, a call). Keep what was drawn
     // so far, never fill.
-    if (!this.gesturing && event.pointerId === this.pointerId && this.tool !== "fill") {
+    if (!this.gesturing && event.pointerId === this.pointerId && this.liftedAction(false) === "stroke") {
       this.pointers.delete(event.pointerId);
       this.pointerId = null;
       this.finishStroke();

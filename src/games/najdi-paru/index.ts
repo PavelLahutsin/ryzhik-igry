@@ -64,12 +64,47 @@ function faceNode(key: string, className = "np-face"): HTMLElement {
   return box;
 }
 
+/** How many of the open cards belong with the first one. A wrong card does not count. */
+function openAlike(state: { open: number[]; group: string[] }): number {
+  const first = state.open[0];
+  if (first === undefined) return 0;
+  const group = state.group[first];
+  return state.open.filter((j) => state.group[j] === group).length;
+}
+
+/** Three empty places. Each one fills with the picture the child has just opened. */
+function trioMeter(): HTMLElement {
+  return el("div", { class: "np-trio", attrs: { role: "group", "aria-label": "Найдено 0 из 3" } }, [
+    el("span", { class: "np-trio__slot", attrs: { "aria-hidden": "true" } }),
+    el("span", { class: "np-trio__slot", attrs: { "aria-hidden": "true" } }),
+    el("span", { class: "np-trio__slot", attrs: { "aria-hidden": "true" } }),
+  ]);
+}
+
+function paintTrio(trio: HTMLElement, n: number, key?: string): void {
+  const slots = [...trio.querySelectorAll<HTMLElement>(".np-trio__slot")];
+  slots.forEach((slot, i) => {
+    const on = i < n;
+    if (on && !slot.classList.contains("is-on")) {
+      slot.classList.add("is-on");
+      if (key) slot.append(faceNode(key, "np-face np-trio__pic"));
+    }
+    if (!on && slot.classList.contains("is-on")) {
+      slot.classList.remove("is-on");
+      slot.replaceChildren();
+    }
+  });
+  trio.setAttribute("aria-label", `Найдено ${n} из 3`);
+}
+
 function play(stage: HTMLElement, level: ParaLevel, _index: number, api: PlayApi): () => void {
   const pairs = pairsOf(level);
   const state = dealGroups(groupsFor(level));
   const scope = createScope();
   let peeks = 0;
   let peeking = false;
+  const three = level.mode === "three";
+  const trio = three ? trioMeter() : null;
   const grid = el("div", { class: "np-grid" });
   const shape = (): void => {
     // The window, not the stage: the stage grows with the cards inside it.
@@ -97,7 +132,7 @@ function play(stage: HTMLElement, level: ParaLevel, _index: number, api: PlayApi
     grid.append(card);
     return card;
   });
-  stage.append(el("div", { class: "np-wrap" }, [grid]));
+  stage.append(el("div", { class: three ? "np-wrap np-wrap--three" : "np-wrap" }, [trio, grid]));
   shape();
   scope.listen(window, "resize", shape);
 
@@ -137,18 +172,24 @@ function play(stage: HTMLElement, level: ParaLevel, _index: number, api: PlayApi
     if (result === "ignored") return;
     show(i, true);
     audio.play("pick");
+    if (trio) {
+      if (result === "match") paintTrio(trio, state.size, state.deck[i]);
+      else paintTrio(trio, openAlike(state), state.deck[state.open[0]!]);
+    }
     if (result === "match") {
       const done = [...state.matched].slice(-state.size);
       scope.later(() => {
         for (const j of done) cards[j]!.classList.add("is-matched");
         audio.play("snap");
         if (solved(state)) api.win(starsFor(state.misses, pairs, peeks));
+        else if (trio) paintTrio(trio, 0);
       }, reducedMotion() ? 0 : 320);
     }
     if (result === "miss") {
       if (state.misses === pairs * 2) hint(stage, level.mode === "three" ? "Открывай по три одинаковые — запоминай, где какая!" : "Запоминай, где какая картинка!");
       scope.later(() => {
         for (const j of closeMiss(state)) show(j, false);
+        if (trio) paintTrio(trio, 0);
       }, 1000);
     }
   }

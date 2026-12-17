@@ -50,6 +50,11 @@ import {
   type Size,
 } from "./logic";
 
+/** prefers-reduced-motion, or the shell flag set from it at startup. */
+function calmMotion(): boolean {
+  return reducedMotion() || document.documentElement.dataset.motion === "reduced";
+}
+
 /** «Размер и форма»: big and small for the family, a ring pyramid, a shape sorter. */
 export function mount(root: HTMLElement): () => void {
   useStyles(baseCss, css);
@@ -547,7 +552,7 @@ function play(stage: HTMLElement, level: FormLevel, index: number, api: PlayApi)
       targets,
       items,
       onPlaced: (item, target) => {
-        if (!reducedMotion()) {
+        if (!calmMotion()) {
           const fall = svgNode(blockSvg(item.key as Shape), "fm-fall");
           target.node.append(fall);
           later(() => fall.remove(), 700);

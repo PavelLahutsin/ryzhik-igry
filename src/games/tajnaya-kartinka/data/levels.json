@@ -10,92 +10,92 @@
         {"id": "ryzhik-stoit", "title": "Рыжик", "file": "ryzhik-stoit.webp", "enemies": 1, "beeStep": 0.44, "winPercent": 0.65, "intro": "howto"},
         {"id": "ryzhik-mashet", "title": "Привет!", "file": "ryzhik-mashet.webp", "enemies": 1, "beeStep": 0.42, "winPercent": 0.68, "items": ["heart"], "intro": "heart"},
         {"id": "ryzhik-zaryadka", "title": "Зарядка", "file": "ryzhik-zaryadka.webp", "enemies": 2, "beeStep": 0.42, "winPercent": 0.7, "items": ["heart", "snail"], "intro": "snail"},
-        {"id": "ryzhik-myachik", "title": "Мячик", "file": "ryzhik-myachik.webp", "enemies": 2, "beeStep": 0.4, "winPercent": 0.72, "items": ["heart", "snail", "star"], "intro": "star"},
-        {"id": "ryzhik-zmey", "title": "Воздушный змей", "file": "ryzhik-zmey.webp", "enemies": 2, "beeStep": 0.38, "winPercent": 0.72, "items": ["heart", "snail", "star"]}
+        {"id": "ryzhik-myachik", "title": "Мячик", "file": "ryzhik-myachik.webp", "enemies": 2, "beeStep": 0.42, "winPercent": 0.72, "items": ["heart", "snail", "star"], "intro": "star"},
+        {"id": "ryzhik-zmey", "title": "Воздушный змей", "file": "ryzhik-zmey.webp", "enemies": 2, "beeStep": 0.42, "winPercent": 0.72, "items": ["heart", "snail", "star"]}
       ]
     },
     {
       "id": "semya",
       "title": "Семья",
       "color": "#ff7aa2",
-      "cols": 18,
-      "rows": 10,
+      "cols": 16,
+      "rows": 9,
       "levels": [
-        {"id": "mama", "title": "Мама", "file": "mama.webp", "enemies": 2, "beeStep": 0.38, "winPercent": 0.72, "puddles": 2, "items": ["heart", "snail"], "intro": "puddle"},
-        {"id": "papa", "title": "Папа", "file": "papa.webp", "enemies": 2, "beeStep": 0.36, "winPercent": 0.72, "puddles": 2, "items": ["heart", "snail", "honey"], "intro": "honey"},
-        {"id": "bratik", "title": "Братик", "file": "bratik.webp", "enemies": 3, "beeStep": 0.36, "winPercent": 0.74, "puddles": 3, "items": ["heart", "honey", "star"]},
-        {"id": "sad", "title": "В саду", "file": "sad.webp", "enemies": 3, "fastBees": 1, "beeStep": 0.36, "winPercent": 0.75, "items": ["heart", "snail", "honey", "star"], "intro": "fast"},
-        {"id": "piknik", "title": "Пикник", "file": "piknik.webp", "enemies": 3, "fastBees": 1, "beeStep": 0.34, "winPercent": 0.75, "puddles": 3, "items": ["heart", "snail", "honey", "star"]}
+        {"id": "mama", "title": "Мама", "file": "mama.webp", "enemies": 1, "beeStep": 0.46, "winPercent": 0.64, "puddles": 1, "items": ["heart", "snail"], "intro": "puddle"},
+        {"id": "papa", "title": "Папа", "file": "papa.webp", "enemies": 1, "beeStep": 0.44, "winPercent": 0.66, "puddles": 1, "items": ["heart", "snail", "honey"], "intro": "honey"},
+        {"id": "bratik", "title": "Братик", "file": "bratik.webp", "enemies": 2, "beeStep": 0.44, "winPercent": 0.68, "puddles": 1, "items": ["heart", "honey", "star"]},
+        {"id": "sad", "title": "В саду", "file": "sad.webp", "enemies": 1, "fastBees": 1, "beeStep": 0.52, "winPercent": 0.66, "items": ["heart", "snail", "honey", "star"], "intro": "fast"},
+        {"id": "piknik", "title": "Пикник", "file": "piknik.webp", "enemies": 2, "beeStep": 0.44, "winPercent": 0.68, "puddles": 1, "items": ["heart", "snail", "honey", "star"]}
       ]
     },
     {
       "id": "druzya",
       "title": "Друзья",
       "color": "#4cc38a",
-      "cols": 20,
-      "rows": 11,
+      "cols": 14,
+      "rows": 8,
       "levels": [
-        {"id": "belka", "title": "Белка", "file": "belka.webp", "enemies": 2, "beeStep": 0.36, "winPercent": 0.75, "ladybugs": 1, "items": ["heart", "snail"], "intro": "ladybug"},
-        {"id": "zayka", "title": "Зайка", "file": "zayka.webp", "enemies": 2, "fastBees": 1, "beeStep": 0.36, "winPercent": 0.75, "ladybugs": 1, "items": ["heart", "shield", "star"], "intro": "shield"},
-        {"id": "mishka", "title": "Мишка", "file": "mishka.webp", "enemies": 3, "beeStep": 0.34, "winPercent": 0.76, "ladybugs": 1, "items": ["heart", "honey", "shield", "star"]},
-        {"id": "ezhik", "title": "Ёжик", "file": "ezhik.webp", "enemies": 3, "fastBees": 1, "beeStep": 0.34, "winPercent": 0.77, "ladybugs": 1, "puddles": 2, "items": ["heart", "snail", "honey", "shield", "star"]},
-        {"id": "vse-vmeste", "title": "Все вместе", "file": "vse-vmeste.webp", "enemies": 3, "fastBees": 1, "beeStep": 0.32, "winPercent": 0.78, "ladybugs": 2, "puddles": 2, "items": ["heart", "snail", "honey", "shield", "star"]}
+        {"id": "belka", "title": "Белка", "file": "belka.webp", "enemies": 1, "beeStep": 0.48, "winPercent": 0.64, "ladybugs": 1, "items": ["heart", "snail"], "intro": "ladybug"},
+        {"id": "zayka", "title": "Зайка", "file": "zayka.webp", "enemies": 1, "beeStep": 0.46, "winPercent": 0.66, "ladybugs": 1, "items": ["heart", "shield", "star"], "intro": "shield"},
+        {"id": "mishka", "title": "Мишка", "file": "mishka.webp", "enemies": 2, "beeStep": 0.44, "winPercent": 0.68, "ladybugs": 1, "items": ["heart", "honey", "shield", "star"]},
+        {"id": "ezhik", "title": "Ёжик", "file": "ezhik.webp", "enemies": 2, "beeStep": 0.44, "winPercent": 0.68, "ladybugs": 1, "puddles": 1, "items": ["heart", "snail", "honey", "shield", "star"]},
+        {"id": "vse-vmeste", "title": "Все вместе", "file": "vse-vmeste.webp", "enemies": 2, "beeStep": 0.44, "winPercent": 0.7, "ladybugs": 1, "puddles": 1, "items": ["heart", "snail", "honey", "shield", "star"]}
       ]
     },
     {
       "id": "chudesa",
       "title": "Чудеса",
       "color": "#6db3d4",
-      "cols": 22,
-      "rows": 12,
+      "cols": 14,
+      "rows": 8,
       "levels": [
-        {"id": "podvodny", "title": "Под водой", "file": "podvodny.svg", "enemies": 3, "fastBees": 1, "beeStep": 0.34, "winPercent": 0.78, "spiders": 1, "items": ["heart", "snail", "star"], "intro": "spider"},
-        {"id": "kosmos", "title": "Космос", "file": "kosmos.svg", "enemies": 3, "fastBees": 1, "beeStep": 0.33, "winPercent": 0.78, "spiders": 1, "ladybugs": 1, "items": ["heart", "honey", "shield", "star"]},
-        {"id": "zima", "title": "Зимний лес", "file": "zima.svg", "enemies": 3, "fastBees": 1, "beeStep": 0.32, "winPercent": 0.79, "spiders": 1, "puddles": 3, "items": ["heart", "snail", "shield", "star"]},
-        {"id": "raduga", "title": "Радуга", "file": "raduga.svg", "enemies": 4, "fastBees": 1, "beeStep": 0.32, "winPercent": 0.8, "spiders": 1, "ladybugs": 1, "items": ["heart", "snail", "honey", "shield", "star"]},
-        {"id": "zamok", "title": "Замок", "file": "zamok.svg", "enemies": 4, "fastBees": 2, "beeStep": 0.31, "winPercent": 0.8, "spiders": 2, "ladybugs": 1, "puddles": 2, "items": ["heart", "snail", "honey", "shield", "star"]}
+        {"id": "podvodny", "title": "Под водой", "file": "podvodny.svg", "enemies": 1, "beeStep": 0.5, "winPercent": 0.62, "spiders": 1, "items": ["heart", "snail", "star"], "intro": "spider"},
+        {"id": "kosmos", "title": "Космос", "file": "kosmos.svg", "enemies": 1, "beeStep": 0.48, "winPercent": 0.64, "spiders": 1, "items": ["heart", "honey", "shield", "star"]},
+        {"id": "zima", "title": "Зимний лес", "file": "zima.svg", "enemies": 1, "beeStep": 0.46, "winPercent": 0.66, "spiders": 1, "puddles": 1, "items": ["heart", "snail", "shield", "star"]},
+        {"id": "raduga", "title": "Радуга", "file": "raduga.svg", "enemies": 2, "beeStep": 0.44, "winPercent": 0.68, "spiders": 1, "items": ["heart", "snail", "honey", "shield", "star"]},
+        {"id": "zamok", "title": "Замок", "file": "zamok.svg", "enemies": 2, "beeStep": 0.44, "winPercent": 0.68, "spiders": 1, "puddles": 1, "items": ["heart", "snail", "honey", "shield", "star"]}
       ]
     },
     {
       "id": "puteshestviya",
       "title": "Путешествия",
       "color": "#3fae6a",
-      "cols": 22,
-      "rows": 12,
+      "cols": 14,
+      "rows": 8,
       "levels": [
-        {"id": "ferma", "title": "Ферма", "file": "ferma.svg", "enemies": 4, "fastBees": 2, "beeStep": 0.34, "winPercent": 0.8, "ladybugs": 1, "spiders": 2, "puddles": 2, "items": ["heart", "snail", "honey", "shield", "star"]},
-        {"id": "gorod", "title": "Город", "file": "gorod.svg", "enemies": 4, "fastBees": 2, "beeStep": 0.34, "winPercent": 0.81, "ladybugs": 1, "spiders": 2, "puddles": 2, "items": ["heart", "snail", "honey", "shield", "star"]},
-        {"id": "more", "title": "У моря", "file": "more.svg", "enemies": 4, "fastBees": 2, "beeStep": 0.34, "winPercent": 0.82, "ladybugs": 1, "spiders": 2, "puddles": 2, "items": ["heart", "snail", "honey", "shield", "star"]},
-        {"id": "park", "title": "Утиный пруд", "file": "park.svg", "enemies": 4, "fastBees": 2, "beeStep": 0.34, "winPercent": 0.83, "ladybugs": 1, "spiders": 2, "puddles": 2, "items": ["heart", "snail", "honey", "shield", "star"]},
-        {"id": "prazdnik", "title": "Праздник", "file": "prazdnik.svg", "enemies": 4, "fastBees": 2, "beeStep": 0.34, "winPercent": 0.85, "ladybugs": 1, "spiders": 2, "puddles": 2, "items": ["heart", "snail", "honey", "shield", "star"]}
+        {"id": "ferma", "title": "Ферма", "file": "ferma.svg", "enemies": 2, "beeStep": 0.46, "winPercent": 0.66, "ladybugs": 1, "puddles": 1, "items": ["heart", "snail", "honey", "shield", "star"]},
+        {"id": "gorod", "title": "Город", "file": "gorod.svg", "enemies": 2, "fastBees": 1, "beeStep": 0.52, "winPercent": 0.68, "puddles": 1, "items": ["heart", "snail", "honey", "shield", "star"]},
+        {"id": "more", "title": "У моря", "file": "more.svg", "enemies": 1, "beeStep": 0.48, "winPercent": 0.66, "spiders": 1, "puddles": 1, "items": ["heart", "snail", "honey", "shield", "star"]},
+        {"id": "park", "title": "Утиный пруд", "file": "park.svg", "enemies": 2, "beeStep": 0.46, "winPercent": 0.68, "ladybugs": 1, "puddles": 1, "items": ["heart", "snail", "honey", "shield", "star"]},
+        {"id": "prazdnik", "title": "Праздник", "file": "prazdnik.svg", "enemies": 2, "beeStep": 0.46, "winPercent": 0.7, "ladybugs": 1, "items": ["heart", "snail", "honey", "shield", "star"]}
       ]
     },
     {
       "id": "progulki",
       "title": "Прогулки",
       "color": "#e8774a",
-      "cols": 22,
-      "rows": 12,
+      "cols": 12,
+      "rows": 8,
       "levels": [
-        {"id": "osen", "title": "Осенние тропинки", "file": "osen.svg", "enemies": 4, "fastBees": 2, "beeStep": 0.31, "winPercent": 0.85, "ladybugs": 1, "spiders": 2, "puddles": 2, "items": ["heart", "snail", "honey", "shield", "star"]},
-        {"id": "vokzal", "title": "На вокзале", "file": "vokzal.svg", "enemies": 4, "fastBees": 2, "beeStep": 0.32, "winPercent": 0.85, "ladybugs": 1, "spiders": 2, "puddles": 2, "items": ["heart", "snail", "honey", "shield", "star"]},
-        {"id": "kuhnya", "title": "Уютная кухня", "file": "kuhnya.svg", "enemies": 4, "fastBees": 2, "beeStep": 0.33, "winPercent": 0.85, "ladybugs": 1, "spiders": 2, "puddles": 2, "items": ["heart", "snail", "honey", "shield", "star"]},
-        {"id": "tsirk", "title": "Полосатый цирк", "file": "tsirk.svg", "enemies": 4, "fastBees": 2, "beeStep": 0.33, "winPercent": 0.85, "ladybugs": 2, "spiders": 2, "puddles": 2, "items": ["heart", "snail", "honey", "shield", "star"]},
-        {"id": "pustynya", "title": "Золотые дюны", "file": "pustynya.svg", "enemies": 4, "fastBees": 2, "beeStep": 0.34, "winPercent": 0.85, "ladybugs": 2, "spiders": 2, "puddles": 2, "items": ["heart", "snail", "honey", "shield", "star"]}
+        {"id": "osen", "title": "Осенние тропинки", "file": "osen.svg", "enemies": 1, "beeStep": 0.5, "winPercent": 0.64, "ladybugs": 1, "items": ["heart", "snail", "honey", "shield", "star"]},
+        {"id": "vokzal", "title": "На вокзале", "file": "vokzal.svg", "enemies": 2, "beeStep": 0.48, "winPercent": 0.66, "items": ["heart", "snail", "honey", "shield", "star"]},
+        {"id": "kuhnya", "title": "Уютная кухня", "file": "kuhnya.svg", "enemies": 2, "beeStep": 0.46, "winPercent": 0.66, "puddles": 1, "items": ["heart", "snail", "honey", "shield", "star"]},
+        {"id": "tsirk", "title": "Полосатый цирк", "file": "tsirk.svg", "enemies": 2, "fastBees": 1, "beeStep": 0.52, "winPercent": 0.68, "items": ["heart", "snail", "honey", "shield", "star"]},
+        {"id": "pustynya", "title": "Золотые дюны", "file": "pustynya.svg", "enemies": 1, "beeStep": 0.48, "winPercent": 0.66, "spiders": 1, "items": ["heart", "snail", "honey", "shield", "star"]}
       ]
     },
     {
       "id": "pyostrye_dali",
       "title": "Пёстрые дали",
       "color": "#398477",
-      "cols": 22,
-      "rows": 12,
+      "cols": 12,
+      "rows": 8,
       "levels": [
-        {"id": "izba_u_beryoz", "title": "Избушка у берёз", "file": "izba_u_beryoz.svg", "enemies": 4, "winPercent": 0.85, "beeStep": 0.31, "fastBees": 2, "ladybugs": 1, "spiders": 2, "puddles": 2, "items": ["heart", "snail", "honey", "shield", "star"]},
-        {"id": "mostik_nad_ruchyom", "title": "Мостик над ручьём", "file": "mostik_nad_ruchyom.svg", "enemies": 4, "winPercent": 0.85, "beeStep": 0.32, "fastBees": 2, "ladybugs": 2, "spiders": 2, "puddles": 2, "items": ["heart", "snail", "honey", "shield", "star"]},
-        {"id": "zelyony_vinograd", "title": "Зелёный виноград", "file": "zelyony_vinograd.svg", "enemies": 4, "winPercent": 0.85, "beeStep": 0.33, "fastBees": 2, "ladybugs": 2, "spiders": 2, "puddles": 2, "items": ["heart", "snail", "honey", "shield", "star"]},
-        {"id": "dvor_s_fonaryom", "title": "Двор с фонарём", "file": "dvor_s_fonaryom.svg", "enemies": 4, "winPercent": 0.85, "beeStep": 0.34, "fastBees": 3, "ladybugs": 2, "spiders": 2, "puddles": 2, "items": ["heart", "snail", "honey", "shield", "star"]},
-        {"id": "polyot_planyora", "title": "Полёт планёра", "file": "polyot_planyora.svg", "enemies": 4, "winPercent": 0.85, "beeStep": 0.35, "fastBees": 3, "ladybugs": 2, "spiders": 3, "puddles": 2, "items": ["heart", "snail", "honey", "shield", "star"]}
+        {"id": "izba_u_beryoz", "title": "Избушка у берёз", "file": "izba_u_beryoz.svg", "enemies": 1, "beeStep": 0.5, "winPercent": 0.64, "ladybugs": 1, "items": ["heart", "snail", "honey", "shield", "star"]},
+        {"id": "mostik_nad_ruchyom", "title": "Мостик над ручьём", "file": "mostik_nad_ruchyom.svg", "enemies": 1, "beeStep": 0.48, "winPercent": 0.66, "spiders": 1, "puddles": 1, "items": ["heart", "snail", "honey", "shield", "star"]},
+        {"id": "zelyony_vinograd", "title": "Зелёный виноград", "file": "zelyony_vinograd.svg", "enemies": 2, "beeStep": 0.48, "winPercent": 0.66, "items": ["heart", "snail", "honey", "shield", "star"]},
+        {"id": "dvor_s_fonaryom", "title": "Двор с фонарём", "file": "dvor_s_fonaryom.svg", "enemies": 2, "beeStep": 0.46, "winPercent": 0.68, "ladybugs": 1, "items": ["heart", "snail", "honey", "shield", "star"]},
+        {"id": "polyot_planyora", "title": "Полёт планёра", "file": "polyot_planyora.svg", "enemies": 2, "beeStep": 0.5, "winPercent": 0.68, "items": ["heart", "snail", "honey", "shield", "star"]}
       ]
     }
   ]
