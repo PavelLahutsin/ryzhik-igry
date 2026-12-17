@@ -73,8 +73,8 @@ it("does not acknowledge on navigation, allows manual review and never downgrade
 });
 
 it("tells about the kitchen plate and the continue button in the newest release", () => {
-  const newest = releases[0]!;
-  expect(newest.version).toBeGreaterThan(releases[1]!.version);
+  const newest = releases.find((r) => r.version === 2)!;
+  expect(newest.version).toBeGreaterThan(releases.find((r) => r.version === 1)!.version);
   const text = newest.items.join(" ");
   expect(text).toMatch(/тарелк/);
   expect(text).toMatch(/Продолжить/);
@@ -87,4 +87,15 @@ it("stays usable without localStorage", () => {
   showNews(view);
   view.querySelector("button")!.click();
   expect(view.childElementCount).toBe(0);
+});
+
+it("dates the newest release as ДД.ММ.ГГГГ and keeps versions strictly decreasing", () => {
+  const newest = releases[0]! as { version: number; date?: string; title: string; items: string[] };
+  expect(newest.date).toMatch(/^\d{2}\.\d{2}\.\d{4}$/);
+  const [day, month, year] = newest.date!.split(".").map(Number);
+  const parsed = new Date(Date.UTC(year!, month! - 1, day!));
+  expect([parsed.getUTCFullYear(), parsed.getUTCMonth() + 1, parsed.getUTCDate()]).toEqual([year, month, day]);
+  expect(newest.title.trim().length).toBeGreaterThan(0);
+  expect(newest.items.length).toBeGreaterThan(0);
+  for (let i = 1; i < releases.length; i++) expect(releases[i - 1]!.version).toBeGreaterThan(releases[i]!.version);
 });
