@@ -591,6 +591,33 @@ p {
   flex: none;
 }
 
+/* Picture and, on a wide screen, the palette beside it. */
+.paint__work {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.paint__work > .paint__canvas {
+  flex: 1;
+  min-width: 0;
+}
+
+.paint__side {
+  flex: none;
+  align-self: stretch;
+  min-height: 0;
+  min-width: 0;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .paint__canvas {
   position: relative;
   flex: 1;
@@ -1398,9 +1425,9 @@ p {
 /* --- landscape phone ----------------------------------------------------- */
 
 /*
- * Landscape has very little height, so the tool rail of the design document
- * would squeeze the tools under 64dp. Instead the chrome stacks: canvas on
- * top, palette and tools in two compact rows below. Targets stay >= 64dp.
+ * Landscape has very little height. Tools stay in a row under the sheet
+ * (targets stay >= 64dp). The palette itself moves beside the picture:
+ * see .paint--side.
  */
 @media (max-width: 520px) {
   .topbar--paint .btn--done {
@@ -1736,6 +1763,42 @@ p {
 
   .more {
     align-items: center;
+  }
+}
+
+/*
+ * Landscape phones and desktop: the palette is a column beside the sheet,
+ * so the picture keeps the height the row used to take. Portrait is unchanged
+ * (the node stays in the dock). Swatches stay at --tap.
+ */
+.paint.paint--side {
+  padding-left: calc(6px + env(safe-area-inset-left, 0px));
+  padding-right: calc(6px + env(safe-area-inset-right, 0px));
+}
+
+.paint--side .palette {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: var(--tap);
+  grid-auto-rows: var(--tap);
+  align-content: safe center;
+  justify-content: center;
+  justify-items: center;
+  gap: 6px;
+  width: max-content;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 2px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 1200px) and (min-height: 700px) {
+  .paint--side .palette {
+    grid-template-columns: repeat(2, var(--tap));
   }
 }
 

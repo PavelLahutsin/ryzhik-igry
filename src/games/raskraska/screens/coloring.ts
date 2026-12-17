@@ -1,5 +1,6 @@
 import { albumOfPicture, artFor, findPicture } from "../data/albums";
 import { ColoringBook, type Tool } from "../engine";
+import { SIDE_PALETTE_QUERY, paletteBesidePicture } from "../layout";
 import { platform } from "../platform";
 import { href, navigate } from "../router";
 import { sound } from "../sound";
@@ -81,6 +82,33 @@ const SIZE_LABELS: Record<(typeof BRUSH_SIZES)[number], string> = {
   26: "Большой",
 };
 
+/**
+ * Portrait keeps the palette in the dock. Landscape and desktop move the same
+ * node beside the sheet. matchMedia follows rotation; a missing matchMedia
+ * falls back to the viewport size.
+ */
+function watchSidePalette(onChange: () => void): { matches: () => boolean; stop: () => void } {
+  let query: MediaQueryList | null = null;
+  try {
+    if (typeof window.matchMedia === "function") query = window.matchMedia(SIDE_PALETTE_QUERY);
+  } catch {
+    query = null;
+  }
+  if (query && typeof query.addEventListener === "function") {
+    query.addEventListener("change", onChange);
+    const media = query;
+    return {
+      matches: () => media.matches,
+      stop: () => media.removeEventListener("change", onChange),
+    };
+  }
+  window.addEventListener("resize", onChange);
+  return {
+    matches: () => paletteBesidePicture({ width: window.innerWidth, height: window.innerHeight }),
+    stop: () => window.removeEventListener("resize", onChange),
+  };
+}
+
 export function mountPicture(
   root: HTMLElement,
   pictureId: string,
@@ -146,6 +174,9 @@ export function mountPicture(
     [icon("fit", 30)],
   );
 
+  const sideSlot = el("div", { class: "paint__side", attrs: { hidden: true } });
+  const canvasBox = el("div", { class: "paint__canvas" }, [magnetBtn, zoomBtn, frame]);
+  const work = el("div", { class: "paint__work" }, [canvasBox, sideSlot]);
   const paint = el("div", { class: "paint" }, [
     topbar({
       title,
@@ -154,7 +185,7 @@ export function mountPicture(
       trailing: [undoBtn, redoBtn, doneBtn],
       class: "topbar--paint",
     }),
-    el("div", { class: "paint__canvas" }, [magnetBtn, zoomBtn, frame]),
+    work,
     el("div", { class: "dock" }, [
       toolsRow,
       sizeRow,
@@ -162,6 +193,16 @@ export function mountPicture(
       hint,
     ]),
   ]);
+
+  const placePalette = (): void => {
+    const beside = sideWatch.matches();
+    paint.classList.toggle("paint--side", beside);
+    if (beside) sideSlot.append(paletteRow);
+    else hint.before(paletteRow);
+    sideSlot.hidden = !beside;
+  };
+  const sideWatch = watchSidePalette(placePalette);
+  placePalette();
   root.append(paint);
 
   // --- state ----------------------------------------------------------------
@@ -222,6 +263,7 @@ export function mountPicture(
   };
 
   const selectTool = (next: KidTool): void => {
+    if (fillOnly && next !== "fill") return;
     if (tool === next) return;
     tool = next;
     book.setTool(next);
@@ -586,7 +628,6 @@ export function mountPicture(
     hint.textContent = next ? "Краска не выходит за линии" : "Можно рисовать поверх линий";
   });
 
-  const canvasBox = paint.querySelector<HTMLElement>(".paint__canvas")!;
   canvasBox.addEventListener("pointerdown", () => sound.unlock(), { once: true });
 
   const onHide = (): void => {
@@ -616,9 +657,11 @@ export function mountPicture(
       : 16;
     setMagnet(settings.magnet);
     book.setColor(color);
-    book.setTool("fill");
     book.setSize(savedSize);
     fillOnly = settings.fillOnly;
+    tool = "fill";
+    book.setTool("fill");
+    book.setFillOnly(fillOnly);
     magnetBtn.hidden = fillOnly;
     applySize(savedSize, false);
     renderTools();
@@ -685,6 +728,7 @@ export function mountPicture(
   window.addEventListener("keydown", onKey);
 
   return () => {
+    sideWatch.stop();
     document.removeEventListener("visibilitychange", onHide);
     window.removeEventListener("pagehide", onPageHide);
     window.removeEventListener("ryzhik:background", onPageHide);
