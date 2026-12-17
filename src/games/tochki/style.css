@@ -227,6 +227,17 @@
   justify-content: center;
   gap: 4px 10px;
 }
+.td-continue {
+  width: min(100%, 320px);
+  margin-top: 2px;
+}
+.td-sayrow:has(.td-continue) {
+  flex-direction: column;
+  width: min(100%, 340px);
+}
+.td-wrap:has(.td-continue) .td-board {
+  width: min(100cqw, calc(100cqh - 132px), 560px);
+}
 .td-how {
   padding: 6px 14px;
   border: 0;

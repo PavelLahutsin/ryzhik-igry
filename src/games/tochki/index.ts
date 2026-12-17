@@ -210,20 +210,40 @@ function play(stage: HTMLElement, level: DotPicture, _index: number, api: PlayAp
     later(() => next.classList.remove("is-hint"), 2400);
   });
 
+  let finished = false;
   function finish(): void {
+    if (finished) return;
+    finished = true;
     api.setHint(null);
     up();
     lines.setAttribute("points", pts([...dots, dots[0]!]));
     say.textContent = level.title + "!";
     audio.play("magic");
+    // The living picture stays until the child presses «Продолжить».
+    // No timer opens the win card.
     later(() => {
       svg.classList.add("is-finished");
       if (!reducedMotion()) {
         svg.classList.add("is-alive");
         addExtras();
       }
+      if (sayRow.querySelector(".td-continue")) return;
+      const btn = el("button", {
+        class: "btn btn--play td-continue",
+        attrs: { type: "button" },
+        text: "Продолжить",
+        on: {
+          click: () => {
+            if (btn.disabled) return;
+            btn.disabled = true;
+            audio.unlock();
+            audio.play("tap");
+            api.win(starsFor(state.misses, hints), level.done);
+          },
+        },
+      });
+      sayRow.append(btn);
     }, 350);
-    later(() => api.win(starsFor(state.misses, hints), level.done), 2100);
   }
 
   function addExtras(): void {

@@ -72,6 +72,15 @@ it("does not acknowledge on navigation, allows manual review and never downgrade
   expect(localStorage.getItem(key)).toBe("9999");
 });
 
+it("tells about the kitchen plate and the continue button in the newest release", () => {
+  const newest = releases[0]!;
+  expect(newest.version).toBeGreaterThan(releases[1]!.version);
+  const text = newest.items.join(" ");
+  expect(text).toMatch(/тарелк/);
+  expect(text).toMatch(/Продолжить/);
+  expect(newest.items.slice(0, 2).join(" ")).toMatch(/Размере и форме/);
+});
+
 it("stays usable without localStorage", () => {
   vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
   expect(offer()).toBe(false);

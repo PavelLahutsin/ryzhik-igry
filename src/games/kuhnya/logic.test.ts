@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { addToTool, allFinds, cook, dishName, GUESTS, INGREDIENT_IDS, mixColor, REACTIONS, SAY, taste, type Dish } from "./logic";
 
@@ -38,6 +39,12 @@ describe("kuhnya", () => {
     for (const r of REACTIONS) expect(SAY[r].length).toBeGreaterThan(0);
     expect(allFinds()).toHaveLength(Object.keys(GUESTS).length * REACTIONS.length);
     expect(INGREDIENT_IDS).toHaveLength(14);
+  });
+  it("keeps a large scrolling pantry for every product", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toContain("clamp(88px, 28vw, 112px)");
+    expect(css).toContain("overflow-x: auto");
+    expect(css).not.toContain("repeat(7, minmax(0, 1fr))");
   });
   it("every guest can reach every reaction", () => {
     for (const g of Object.keys(GUESTS) as Array<keyof typeof GUESTS>) {

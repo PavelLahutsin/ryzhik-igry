@@ -55,10 +55,12 @@ body {
 
 body {
   background-color: var(--bg);
-  /* Original inline vector doodles: teddy bear faces, blocks and balls. */
+  /* Inline toy doodles: a bear, a block, a ball, a pyramid and a star.
+     Fills stay light so text on the cream page stays easy to read.
+     Play boards paint their own opaque background over this pattern. */
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='none' stroke='%23e49a65' stroke-opacity='.17' stroke-width='3'%3E%3Ccircle cx='39' cy='40' r='11'/%3E%3Ccircle cx='61' cy='40' r='11'/%3E%3Ccircle cx='50' cy='52' r='19'/%3E%3Ccircle cx='43' cy='51' r='2' fill='%23c97b52'/%3E%3Ccircle cx='57' cy='51' r='2' fill='%23c97b52'/%3E%3Cellipse cx='50' cy='59' rx='5' ry='3' fill='%23c97b52'/%3E%3Cpath d='M111 23h29v29h-29z' fill='%236db3d4' fill-opacity='.12' stroke='%236db3d4'/%3E%3Cpath d='M117 36h17M125 28v17'/%3E%3Ccircle cx='133' cy='123' r='19' stroke='%23e887a4'/%3E%3Cpath d='M114 123h38M133 104v38M119 110l28 27m0-27-28 27' stroke='%23e887a4'/%3E%3Cpath d='M31 132l11-18 11 18z' stroke='%237bbf8a'/%3E%3Cpath d='M28 145h31m-25-7h19' stroke='%237bbf8a'/%3E%3C/g%3E%3C/svg%3E"),
-    radial-gradient(rgba(163, 73, 13, 0.045) 1.6px, transparent 1.8px);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='%23e39a55' fill-opacity='0.58' stroke='%23c56a32' stroke-opacity='0.85' stroke-width='3'%3E%3Ccircle cx='39' cy='40' r='11'/%3E%3Ccircle cx='61' cy='40' r='11'/%3E%3Ccircle cx='50' cy='52' r='19'/%3E%3C/g%3E%3Cg fill='%236b3a22' fill-opacity='0.8'%3E%3Ccircle cx='43' cy='50' r='2.3'/%3E%3Ccircle cx='57' cy='50' r='2.3'/%3E%3Cellipse cx='50' cy='58' rx='5' ry='3.2'/%3E%3C/g%3E%3Cg fill='%235eb6de' fill-opacity='0.55' stroke='%232f86ad' stroke-opacity='0.85' stroke-width='3'%3E%3Cpath d='M111 23h29v29h-29z'/%3E%3Cpath d='M117 36h17M125 28v17' fill='none'/%3E%3C/g%3E%3Cg fill='%23f08aaa' fill-opacity='0.55' stroke='%23d4537c' stroke-opacity='0.85' stroke-width='3'%3E%3Ccircle cx='133' cy='123' r='19'/%3E%3Cpath d='M114 123h38M133 104v38M119 110l28 27m0-27-28 27' fill='none'/%3E%3C/g%3E%3Cg fill='%236fce86' fill-opacity='0.55' stroke='%232f9a55' stroke-opacity='0.85' stroke-width='3'%3E%3Cpath d='M31 132l11-18 11 18z'/%3E%3Cpath d='M28 145h31m-25-7h19' fill='none'/%3E%3C/g%3E%3Cpath d='M88 78l4.2 9.2h10.2l-8.2 6.2 3.1 10-9.3-6.4-9.3 6.4 3.1-10-8.2-6.2h10.2z' fill='%23ffc94a' fill-opacity='0.75' stroke='%23d89a16' stroke-opacity='0.85' stroke-width='2'/%3E%3C/svg%3E"),
+    radial-gradient(rgba(163, 73, 13, 0.08) 1.6px, transparent 1.8px);
   background-size: 180px 180px, 48px 48px;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
