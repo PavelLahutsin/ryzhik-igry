@@ -38,6 +38,10 @@ const TOOLS: Array<{ op: Op; name: string; ask: string }> = [
   { op: "blend", name: "Блендер", ask: "Нажми на блендер!" },
 ];
 
+/** How long a dish stays on the plate after it lands. A toddler needs time to see it. */
+export const PLATE_HOLD_MS = 8000;
+const PLATE_FADE_MS = 450;
+
 const SOUND: Record<Reaction, Parameters<typeof audio.play>[0]> = {
   love: "win",
   yum: "yum",
@@ -93,13 +97,40 @@ export function mount(root: HTMLElement): () => void {
       ),
     ),
   );
+  const served = el("div", { class: "kt-served" });
+  const plate = svgNode(PLATE, "kt-plate");
+  plate.append(served);
   const guestBox = el("section", { class: "kt-guest", attrs: { "aria-label": "Гость" } }, [
     svgNode(KITCHEN, "kt-guest__back"),
     picker,
     el("div", { class: "kt-guest__stand" }, [fig, face, mood, bubble]),
-    el("div", { class: "kt-table" }, [svgNode(TABLE, "kt-table__art"), svgNode(PLATE, "kt-plate")]),
+    el("div", { class: "kt-table" }, [svgNode(TABLE, "kt-table__art"), plate]),
     meter,
   ]);
+
+  let plateToken = 0;
+  function clearPlate(): void {
+    plateToken++;
+    served.classList.remove("is-leaving");
+    served.replaceChildren();
+  }
+  /** The dish drops onto the plate and stays until the hold ends, or the next dish replaces it. */
+  function landOnPlate(dish: Dish): void {
+    const token = ++plateToken;
+    served.classList.remove("is-leaving");
+    const node = dishNode(dish);
+    served.replaceChildren(node);
+    replayClass(node, "is-land");
+    later(() => {
+      if (token !== plateToken) return;
+      served.classList.add("is-leaving");
+      later(() => {
+        if (token !== plateToken) return;
+        served.replaceChildren();
+        served.classList.remove("is-leaving");
+      }, PLATE_FADE_MS);
+    }, PLATE_HOLD_MS);
+  }
 
   function paintMeter(): void {
     meter.replaceChildren(...Array.from({ length: BITES_TO_FULL }, (_, i) => el("i", { class: i < bites ? "is-on" : "" })));
@@ -132,6 +163,7 @@ export function mount(root: HTMLElement): () => void {
     audio.play("tap");
     guest = id;
     bites = 0;
+    clearPlate();
     paintMeter();
     fig.src = character(id);
     fig.alt = GUESTS[id].name;
@@ -181,6 +213,7 @@ export function mount(root: HTMLElement): () => void {
   function feed(dish: Dish): void {
     if (busyEating) return;
     busyEating = true;
+    landOnPlate(dish);
     const who = guest;
     const r = taste(who, dish);
     audio.play("munch");
@@ -451,6 +484,24 @@ export function mount(root: HTMLElement): () => void {
         },
       }),
     );
+  }
+  // A sideways swipe scrolls the row; a drag up still reaches the guest.
+  // Side by side, the row scrolls down and the drag goes across to the guest.
+  let pantryAxis: MediaQueryList | null = null;
+  try {
+    pantryAxis = window.matchMedia("(min-aspect-ratio: 5/4)");
+  } catch {
+    pantryAxis = null;
+  }
+  const syncPantryTouch = (): void => {
+    const action = pantryAxis?.matches ? "pan-y" : "pan-x";
+    for (const food of pantry.querySelectorAll<HTMLElement>(".kt-food")) food.style.touchAction = action;
+  };
+  syncPantryTouch();
+  if (pantryAxis && typeof pantryAxis.addEventListener === "function") {
+    const axis = pantryAxis;
+    axis.addEventListener("change", syncPantryTouch);
+    scope.add(() => axis.removeEventListener("change", syncPantryTouch));
   }
 
   // ------------------------------------------------ screen

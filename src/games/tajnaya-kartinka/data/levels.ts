@@ -22,7 +22,7 @@ export type IntroKey = "howto" | "heart" | "snail" | "star" | "puddle" | "honey"
 export const INTROS: Record<IntroKey, { title: string; text: string }> = {
   howto: {
     title: "Как играть",
-    text: "Веди Рыжика пальцем. Обведи кусочек поля — и он откроется!",
+    text: "Проведи пальцем по полю и замкни дорожку — откроется часть картинки!",
   },
   heart: { title: "Сердечко", text: "Возьми сердечко — оно вернёт жизнь." },
   snail: { title: "Улитка", text: "Возьми улитку — пчёлки станут медленными." },

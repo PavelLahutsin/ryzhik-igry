@@ -18,11 +18,11 @@ export type Sort2Level = Base & { mode: "sort2"; bins: { shape: Shape; tint: Tin
 export type FormLevel = FamilyLevel | PyramidLevel | SorterLevel | ThingsLevel | OrderLevel | PickLevel | Sort2Level;
 
 export const worlds = [
-  { id: "size", title: "Большой и маленький", color: "#ff8a3d" },
-  { id: "measure", title: "Длинный, высокий, толстый", color: "#e8a23a" },
+  { id: "size", title: "Что больше, что меньше?", color: "#ff8a3d" },
+  { id: "measure", title: "Сравни: длиннее, выше, толще", color: "#e8a23a" },
   { id: "shape", title: "Фигуры", color: "#9b6cd8" },
   { id: "logic", title: "Что лишнее? Что дальше?", color: "#3fae6a" },
-  { id: "mix", title: "Цвет, форма и углы", color: "#6db3d4" },
+  { id: "mix", title: "Цвета и углы у фигур", color: "#6db3d4" },
 ];
 
 /** The first levels (ids kept: stars are stored by id). */
@@ -344,7 +344,7 @@ const V23: FormLevel[] = [
   { id: "y7", world: "measure", mode: "pick", title: "Ёлочка до неба", spec: { kind: "compare", dims: ["height"], count: 2, want: "most" }, rounds: 1, ask: "Где высокая ёлочка? Нажми!", done: "Ура!" },
   { id: "y8", world: "measure", mode: "pick", title: "Самая толстая", spec: { kind: "compare", dims: ["thick"], count: 3, want: "most" }, rounds: 1, ask: "Нажми на самую толстую книжку!", done: "Отлично!" },
   { id: "y9", world: "measure", mode: "pick", title: "Ёлочка ниже всех", spec: { kind: "compare", dims: ["height"], count: 4, want: "least" }, rounds: 1, ask: "Нажми на самую низкую ёлочку!", done: "Получилось!" },
-  { id: "y10", world: "shape", mode: "pick", title: "Две фигурки", spec: { kind: "same", options: 2, shapes: ["circle", "star"], variant: "plain" }, rounds: 1, ask: "Найди такую же фигурку!", done: "Здорово!" },
+  { id: "y10", world: "shape", mode: "pick", title: "Найди одинаковые фигурки", spec: { kind: "same", options: 2, shapes: ["circle", "star"], variant: "plain" }, rounds: 1, ask: "Найди такую же фигурку!", done: "Здорово!" },
   { id: "y11", world: "shape", mode: "pick", title: "Кто пролезет?", spec: { kind: "fit", options: 2, shapes: ["circle", "square"], sizes: false }, rounds: 1, ask: "Какая фигурка пролезет в окошко?", done: "Ура!" },
   { id: "y12", world: "shape", mode: "sorter", title: "Каждой своё", shapes: ["circle", "triangle"], perShape: 1, ask: "Опусти каждую фигурку в своё окошко!", done: "Получилось!" },
   { id: "y13", world: "shape", mode: "pick", title: "Кувырок", spec: { kind: "same", options: 3, shapes: ["heart", "triangle", "star"], variant: "turn" }, rounds: 1, ask: "Найди такую же фигурку! Она повернулась.", done: "Отлично!" },

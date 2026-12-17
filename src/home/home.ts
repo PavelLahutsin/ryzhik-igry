@@ -1,3 +1,4 @@
+import { offerNews } from "./whats-new";
 import { audio } from "../shared/audio";
 import { character } from "../shared/assets";
 import { el } from "../shared/dom";
@@ -86,7 +87,15 @@ export function renderHome(root: HTMLElement): () => void {
   // Ryzhik greets (when his voice is recorded): hello first, then «Выбирай игру!».
   audio.say(greeted ? "v11" : "v01");
   greeted = true;
-  const tipTimer = window.setTimeout(() => tipOnce("music-button", soundBtn, "Здесь музыка: включить или выключить. Звуки игр остаются"), 1500);
+  let tipTimer: number | undefined;
+  const scheduleMusicTip = (): void => {
+    tipTimer = window.setTimeout(() => {
+      if (!gone && !view.querySelector('[role="dialog"]')) {
+        tipOnce("music-button", soundBtn, "Здесь музыка: включить или выключить. Звуки игр остаются");
+      }
+    }, 1500);
+  };
+  if (!offerNews(view, scheduleMusicTip)) scheduleMusicTip();
 
   let stars = 0;
   const sums = new Map<string, Summary>();

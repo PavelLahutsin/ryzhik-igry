@@ -1,3 +1,4 @@
+import { showNews } from "./whats-new";
 import { STAR_RULES } from "../shared/stars";
 import { audio } from "../shared/audio";
 import { el } from "../shared/dom";
@@ -138,6 +139,7 @@ function settings(view: HTMLElement): void {
 
   view.append(
     toolbar("Родителям", goHome),
+    el("button", { class: "btn", text: "Что нового", attrs: { type: "button", "aria-haspopup": "dialog" }, on: { click: () => showNews(view) } }),
     el("section", { class: "panel" }, [
       el("h2", { text: "Звук" }),
       el("div", { class: "setting" }, [el("span", { text: "Звуки в играх" }), soundBtn]),

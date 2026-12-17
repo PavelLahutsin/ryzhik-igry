@@ -6,10 +6,10 @@ import { praiseWord, starRow } from "../../../shared/ui";
 import { toolbar } from "./levels";
 
 /** Why this many stars: bees and ladybugs that caught Ryzhik. */
-const PRAISE: Record<number, string> = {
-  3: "3 звёзды — ни одного укуса!",
-  2: "2 звёзды — был один укус. Без укусов будет 3!",
-  1: "1 звезда — было несколько укусов. Картинка всё равно открыта.",
+export const PRAISE: Record<number, string> = {
+  3: "Ура! Картинка открыта, и три звезды твои!",
+  2: "Картинка открыта, и у тебя две звезды!",
+  1: "Картинка открыта, и у тебя есть звезда!",
 };
 
 export function renderWin(root: HTMLElement, levelId: string): () => void {

@@ -4,6 +4,7 @@
 
 .kt-layout {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
@@ -81,14 +82,48 @@
 .kt-plate {
   position: absolute;
   left: 50%;
-  top: -18%;
-  width: 34%;
+  top: -46%;
+  width: min(176px, 50%);
+  height: auto;
+  aspect-ratio: 1;
   transform: translateX(-50%);
+  z-index: 2;
 }
 
-.kt-plate svg {
+.kt-plate svg,
+.kt-plate img {
   display: block;
   width: 100%;
+  height: 100%;
+}
+
+/* Food that was just given to the guest, sitting in the plate. */
+.kt-served {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 62%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 4px rgba(59, 46, 37, 0.28));
+}
+
+.kt-served .kt-dish {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  pointer-events: none;
+  cursor: default;
+}
+
+.kt-served .kt-dish.is-land {
+  animation: kt-land 520ms cubic-bezier(0.18, 1.3, 0.36, 1);
+}
+
+.kt-served.is-leaving .kt-dish {
+  animation: kt-plate-out 420ms ease forwards;
 }
 
 .kt-face {
@@ -243,6 +278,7 @@
 
 /* ---------------- work area */
 .kt-work {
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -445,23 +481,33 @@
 .kt-guest__stand { cursor: pointer; }
 
 .kt-pantry {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px;
-  padding: 10px;
+  display: flex;
+  flex-wrap: nowrap;
+  min-width: 0;
+  width: 100%;
+  gap: 10px;
+  padding: 12px;
   border-radius: 20px;
   background: color-mix(in srgb, #c08a52 18%, var(--surface));
   box-shadow: inset 0 0 0 3px var(--line);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
 }
 
 .kt-food {
-  aspect-ratio: 1;
-  border-radius: 16px;
+  flex: 0 0 clamp(88px, 28vw, 112px);
+  width: clamp(88px, 28vw, 112px);
+  height: clamp(88px, 28vw, 112px);
+  border-radius: 20px;
   background: var(--surface);
   box-shadow: 0 4px 0 rgba(59, 46, 37, 0.12);
-  padding: 6px;
+  padding: 8px;
   cursor: grab;
   touch-action: none;
+  scroll-snap-align: start;
 }
 
 .kt-food.is-dragging {
@@ -483,7 +529,23 @@
 }
 
 @media (min-aspect-ratio: 5/4) {
-  .kt-work { justify-content: center; }
+  .kt-work {
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+    justify-content: flex-start;
+  }
+  .kt-pantry {
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: center;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-x: auto;
+    overscroll-behavior-y: contain;
+    scroll-snap-type: y proximity;
+  }
 }
 
 @media (max-height: 500px) and (min-aspect-ratio: 5/4) {
@@ -492,10 +554,17 @@
   .kt-tool { min-height: 0; padding: 2px; }
   .kt-tool__art { max-width: 90px; }
   .kt-tool__name { display: none; }
-  .kt-pantry { padding: 6px; gap: 5px; }
-  .kt-food { padding: 3px; border-radius: 12px; }
+  .kt-pantry { padding: 6px; gap: 8px; }
+  .kt-food {
+    flex-basis: 76px;
+    width: 76px;
+    height: 76px;
+    padding: 6px;
+    border-radius: 16px;
+  }
   .kt-picker { gap: 4px; left: 6px; top: 6px; }
   .kt-bin { width: 56px; }
+  .kt-plate { width: min(150px, 48%); top: -40%; }
 }
 
 /* ---------------- keyframes */
@@ -508,6 +577,12 @@
 @keyframes kt-full { 30% { transform: translateX(-50%) scale(1.12, 0.94); } 60% { transform: translateX(-50%) scale(1.08, 0.98); } }
 @keyframes kt-puff { 0% { transform: translate(0, 0) scale(0.4); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(var(--dx), -120px) scale(1.3); opacity: 0; } }
 @keyframes kt-pop { from { transform: scale(0.3); } }
+@keyframes kt-land {
+  0% { transform: translateY(-64px) scale(0.55); opacity: 0; }
+  70% { transform: translateY(6px) scale(1.08); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes kt-plate-out { to { opacity: 0; transform: scale(0.82) translateY(10px); } }
 @keyframes kt-sizzle { 50% { transform: translateY(-2px); } }
 @keyframes kt-spin { to { rotate: 360deg; } }
 @keyframes kt-bubbles { 50% { transform: translateY(-5px); } }
