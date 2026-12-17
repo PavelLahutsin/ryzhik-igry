@@ -3,7 +3,7 @@
 .screen--home,
 .screen--parent,
 .screen--album {
-  --soft-panel: rgb(255 252 247 / 92%);
+  --soft-panel: #fffdf9;
   --lift: 0 16px 28px -18px rgb(120 60 20 / 55%);
   --edge: #ecd3b0;
 }
@@ -178,7 +178,13 @@
     0 20px 26px -18px color-mix(in srgb, var(--tile) 55%, #3b2e25);
 }
 
-.screen--home .game-tile:focus-visible {
+.screen--home .game-tile:focus-visible,
+.screen--home .home__today-card:focus-visible,
+.screen--home .home__recent-item:focus-visible,
+.screen--home .home__tools .btn:focus-visible,
+.screen--home .home__foot .btn:focus-visible,
+.screen--parent .btn:focus-visible {
+  outline: 4px solid var(--orange-deep);
   outline-offset: 4px;
 }
 
@@ -196,8 +202,21 @@
 }
 
 .screen--home .game-tile--wide .game-tile__art {
-  width: clamp(150px, 46%, 340px);
+  width: clamp(150px, 46%, 300px);
   margin: 6px;
+}
+
+/* On a wide card the picture and the words stay a pair, instead of drifting apart. */
+@media (min-width: 720px) {
+  .screen--home .game-tile--wide {
+    justify-content: center;
+    gap: 6px;
+  }
+  .screen--home .game-tile--wide .game-tile__body {
+    flex: 0 1 auto;
+    width: fit-content;
+    max-width: 440px;
+  }
 }
 
 .screen--home .game-tile__body {
@@ -220,7 +239,7 @@
 
 .screen--home .game-tile__bar {
   height: 10px;
-  background: color-mix(in srgb, var(--tile) 16%, #fff);
+  background: rgb(59 46 37 / 12%);
   box-shadow: inset 0 1px 2px rgb(59 46 37 / 18%);
 }
 
@@ -248,17 +267,24 @@
   .screen--home .game-tile:hover .game-tile__art > img {
     transform: scale(1.05) rotate(-1.5deg);
   }
-  .screen--home .game-tile:active {
+  .screen--home .game-tile:hover:active {
     transform: translateY(5px);
+    box-shadow:
+      0 1px 0 color-mix(in srgb, var(--tile) 55%, #8a5a3a),
+      0 8px 14px -12px color-mix(in srgb, var(--tile) 55%, #3b2e25);
+    transition-duration: 80ms;
+  }
+  .screen--home .game-tile:hover:active .game-tile__art > img {
+    transform: none;
   }
   .screen--home .home__today-card:hover,
   .screen--home .home__recent-item:hover,
   .screen--home .home__tools .btn:hover {
     transform: translateY(-2px);
   }
-  .screen--home .home__today-card:active,
-  .screen--home .home__recent-item:active,
-  .screen--home .home__tools .btn:active {
+  .screen--home .home__today-card:hover:active,
+  .screen--home .home__recent-item:hover:active,
+  .screen--home .home__tools .btn:hover:active {
     transform: translateY(4px);
   }
 }
@@ -289,6 +315,32 @@
 .screen--home .btn--parent:active {
   transform: translateY(2px);
   box-shadow: inset 0 0 0 2px var(--line), 0 1px 0 var(--edge);
+}
+
+@media (min-width: 720px) {
+  .screen--home .home__today-text b { font-size: 26px; }
+  .screen--home .home__today-text span { font-size: 17px; }
+  .screen--home .game-tile__note { font-size: 16px; }
+}
+
+/* The question pill stays one line on a narrow phone. */
+@media (max-width: 400px) {
+  .screen--home .home__today-ask,
+  .screen--home .home__recent-title {
+    font-size: 16px;
+    padding-right: 12px;
+  }
+}
+
+/* Very narrow phones: a smaller fox so the title stays two lines. */
+@media (max-width: 340px) {
+  .screen--home .home__head {
+    grid-template-columns: 58px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 8px 8px 8px 6px;
+  }
+  .screen--home .home__hero { width: 58px; }
+  .screen--home .home__head .title { font-size: 24px; }
 }
 
 /* ---------------- phones held sideways: a slim header and shorter pictures */
@@ -408,6 +460,7 @@
 }
 
 .whats-new__list {
+  min-height: 0;
   margin: 0 -4px;
   padding: 2px 4px 4px;
 }
@@ -516,6 +569,11 @@
   transition: transform 90ms ease, box-shadow 90ms ease;
 }
 
+.screen--parent .setting .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .screen--parent .gate__keys .btn:active,
 .screen--parent .setting .btn:active {
   transform: translateY(3px);
@@ -527,9 +585,17 @@
   box-shadow: 0 4px 0 var(--emerald-deep);
 }
 
+.screen--parent .setting .btn.is-on:active {
+  box-shadow: 0 1px 0 var(--emerald-deep);
+}
+
 .screen--parent .setting .btn.is-armed {
   background: #e8463a;
   box-shadow: 0 4px 0 #b9302a;
+}
+
+.screen--parent .setting .btn.is-armed:active {
+  box-shadow: 0 1px 0 #b9302a;
 }
 
 .screen--parent .setting .btn:disabled {
