@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { OBJECT_GENDER, OBJECTS } from "../../shared/objects";
 import { THINGS } from "./art";
@@ -22,6 +23,15 @@ import {
   whoFits,
   type Shape,
 } from "./logic";
+
+describe("formy motion", () => {
+  it("turns feedback animation off for the system and the app flag", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toContain("prefers-reduced-motion: reduce");
+    expect(css).toContain('[data-motion="reduced"]');
+    expect(css).toContain("animation: none !important");
+  });
+});
 
 describe("formy rules", () => {
   it("matches keys", () => {
