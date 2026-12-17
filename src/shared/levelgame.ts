@@ -490,14 +490,15 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
                 ? {
                     label: "Все игры",
                     primary: true,
+                    icon: "home" as const,
                     onClick: () => {
                       audio.say("v12");
                       goHome();
                     },
                   }
-                : { label: "Дальше", primary: true, onClick: () => void fresh.then(goNext, goNext) },
-              { label: "Ещё раз", onClick: () => navigateGame(def.id, `/play/${index + 1}`) },
-              { label: "Уровни", onClick: () => navigateGame(def.id, LIST) },
+                : { label: "Дальше", primary: true, icon: "next" as const, onClick: () => void fresh.then(goNext, goNext) },
+              { label: "Ещё раз", icon: "again" as const, onClick: () => navigateGame(def.id, `/play/${index + 1}`) },
+              { label: "Уровни", icon: "levels" as const, onClick: () => navigateGame(def.id, LIST) },
             ];
             const card = praiseOverlay({
               stars,
