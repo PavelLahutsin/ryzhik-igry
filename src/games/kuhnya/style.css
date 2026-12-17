@@ -523,9 +523,27 @@
 }
 
 @media (max-aspect-ratio: 5/4) and (max-width: 600px) {
-  .kt-tool { min-height: 80px; }
-  .kt-tool__name { font-size: 13px; } /* v13: was 11; «Сковородка» must fit a 64 px tool */
-  .kt-bin { width: 56px; }
+  /* Five tools do not fit a 360px row: «Сковородка» ran into «Кастрюля».
+     Scroll sideways, each name stays whole. */
+  .kt-tools {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    padding-bottom: 2px;
+  }
+  .kt-tool {
+    flex: 0 0 96px;
+    min-height: 80px;
+    scroll-snap-align: start;
+  }
+  .kt-tool__name {
+    font-size: 13px;
+    max-width: 100%;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .kt-bin { flex: 0 0 74px; width: 74px; }
 }
 
 @media (min-aspect-ratio: 5/4) {
