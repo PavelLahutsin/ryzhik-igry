@@ -121,6 +121,7 @@ export function mount(root: HTMLElement): () => void {
     const node = dishNode(dish);
     served.replaceChildren(node);
     replayClass(node, "is-land");
+    plateBurst();
     later(() => {
       if (token !== plateToken) return;
       served.classList.add("is-leaving");
@@ -130,6 +131,29 @@ export function mount(root: HTMLElement): () => void {
         served.classList.remove("is-leaving");
       }, PLATE_FADE_MS);
     }, PLATE_HOLD_MS);
+  }
+
+  const SPARK_COLORS = ["#ffc94a", "#ff8a3d", "#f27aa0", "#7cc46a", "#6db3d4", "#9b6cd8"];
+  /** The plate «catches» the food: a little squash, a ring and confetti stars around it. */
+  function plateBurst(): void {
+    replayClass(plate, "is-catch");
+    if (reducedMotion()) return;
+    for (const n of plate.querySelectorAll(".kt-spark, .kt-ring")) n.remove();
+    const ring = el("i", { class: "kt-ring" });
+    plate.append(ring);
+    later(() => ring.remove(), 900);
+    const count = 9;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+      const reach = 80 + Math.random() * 40;
+      const s = el("i", { class: `kt-spark${i % 3 === 0 ? " kt-spark--heart" : ""}` });
+      s.style.setProperty("--sx", `${Math.round(Math.cos(a) * reach)}px`);
+      s.style.setProperty("--sy", `${Math.round(Math.sin(a) * reach * 0.7 - 24)}px`);
+      s.style.setProperty("--c", SPARK_COLORS[i % SPARK_COLORS.length]!);
+      s.style.animationDelay = `${60 + i * 18}ms`;
+      plate.append(s);
+      later(() => s.remove(), 1100);
+    }
   }
 
   function paintMeter(): void {
