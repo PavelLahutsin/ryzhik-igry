@@ -53,12 +53,32 @@ function startLine(l: DotPicture): string {
 
 const pts = (dots: readonly Pt[]): string => dots.map((d) => `${d.x},${d.y}`).join(" ");
 
+const RAINBOW = ["#ff6b6b", "#ff9f43", "#ffc93c", "#6ccf6a", "#3fb8c9", "#6d8ff0", "#b07ce0", "#f2649a"];
+const CONFETTI = ["#ff6b6b", "#ff9f43", "#ffc93c", "#6ccf6a", "#3fb8c9", "#6d8ff0", "#b07ce0", "#f2649a", "#fff"];
+
+const starPath = (outer: number, inner: number): string =>
+  Array.from({ length: 10 }, (_, k) => {
+    const a = -Math.PI / 2 + (k * Math.PI) / 5;
+    const r = k % 2 ? inner : outer;
+    return `${k ? "L" : "M"}${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`;
+  }).join(" ") + " Z";
+const STAR = starPath(10, 4.6);
+
+/** Soft sun rays behind the finished picture. */
+const RAYS = Array.from({ length: 12 }, (_, k) => {
+  const a = (k / 12) * Math.PI * 2;
+  const b = a + Math.PI / 12;
+  const p = (t: number, r: number): string => `${(100 + r * Math.cos(t)).toFixed(1)} ${(100 + r * Math.sin(t)).toFixed(1)}`;
+  return `<path d="M100 100 L ${p(a, 126)} L ${p(b, 126)} Z"/>`;
+}).join("");
+
 function thumbArt(l: DotPicture): string {
   const spots = labelSpots(l.dots);
   const nums = l.dots
     .map((d, i) => {
       const t = spots[i]!;
-      return `<circle cx="${d.x}" cy="${d.y}" r="6" fill="#3b2e25"/><text x="${t.x}" y="${t.y}" font-size="15" font-weight="800" text-anchor="middle" dominant-baseline="central" fill="#8f7a63">${labelOf(l.count, i, l.dots.length)}</text>`;
+      const c = RAINBOW[i % RAINBOW.length];
+      return `<circle cx="${d.x}" cy="${d.y}" r="7" fill="${c}" stroke="#fff" stroke-width="2"/><text x="${t.x}" y="${t.y}" font-size="15" font-weight="800" text-anchor="middle" dominant-baseline="central" fill="#8f7a63">${labelOf(l.count, i, l.dots.length)}</text>`;
     })
     .join("");
   return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><polygon points="${pts(l.dots)}" fill="${l.color}" opacity=".18"/>${nums}</svg>`;
@@ -77,18 +97,32 @@ function play(stage: HTMLElement, level: DotPicture, _index: number, api: PlayAp
   const shape = svgEl("polygon", { points: pts(dots), fill: level.color, stroke: "#3b2e25", "stroke-width": 4, "stroke-linejoin": "round", class: "td-shape" });
   const details = svgEl("g", { class: "td-details" });
   details.innerHTML = level.details;
+  const defs = svgEl("defs", {});
+  defs.innerHTML =
+    `<linearGradient id="td-rainbow" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="190" y2="190">` +
+    RAINBOW.map((c, i) => `<stop offset="${(i / (RAINBOW.length - 1)).toFixed(2)}" stop-color="${c}"/>`).join("") +
+    `</linearGradient>` +
+    `<radialGradient id="td-sun"><stop offset="0" stop-color="#fff6c8"/><stop offset=".6" stop-color="#ffe7a0" stop-opacity=".55"/><stop offset="1" stop-color="#ffe7a0" stop-opacity="0"/></radialGradient>`;
+  const backdrop = svgEl("g", { class: "td-backdrop", "aria-hidden": "true" });
+  backdrop.innerHTML = `<g class="td-rays">${RAYS}</g><circle cx="100" cy="100" r="92" fill="url(#td-sun)"/>`;
+  const glow = svgEl("polyline", { points: "", class: "td-lines-glow" });
   const lines = svgEl("polyline", { points: "", class: "td-lines" });
   const rubber = svgEl("line", { class: "td-rubber", x1: 0, y1: 0, x2: 0, y2: 0 });
   const dotLayer = svgEl("g", { class: "td-dots" });
   const extras = svgEl("g", { class: "td-extras" });
   pic.append(shape, details);
-  svg.append(pic, lines, rubber, dotLayer, extras);
+  svg.append(defs, backdrop, pic, glow, lines, rubber, dotLayer, extras);
 
   const spots = labelSpots(dots);
   const dotNodes = dots.map((d, i) => {
-    const g = svgEl("g", { class: "td-dot", transform: `translate(${d.x} ${d.y})` });
+    const g = svgEl("g", { class: "td-dot", transform: `translate(${d.x} ${d.y})`, style: `--dc:${RAINBOW[i % RAINBOW.length]}` });
     const t = spots[i]!;
-    g.append(svgEl("circle", { r: 13, class: "td-dot__halo" }), svgEl("circle", { r: 6.5, class: "td-dot__core" }));
+    g.append(
+      svgEl("circle", { r: 14, class: "td-dot__halo" }),
+      svgEl("circle", { r: 8, class: "td-dot__ring" }),
+      svgEl("circle", { cx: -2.4, cy: -2.6, r: 2.3, class: "td-dot__shine" }),
+      svgEl("path", { d: STAR, class: "td-dot__star" }),
+    );
     const label = svgEl("text", { x: t.x - d.x, y: t.y - d.y, class: "td-dot__num" });
     label.textContent = labelOf(level.count, i, dots.length);
     g.append(label);
@@ -135,6 +169,7 @@ function play(stage: HTMLElement, level: DotPicture, _index: number, api: PlayAp
       g.classList.toggle("is-next", i === state.next);
     });
     lines.setAttribute("points", pts(dots.slice(0, state.next)));
+    glow.setAttribute("points", pts(dots.slice(0, state.next)));
     if (!allJoined(dots, state)) say.innerHTML = state.next === 0 ? startLine(level) : `Теперь <b>${labelOf(level.count, state.next, dots.length)}</b>`;
   }
 
@@ -217,6 +252,7 @@ function play(stage: HTMLElement, level: DotPicture, _index: number, api: PlayAp
     api.setHint(null);
     up();
     lines.setAttribute("points", pts([...dots, dots[0]!]));
+    glow.setAttribute("points", pts([...dots, dots[0]!]));
     say.textContent = level.title + "!";
     audio.play("magic");
     // The living picture stays until the child presses «Продолжить».
@@ -251,9 +287,29 @@ function play(stage: HTMLElement, level: DotPicture, _index: number, api: PlayAp
       for (let i = 0; i < 3; i++) extras.append(svgEl("circle", { cx: 133, cy: 36, r: 8, class: "td-smoke", style: `animation-delay:${i * 0.5}s` }));
     if (level.alive === "swim")
       for (let i = 0; i < 3; i++) extras.append(svgEl("circle", { cx: 26, cy: 90, r: 5, class: "td-bubble", style: `animation-delay:${i * 0.4}s` }));
-    if (level.alive === "spin" || level.alive === "flutter" || level.alive === "beat" || level.alive === "sway")
-      for (let i = 0; i < 7; i++)
-        extras.append(svgEl("path", { d: "M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2 Z", transform: `translate(${20 + ((i * 53) % 160)} ${20 + ((i * 89) % 160)})`, class: "td-spark", style: `animation-delay:${i * 0.18}s` }));
+    const sparks = level.alive === "spin" || level.alive === "flutter" || level.alive === "beat" || level.alive === "sway" ? 7 : 4;
+    for (let i = 0; i < sparks; i++)
+      extras.append(
+        svgEl("path", {
+          d: "M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2 Z",
+          transform: `translate(${20 + ((i * 53) % 160)} ${20 + ((i * 89) % 160)})`,
+          class: "td-spark",
+          style: `animation-delay:${i * 0.18}s;--sc:${RAINBOW[(i * 3) % RAINBOW.length]}`,
+        }),
+      );
+    // One happy burst of confetti from the middle of the picture.
+    for (let i = 0; i < 22; i++) {
+      const a = (i / 22) * Math.PI * 2 + Math.random() * 0.3;
+      const reach = 80 + Math.random() * 100;
+      const piece = el("i", { class: `td-confetti${i % 4 === 0 ? " td-confetti--star" : ""}` });
+      piece.style.background = CONFETTI[i % CONFETTI.length]!;
+      piece.style.setProperty("--tx", `${Math.round(Math.cos(a) * reach)}px`);
+      piece.style.setProperty("--ty", `${Math.round(Math.sin(a) * reach)}px`);
+      piece.style.setProperty("--rot", `${Math.round(Math.random() * 400 - 200)}deg`);
+      piece.style.animationDelay = `${Math.round(Math.random() * 80)}ms`;
+      board.append(piece);
+      later(() => piece.remove(), 1100);
+    }
   }
 
   paint();
