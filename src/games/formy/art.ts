@@ -31,11 +31,22 @@ export const TINT_HEX: Record<Tint, string> = {
 /** Radius of a figure of size 1 / 2 / 3 in a 100 × 100 box. */
 export const FIG_R = { 1: 20, 2: 31, 3: 42 } as const;
 
+/** A glossy toy highlight on the upper-left of a figure. */
+function shine(cx: number, cy: number, r: number): string {
+  const rx = Math.max(2.2, r * 0.18);
+  const ry = Math.max(1.5, r * 0.11);
+  return `<ellipse cx="${(cx - r * 0.28).toFixed(1)}" cy="${(cy - r * 0.34).toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" fill="#fff" opacity=".78"/>`;
+}
+
 /** A figure: shape, colour, size (all in one 100 box so sizes compare), maybe turned. */
 export function figSvg(f: Fig): string {
   const r = FIG_R[f.size];
   const t = f.turn ? ` transform="rotate(${f.turn} 50 50)"` : "";
-  return svg(`<g${t}><path d="${shapePath(f.shape, 50, 50, r)}" fill="${TINT_HEX[f.tint]}" ${O}/><path d="${shapePath(f.shape, 50 - r * 0.15, 50 - r * 0.15, r * 0.38)}" fill="#fff" opacity=".35"/></g>`);
+  return svg(
+    `<g${t}><path d="${shapePath(f.shape, 50, 50, r)}" fill="${TINT_HEX[f.tint]}" ${O}/>` +
+      `<path d="${shapePath(f.shape, 50 - r * 0.1, 50 - r * 0.14, r * 0.4)}" fill="#fff" opacity=".28"/>` +
+      `${shine(50, 50, r)}</g>`,
+  );
 }
 
 /** A dark hole of a figure's shape and size (the figure that fits drops in). */
@@ -52,51 +63,91 @@ export function cornersSvg(shape: Shape, tint: Tint, marks: boolean): string {
         .map(([x, y], i) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" fill="#fff" ${O} stroke-width="3"/><text x="${x.toFixed(1)}" y="${(y + 3.6).toFixed(1)}" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="10" fill="${INK}" text-anchor="middle">${i + 1}</text>`)
         .join("")
     : "";
-  return svg(`<path d="${shapePath(shape, 50, 52, 40)}" fill="${TINT_HEX[tint]}" ${O}/>${dots}`, "-6 -4 112 112");
+  return svg(`<path d="${shapePath(shape, 50, 52, 40)}" fill="${TINT_HEX[tint]}" ${O}/>${shine(50, 52, 40)}${dots}`, "-6 -4 112 112");
 }
+
+const NUM_COLOR = ["#e8463a", "#ff8a3d", "#e0a91a", "#2f9a55", "#2f86ad", "#7a4eb8"];
 
 /** A number with that many dots under it (an answer button). */
 export function numberSvg(n: number): string {
+  const c = NUM_COLOR[(n - 1) % NUM_COLOR.length] ?? INK;
   let dots = "";
-  for (let i = 0; i < n; i++) dots += `<circle cx="${50 + (i - (n - 1) / 2) * 13}" cy="84" r="4.5" fill="${INK}"/>`;
-  return svg(`<text x="50" y="62" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="58" fill="${INK}" text-anchor="middle">${n}</text>${dots}`);
+  for (let i = 0; i < n; i++) {
+    const x = 50 + (i - (n - 1) / 2) * 14;
+    dots += `<circle cx="${x.toFixed(1)}" cy="84" r="5.2" fill="${c}" stroke="${INK}" stroke-width="2"/>`;
+  }
+  return svg(
+    `<circle cx="50" cy="44" r="32" fill="#fff8ea" stroke="${c}" stroke-width="4"/>` +
+      `<text x="50" y="58" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="46" fill="${c}" text-anchor="middle">${n}</text>${dots}`,
+  );
 }
 
 const lerp = (v: number, n: number, a: number, b: number): number => (n <= 1 ? b : a + ((v - 1) / (n - 1)) * (b - a));
 
-/** A pencil `v` of `n` long (1 = shortest), lying left-aligned. */
+/** A pencil `v` of `n` long (1 = shortest), lying left-aligned. The face stays by the eraser so length is what changes. */
 export function pencilSvg(v: number, n: number, color = "#3a8fd4"): string {
-  const L = lerp(v, n, 70, 210);
+  const L = lerp(v, n, 102, 206);
+  const bodyRight = L - 36;
+  const shineEnd = Math.max(62, bodyRight - 10);
   return svg(
-    `<rect x="6" y="10" width="${L - 36}" height="24" rx="4" fill="${color}" ${O} stroke-width="3"/><path d="M${L - 30} 10 L${L} 22 L${L - 30} 34 Z" fill="#f6dfb8" ${O} stroke-width="3"/><path d="M${L - 10} 18 L${L} 22 L${L - 10} 26 Z" fill="${INK}"/><rect x="6" y="10" width="14" height="24" rx="4" fill="#f58fb4" ${O} stroke-width="3"/><path d="M24 17 H${L - 40}" stroke="#fff" stroke-width="3" opacity=".45" stroke-linecap="round"/>`,
+    `<rect x="6" y="8" width="${bodyRight - 6}" height="28" rx="9" fill="${color}" ${O} stroke-width="3"/>` +
+      `<path d="M58 12 H${shineEnd}" stroke="#fff" stroke-width="3.5" opacity=".55" stroke-linecap="round"/>` +
+      `<rect x="6" y="8" width="14" height="28" rx="8" fill="#f7b4cf" ${O} stroke-width="3"/>` +
+      `<rect x="18" y="8" width="6" height="28" fill="#f6e7c4" stroke="${INK}" stroke-width="3"/>` +
+      `<path d="M${bodyRight - 2} 8 L${L - 2} 22 L${bodyRight - 2} 36 Z" fill="#f6dfb8" ${O} stroke-width="3"/>` +
+      `<path d="M${L - 14} 16.5 L${L - 2} 22 L${L - 14} 27.5 Z" fill="${INK}"/>` +
+      `<circle cx="36" cy="18" r="2.3" fill="${INK}"/><circle cx="48" cy="18" r="2.3" fill="${INK}"/>` +
+      `<circle cx="35.2" cy="17.2" r=".75" fill="#fff"/><circle cx="47.2" cy="17.2" r=".75" fill="#fff"/>` +
+      `<path d="M37 25 Q42 29.5 47 25" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>` +
+      `<circle cx="31" cy="23" r="2.1" fill="#ffb4cc"/><circle cx="53" cy="23" r="2.1" fill="#ffb4cc"/>`,
     "0 0 220 44",
     "xMinYMid meet",
   );
 }
 
-/** A fir tree `v` of `n` tall, standing on the bottom edge. */
+/** A fir tree `v` of `n` tall, standing on the bottom edge. The topper is the same size on every tree. */
 export function firSvg(v: number, n: number): string {
-  const H = lerp(v, n, 70, 190);
+  const H = lerp(v, n, 78, 184);
   const top = 196 - H;
-  const w = 24 + H * 0.16;
-  const tier = (y0: number, y1: number, half: number): string => `<path d="M40 ${y0} L${40 + half} ${y1} H${40 - half} Z" fill="#3fae6a" ${O} stroke-width="3"/>`;
+  const w = 22 + H * 0.15;
+  const tier = (y0: number, y1: number, half: number, fill: string): string =>
+    `<path d="M40 ${y0.toFixed(1)} L${(40 + half).toFixed(1)} ${y1.toFixed(1)} H${(40 - half).toFixed(1)} Z" fill="${fill}" ${O} stroke-width="3"/>`;
   const h = H - 18;
+  const faceY = top + h * 0.58;
+  const cap = top + 7;
   return svg(
-    `<rect x="35" y="${196 - 20}" width="10" height="20" fill="#a0683a" ${O} stroke-width="3"/>` +
-      tier(top + h * 0.45, 196 - 16, w) +
-      tier(top + h * 0.2, top + h * 0.72, w * 0.8) +
-      tier(top, top + h * 0.45, w * 0.6),
+    `<rect x="34" y="174" width="12" height="22" rx="4" fill="#c4844a" ${O} stroke-width="3"/>` +
+      tier(top + h * 0.46, 180, w, "#349e5c") +
+      tier(top + h * 0.2, top + h * 0.72, w * 0.78, "#3fae6a") +
+      tier(top + 12, top + h * 0.46, w * 0.56, "#62c97e") +
+      `<ellipse cx="40" cy="${(top + 20).toFixed(1)}" rx="7" ry="3" fill="#fff" opacity=".4"/>` +
+      `<circle cx="34.5" cy="${faceY.toFixed(1)}" r="2.2" fill="${INK}"/>` +
+      `<circle cx="45.5" cy="${faceY.toFixed(1)}" r="2.2" fill="${INK}"/>` +
+      `<circle cx="33.8" cy="${(faceY - 0.8).toFixed(1)}" r=".7" fill="#fff"/>` +
+      `<circle cx="44.8" cy="${(faceY - 0.8).toFixed(1)}" r=".7" fill="#fff"/>` +
+      `<path d="M35.5 ${(faceY + 5).toFixed(1)} Q40 ${(faceY + 8.6).toFixed(1)} 44.5 ${(faceY + 5).toFixed(1)}" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>` +
+      `<circle cx="30.2" cy="${(faceY + 2).toFixed(1)}" r="2" fill="#ffb4cc"/>` +
+      `<circle cx="49.8" cy="${(faceY + 2).toFixed(1)}" r="2" fill="#ffb4cc"/>` +
+      `<circle cx="40" cy="${cap.toFixed(1)}" r="7.5" fill="#ffc94a" ${O} stroke-width="2.5"/>` +
+      `<circle cx="37.4" cy="${(cap - 1.6).toFixed(1)}" r="2.2" fill="#fff" opacity=".85"/>`,
     "0 0 80 200",
     "xMidYMax meet",
   );
 }
 
-/** A book `v` of `n` thick, standing up (spine to us). */
+/** A book `v` of `n` thick, standing up (spine to us). Marks stay inside the cover so thickness still compares. */
 export function bookSvg(v: number, n: number, color = "#e8463a"): string {
-  const W = lerp(v, n, 14, 70);
+  const W = lerp(v, n, 16, 72);
   const x = 45 - W / 2;
+  const right = x + W;
+  const ribbon = Math.min(6, Math.max(3, W * 0.22));
+  const rx = x + (W - ribbon) / 2;
   return svg(
-    `<rect x="${x}" y="14" width="${W}" height="110" rx="4" fill="${color}" ${O} stroke-width="3"/><path d="M${x} 32 H${x + W} M${x} 106 H${x + W}" stroke="#ffd54a" stroke-width="5"/>`,
+    `<rect x="${x.toFixed(1)}" y="18" width="${W.toFixed(1)}" height="104" rx="7" fill="${color}" ${O} stroke-width="3"/>` +
+      `<rect x="${(x + 2).toFixed(1)}" y="22" width="${Math.max(2, W * 0.28).toFixed(1)}" height="96" rx="3" fill="#fff" opacity=".24"/>` +
+      `<path d="M${(x + 2).toFixed(1)} 36 H${(right - 2).toFixed(1)} M${(x + 2).toFixed(1)} 108 H${(right - 2).toFixed(1)}" stroke="#ffd54a" stroke-width="4" stroke-linecap="round"/>` +
+      `<rect x="${rx.toFixed(1)}" y="12" width="${ribbon.toFixed(1)}" height="26" rx="2" fill="#f58fb4" stroke="${INK}" stroke-width="2"/>` +
+      `<path d="M${(x + 4).toFixed(1)} 22 H${(right - 4).toFixed(1)}" stroke="#fff" stroke-width="3" opacity=".4" stroke-linecap="round"/>`,
     "0 0 90 130",
     "xMidYMax meet",
   );
@@ -104,7 +155,11 @@ export function bookSvg(v: number, n: number, color = "#e8463a"): string {
 
 /** A chunky toy block of a shape. */
 export function blockSvg(shape: Shape, color = SHAPE_COLOR[shape]): string {
-  return svg(`<path d="${shapePath(shape, 50, 52, 42)}" fill="${color}" ${O}/><path d="${shapePath(shape, 44, 44, 16)}" fill="#fff" opacity=".35"/>`);
+  return svg(
+    `<path d="${shapePath(shape, 50, 52, 42)}" fill="${color}" ${O}/>` +
+      `<path d="${shapePath(shape, 46, 46, 16)}" fill="#fff" opacity=".32"/>` +
+      shine(50, 52, 42),
+  );
 }
 
 /** The hole in the sorter box. */
@@ -114,7 +169,7 @@ export function holeSvg(shape: Shape): string {
 
 /** Small outline of a shape (labels). */
 export function shapeIcon(shape: Shape): string {
-  return svg(`<path d="${shapePath(shape, 50, 50, 40)}" fill="${SHAPE_COLOR[shape]}" ${O}/>`);
+  return svg(`<path d="${shapePath(shape, 50, 50, 40)}" fill="${SHAPE_COLOR[shape]}" ${O}/>${shine(50, 50, 40)}`);
 }
 
 export const THINGS: Record<Exclude<ThingId, "ball" | "cube">, { name: string; art: string }> = {
@@ -149,13 +204,25 @@ export const THINGS: Record<Exclude<ThingId, "ball" | "cube">, { name: string; a
 };
 
 /** A plate under each family member. */
-export const PLATE = svg(`<ellipse cx="100" cy="24" rx="94" ry="18" fill="#fff" ${O}/><ellipse cx="100" cy="22" rx="64" ry="10" fill="#f0e6d8"/>`, "0 0 200 48");
+export const PLATE = svg(
+  `<ellipse cx="100" cy="30" rx="94" ry="16" fill="#f3c39a" ${O}/>` +
+    `<ellipse cx="100" cy="24" rx="86" ry="14" fill="#fffdf8" ${O} stroke-width="3"/>` +
+    `<ellipse cx="100" cy="23" rx="56" ry="8" fill="#ffe8c8"/>` +
+    `<ellipse cx="72" cy="18" rx="14" ry="3.5" fill="#fff" opacity=".8"/>`,
+  "0 0 200 48",
+);
 
 /** The kitchen table the family sits at (stretches to the scene width). */
-export const TABLE = `<svg viewBox="0 0 400 100" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="400" height="22" rx="6" fill="#e0a56a" stroke="${INK}" stroke-width="4"/><rect x="6" y="22" width="388" height="78" fill="#c98a50" stroke="${INK}" stroke-width="4"/><path d="M6 40 H394" stroke="#b07440" stroke-width="3"/><path d="M14 8 H386" stroke="#f3c48e" stroke-width="4" stroke-linecap="round"/></svg>`;
+export const TABLE = `<svg viewBox="0 0 400 100" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="400" height="24" rx="8" fill="#f0b56e" stroke="${INK}" stroke-width="4"/><rect x="8" y="22" width="384" height="76" fill="#d39255" stroke="${INK}" stroke-width="4"/><path d="M14 8 H386" stroke="#fff3d2" stroke-width="5" stroke-linecap="round" opacity=".85"/><path d="M16 42 H384" stroke="#b8743c" stroke-width="3" stroke-linecap="round"/><path d="M16 58 H384" stroke="#e2aa72" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>`;
 
 /** Pyramid pole on a base. */
-export const POLE = svg(`<rect x="92" y="20" width="16" height="250" rx="8" fill="#c48a4a" ${O}/><path d="M30 270 H170 L160 296 H40 Z" fill="#e8463a" ${O}/>`, "0 0 200 300");
+export const POLE = svg(
+  `<rect x="92" y="16" width="16" height="252" rx="8" fill="#e2b56a" ${O}/>` +
+    `<rect x="96" y="20" width="5" height="236" rx="2.5" fill="#fff" opacity=".4"/>` +
+    `<path d="M26 266 H174 L162 298 H38 Z" fill="#f27aa0" ${O}/>` +
+    `<ellipse cx="100" cy="276" rx="36" ry="8" fill="#fff" opacity=".35"/>`,
+  "0 0 200 300",
+);
 
 export const RING_COLORS = ["#9b6cd8", "#3a8fd4", "#5fbf4e", "#ffc94a", "#ff8a3d", "#e8463a"];
 
