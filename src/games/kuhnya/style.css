@@ -598,11 +598,234 @@
 @keyframes kt-tool-shake { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
 .kt-tool.is-wiggle { animation-name: kt-tool-shake; }
 
+/* ---------------- cosy look: scene, plate, guest, tools, pantry */
+.kt-guest {
+  box-shadow: 0 0 0 4px #fffaf0, 0 0 0 7px #f3cfa0, 0 18px 36px -22px rgba(163, 73, 13, 0.55);
+}
+.kt-guest.is-over {
+  box-shadow: 0 0 0 4px #fffaf0, 0 0 0 9px var(--orange), 0 0 32px 6px rgba(255, 201, 74, 0.55);
+}
+
+/* a round straw mat under the plate */
+.kt-plate::before {
+  content: "";
+  position: absolute;
+  left: -16%;
+  right: -16%;
+  top: 30%;
+  bottom: 10%;
+  z-index: -1;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(ellipse at 50% 50%, #f7c97f 0 5px, #efb866 5px 9px),
+    #f2bd6c;
+  box-shadow: 0 0 0 3px #c98a3d, 0 6px 0 rgba(59, 46, 37, 0.18);
+}
+.kt-plate {
+  transform-origin: 50% 70%;
+}
+.kt-plate.is-catch {
+  animation: kt-catch 520ms cubic-bezier(0.3, 1.5, 0.5, 1) 160ms;
+}
+.kt-guest.is-over .kt-plate {
+  filter: drop-shadow(0 0 10px rgba(255, 201, 74, 0.95));
+  animation: kt-plate-call 900ms ease-in-out infinite;
+}
+
+.kt-ring {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: 70%;
+  height: 34%;
+  border-radius: 50%;
+  border: 5px solid #ffc94a;
+  translate: -50% -50%;
+  pointer-events: none;
+  z-index: 1;
+  animation: kt-ring 700ms ease-out 120ms forwards;
+  opacity: 0;
+}
+
+.kt-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  background: var(--c, #ffc94a);
+  clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 36%);
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  animation: kt-spark 820ms cubic-bezier(0.2, 0.8, 0.4, 1) forwards;
+}
+.kt-spark--heart {
+  width: 20px;
+  height: 18px;
+  scale: 1.3;
+  clip-path: path("M10 17 C 2 11 0 6 3 3 C 6 0 10 2 10 6 C 10 2 14 0 17 3 C 20 6 18 11 10 17 Z");
+}
+
+/* «full» meter: little hearts instead of dots */
+.kt-meter {
+  gap: 3px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(255, 252, 247, 0.85);
+  box-shadow: 0 0 0 2px #f3cfa0;
+}
+.kt-meter i {
+  width: 18px;
+  height: 16px;
+  border-radius: 0;
+  box-shadow: none;
+  background: #e9dac4;
+  clip-path: path("M9 15.5 C 2 10 0 6 2.6 3 C 5 0.5 9 2 9 5.4 C 9 2 13 0.5 15.4 3 C 18 6 16 10 9 15.5 Z");
+  transition: background 200ms ease, transform 300ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.kt-meter i.is-on {
+  background: #f2557a;
+  transform: scale(1.15);
+}
+
+/* guest picker: round photo frames */
+.kt-picker__btn {
+  background: radial-gradient(circle at 50% 35%, #fffaf0, #ffe7c2);
+  box-shadow: 0 0 0 3px #fffaf0, 0 0 0 5px #f3cfa0, 0 4px 8px -4px rgba(59, 46, 37, 0.45);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.kt-picker__btn.is-on {
+  background: radial-gradient(circle at 50% 35%, #fff6d0, #ffd28a);
+  box-shadow: 0 0 0 3px #fffaf0, 0 0 0 6px var(--orange), 0 6px 12px -4px rgba(163, 73, 13, 0.5);
+  transform: scale(1.06);
+}
+.kt-picker__btn:active {
+  transform: scale(0.94);
+}
+
+/* speech bubble with a little tail */
+.kt-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  background: #fff;
+  border-right: 3px solid var(--ink);
+  border-bottom: 3px solid var(--ink);
+  transform: rotate(45deg);
+  border-bottom-right-radius: 4px;
+}
+
+.kt-mood {
+  box-shadow: 0 0 0 3px var(--line), 0 6px 12px -6px rgba(59, 46, 37, 0.4);
+}
+
+/* tools: small kitchen counters, each with its own colour */
+.kt-tool {
+  --tint: #fff4e0;
+  --edge: #f0d4ac;
+  background: linear-gradient(180deg, #fffdf9 0%, var(--tint) 100%);
+  box-shadow: 0 0 0 3px var(--edge), 0 5px 0 var(--edge), 0 10px 14px -8px rgba(59, 46, 37, 0.35);
+}
+.kt-tool--cut { --tint: #ffeccc; --edge: #ecc78f; }
+.kt-tool--fry { --tint: #ffe2d6; --edge: #f2b9a1; }
+.kt-tool--boil { --tint: #dcf1fb; --edge: #a9d5ea; }
+.kt-tool--blend { --tint: #efe4fb; --edge: #cdb6ec; }
+.kt-tool:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 3px var(--edge), 0 2px 0 var(--edge), 0 6px 10px -8px rgba(59, 46, 37, 0.35);
+}
+.kt-tool.is-over {
+  box-shadow: 0 0 0 4px var(--orange), 0 5px 0 var(--edge), 0 0 22px 4px rgba(255, 201, 74, 0.6);
+}
+.kt-tool.is-ready {
+  box-shadow: 0 0 0 4px var(--yellow), 0 5px 0 var(--edge), 0 0 24px 6px rgba(255, 201, 74, 0.7);
+}
+.kt-tool__name {
+  margin-top: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--ink);
+}
+
+.kt-bin {
+  border-radius: 18px;
+  transition: transform 160ms ease;
+}
+.kt-bin:active {
+  transform: scale(0.94);
+}
+
+/* pantry: a wooden shelf with little crates */
+.kt-pantry {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 46px, rgba(155, 106, 60, 0.08) 46px 48px),
+    linear-gradient(180deg, #f8dcae, #f1cb92);
+  box-shadow: inset 0 0 0 3px #e2b373, inset 0 6px 10px -6px rgba(155, 106, 60, 0.6), 0 10px 18px -14px rgba(59, 46, 37, 0.5);
+}
+.kt-food {
+  --ring: #ffd6a8;
+  background: radial-gradient(circle at 50% 38%, #fffdf8 0 55%, #fff1dc 100%);
+  box-shadow: 0 0 0 3px var(--ring), 0 5px 0 rgba(155, 106, 60, 0.35), 0 10px 14px -10px rgba(59, 46, 37, 0.4);
+  transition: box-shadow 160ms ease;
+}
+.kt-food:nth-child(6n + 1) { --ring: #ffc2b4; }
+.kt-food:nth-child(6n + 2) { --ring: #ffe08a; }
+.kt-food:nth-child(6n + 3) { --ring: #c4e8a6; }
+.kt-food:nth-child(6n + 4) { --ring: #b9e0f4; }
+.kt-food:nth-child(6n + 5) { --ring: #f8c5d8; }
+.kt-food:nth-child(6n + 6) { --ring: #dccbf4; }
+.kt-food.is-dragging {
+  box-shadow: 0 0 0 4px var(--orange), 0 18px 26px -10px rgba(59, 46, 37, 0.5);
+}
+.kt-food__art {
+  animation: kt-bob 3.2s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+.kt-food:nth-child(2n) .kt-food__art { animation-delay: -1.1s; }
+.kt-food:nth-child(3n) .kt-food__art { animation-delay: -2.2s; }
+.kt-food.is-dragging .kt-food__art {
+  animation: none;
+}
+
+@media (min-aspect-ratio: 5/4) {
+  .kt-pantry {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: flex-start;
+  }
+}
+
+@keyframes kt-catch { 30% { scale: 1.1 0.86; } 60% { scale: 0.96 1.06; } 100% { scale: 1 1; } }
+@keyframes kt-plate-call { 50% { scale: 1.05; } }
+@keyframes kt-ring { 0% { opacity: 0.95; scale: 0.6; } 100% { opacity: 0; scale: 1.7; } }
+@keyframes kt-spark {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.3) rotate(0deg); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(1.1) rotate(160deg); }
+}
+@keyframes kt-bob { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-3px) rotate(-2deg); } }
+
 @media (prefers-reduced-motion: reduce) {
   .kt-guest__fig,
   .kt-tool,
   .kt-tool *,
-  .kt-dish {
+  .kt-dish,
+  .kt-plate,
+  .kt-food__art,
+  .kt-meter i {
     animation: none !important;
+    transition: none !important;
+  }
+  .kt-spark,
+  .kt-ring {
+    display: none;
   }
 }
