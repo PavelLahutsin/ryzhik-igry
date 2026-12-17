@@ -11,7 +11,7 @@ export function renderCollection(root: HTMLElement): () => void {
     class: "empty collection__empty",
     text: "Пока пусто. Открой первую картинку — и она появится здесь! 🧸✨",
   });
-  const view = el("div", { class: "screen screen--list" }, [
+  const view = el("div", { class: "screen screen--list screen--collection" }, [
     toolbar("Коллекция", () => navigate("/")),
     empty,
     list,

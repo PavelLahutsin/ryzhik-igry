@@ -165,9 +165,15 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
   };
   const flashNote = (text: string, ms = 1200): void => {
     note.textContent = text;
+    note.classList.remove("is-flash");
+    void note.offsetWidth;
+    note.classList.add("is-flash");
     window.clearTimeout(noteTimer);
     noteTimer = window.setTimeout(() => {
-      if (!disposed && !game.won && !game.failed) note.textContent = HINT;
+      if (!disposed && !game.won && !game.failed) {
+        note.textContent = HINT;
+        note.classList.remove("is-flash");
+      }
     }, ms);
   };
 
@@ -187,8 +193,13 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
     const others = hud.offsetHeight + effectsHud.offsetHeight + note.offsetHeight + gap * 3;
     const freeH = Math.max(120, body.clientHeight - others);
     const wantH = (body.clientWidth * (game.rows + 1.4)) / (game.cols + 1.4);
+    // Measure against the full width, then hug the canvas so the frame
+    // stays a border and not an empty tray beside a short field.
+    stage.style.width = "100%";
     stage.style.height = `${Math.floor(Math.min(freeH, wantH))}px`;
     const sized = sizeCanvas(canvas, stage, game.cols, game.rows);
+    stage.style.width = "max-content";
+    stage.style.height = "max-content";
     cell = sized.cell;
   };
   resize();
@@ -235,6 +246,9 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
     laterAudio(() => audio.play("win"), 500);
     percent.textContent = "100%";
     goalFill.style.width = "100%";
+    stage.classList.add("is-won");
+    note.classList.add("is-joy");
+    note.classList.remove("is-flash");
     note.textContent = "Картинка открыта!";
     paintEffects();
     const saved = markCompleted(level.id, starsFor(game.hits));
