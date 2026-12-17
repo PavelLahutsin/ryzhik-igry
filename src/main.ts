@@ -24,6 +24,7 @@ import { attachHowToButton, closeHowTo, howToSeen, showHowTo } from "./shared/ho
 import { clearTips } from "./shared/tips";
 import baseCss from "./shared/base.css?inline";
 import overlaysCss from "./shared/overlays.css?inline";
+import homeCss from "./home/home.css?inline";
 
 dragFeedback.none = () => audio.play("drop");
 
@@ -63,14 +64,14 @@ function onHash(): void {
   audio.setTheme(id ?? "home");
 
   if (id === "roditelyam") {
-    useStyles(baseCss);
+    useStyles(baseCss, homeCss);
     document.body.dataset.route = "parents";
     current.cleanup = renderParents(root);
     return;
   }
 
   if (id === "albom") {
-    useStyles(baseCss);
+    useStyles(baseCss, homeCss);
     document.body.dataset.route = "album";
     current.cleanup = renderAlbum(root);
     return;
@@ -80,7 +81,7 @@ function onHash(): void {
     if (gameOf(window.location.hash)) {
       window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#/`);
     }
-    useStyles(baseCss);
+    useStyles(baseCss, homeCss);
     document.body.dataset.route = "home";
     current.cleanup = renderHome(root);
     return;

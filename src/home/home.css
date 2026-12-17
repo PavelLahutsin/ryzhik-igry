@@ -1,0 +1,364 @@
+/* Home menu, «Что нового» and «Родителям». Loaded after base.css on those
+   routes only, so the games never see these rules. */
+.screen--home,
+.screen--parent,
+.screen--album {
+  --soft-panel: rgb(255 252 247 / 92%);
+  --lift: 0 16px 28px -18px rgb(120 60 20 / 55%);
+  --edge: #ecd3b0;
+}
+
+.screen--home {
+  gap: 18px;
+  padding: 14px 16px 32px;
+}
+
+/* ---------------- header: a cream cloud keeps the title clear of the toy doodles */
+.screen--home .home__head {
+  gap: 10px 14px;
+  padding: 10px 12px 10px 8px;
+  border-radius: var(--r-xl);
+  background: linear-gradient(135deg, rgb(255 253 249 / 96%), rgb(255 236 212 / 94%));
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 75%), var(--lift);
+}
+
+.screen--home .home__hero {
+  width: 76px;
+  transform-origin: 50% 92%;
+  filter: drop-shadow(0 8px 10px rgb(120 60 20 / 25%));
+}
+
+.screen--home .home__head .eyebrow {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--orange-tint);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+
+.screen--home .home__head .title {
+  margin-top: 6px;
+  font-size: clamp(28px, 7.4vw, 36px);
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 0 rgb(255 255 255 / 80%);
+}
+
+.screen--home .home__chip {
+  margin-top: 6px;
+  padding: 4px 14px;
+  background: linear-gradient(#fff4c8, #ffe08a);
+  color: var(--orange-ink);
+  box-shadow: inset 0 0 0 2px #f2c14e, 0 2px 0 #e3ae2f;
+}
+
+.screen--home .home__tools .btn {
+  background: linear-gradient(#fff, #fff6ea);
+  box-shadow: inset 0 0 0 3px var(--edge), 0 5px 0 #e3c294, var(--lift);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.screen--home .home__tools .btn:active {
+  transform: translateY(4px);
+  box-shadow: inset 0 0 0 3px var(--edge), 0 1px 0 #e3c294;
+}
+
+@media (min-width: 600px) {
+  .screen--home .home__head { padding: 12px 18px 12px 12px; }
+  .screen--home .home__tools { flex-direction: row; }
+  .screen--home .home__hero { width: 96px; }
+  .screen--home .home__head .title { font-size: clamp(36px, 5vw, 48px); }
+}
+
+/* ---------------- section labels: little pills that read over the backdrop */
+.screen--home .home__today-ask,
+.screen--home .home__recent-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 0 0 10px 2px;
+  padding: 5px 16px 5px 10px;
+  border-radius: 999px;
+  background: var(--soft-panel);
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 85%), 0 6px 14px -10px rgb(120 60 20 / 50%);
+}
+
+.screen--home .home__today-ask::before,
+.screen--home .home__recent-title::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff3b0, var(--yellow) 60%);
+  box-shadow: 0 0 0 2px #f0a92e;
+}
+
+/* ---------------- «Во что поиграем сегодня?» */
+.screen--home .home__today-card {
+  grid-template-columns: 104px minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: 10px 14px 10px 10px;
+  border: 3px solid color-mix(in srgb, var(--tile) 50%, #fff);
+  border-radius: 28px;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--tile) 26%, #fff), color-mix(in srgb, var(--tile) 8%, #fffdf9));
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--tile) 55%, #8a5a3a), var(--lift);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.screen--home .home__today-card:active {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--tile) 55%, #8a5a3a);
+}
+
+.screen--home .home__today-card img {
+  width: 104px;
+  height: 78px;
+  border-radius: 20px;
+  background: radial-gradient(circle at 50% 40%, #fff 0 25%, transparent 70%), color-mix(in srgb, var(--tile) 30%, #fff);
+}
+
+.screen--home .home__today-text b {
+  font-size: 22px;
+}
+
+.screen--home .home__today-go {
+  width: 58px;
+  height: 58px;
+  padding-left: 4px;
+  font-size: 24px;
+  box-shadow: inset 0 0 0 3px #d96a22, 0 4px 0 #c25a17;
+}
+
+/* ---------------- «Недавно играли» */
+.screen--home .home__recent-item {
+  border: 3px solid color-mix(in srgb, var(--tile) 50%, #fff);
+  background: color-mix(in srgb, var(--tile) 16%, #fffdf9);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--tile) 55%, #8a5a3a);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.screen--home .home__recent-item:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--tile) 55%, #8a5a3a);
+}
+
+.screen--home .home__recent-list {
+  padding: 2px 2px 10px;
+}
+
+/* ---------------- game tiles: chunky toy cards with an edge that presses in */
+.screen--home .home__grid {
+  gap: 18px 16px;
+}
+
+.screen--home .game-tile {
+  border: 3px solid color-mix(in srgb, var(--tile) 45%, #fff);
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--tile) 9%, #fffdf9);
+  box-shadow:
+    0 6px 0 color-mix(in srgb, var(--tile) 55%, #8a5a3a),
+    0 20px 26px -18px color-mix(in srgb, var(--tile) 55%, #3b2e25);
+  transition: transform 180ms cubic-bezier(0.3, 1.4, 0.5, 1), box-shadow 180ms ease;
+}
+
+.screen--home .game-tile:active {
+  transform: translateY(5px);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--tile) 55%, #8a5a3a),
+    0 8px 14px -12px color-mix(in srgb, var(--tile) 55%, #3b2e25);
+  transition-duration: 80ms;
+}
+
+.screen--home .game-tile.is-opening {
+  box-shadow:
+    0 0 0 5px var(--orange),
+    0 6px 0 color-mix(in srgb, var(--tile) 55%, #8a5a3a),
+    0 20px 26px -18px color-mix(in srgb, var(--tile) 55%, #3b2e25);
+}
+
+.screen--home .game-tile:focus-visible {
+  outline-offset: 4px;
+}
+
+.screen--home .game-tile__art {
+  margin: 6px 6px 0;
+  border-radius: 21px;
+  background:
+    radial-gradient(60% 12% at 50% 97%, rgb(59 46 37 / 14%), transparent 75%),
+    radial-gradient(circle at 50% 38%, rgb(255 255 255 / 80%) 0 28%, transparent 65%),
+    color-mix(in srgb, var(--tile) 32%, #fff);
+}
+
+.screen--home .game-tile__art > img {
+  transition: transform 260ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.screen--home .game-tile--wide .game-tile__art {
+  width: clamp(150px, 46%, 340px);
+  margin: 6px;
+}
+
+.screen--home .game-tile__body {
+  gap: 4px;
+  padding: 10px 14px 14px;
+}
+
+.screen--home .game-tile__name {
+  font-size: 21px;
+  letter-spacing: -0.01em;
+}
+
+.screen--home .game-tile--wide .game-tile__name {
+  font-size: clamp(22px, 2.6vw, 28px);
+}
+
+.screen--home .game-tile__note {
+  font-size: 15px;
+}
+
+.screen--home .game-tile__bar {
+  height: 10px;
+  background: color-mix(in srgb, var(--tile) 16%, #fff);
+  box-shadow: inset 0 1px 2px rgb(59 46 37 / 18%);
+}
+
+.screen--home .game-tile__bar i {
+  background: linear-gradient(color-mix(in srgb, var(--tile) 65%, #fff), var(--tile));
+}
+
+.screen--home .game-tile__new {
+  top: 10px;
+  right: 10px;
+  padding: 4px 12px;
+  border: 2px solid #fff;
+  box-shadow: 0 3px 0 rgb(18 101 79 / 30%);
+  transform: rotate(3deg);
+}
+
+/* Mice and trackpads: tiles lift a little and the picture leans in. */
+@media (hover: hover) and (pointer: fine) {
+  .screen--home .game-tile:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 8px 0 color-mix(in srgb, var(--tile) 55%, #8a5a3a),
+      0 26px 30px -18px color-mix(in srgb, var(--tile) 60%, #3b2e25);
+  }
+  .screen--home .game-tile:hover .game-tile__art > img {
+    transform: scale(1.05) rotate(-1.5deg);
+  }
+  .screen--home .game-tile:active {
+    transform: translateY(5px);
+  }
+  .screen--home .home__today-card:hover,
+  .screen--home .home__recent-item:hover,
+  .screen--home .home__tools .btn:hover {
+    transform: translateY(-2px);
+  }
+  .screen--home .home__today-card:active,
+  .screen--home .home__recent-item:active,
+  .screen--home .home__tools .btn:active {
+    transform: translateY(4px);
+  }
+}
+
+/* ---------------- footer */
+.screen--home .home__foot {
+  margin: 8px 0 0;
+  padding: 16px;
+  gap: 12px 14px;
+  border-radius: 28px;
+  background: var(--soft-panel);
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 75%), var(--lift);
+  line-height: 1.35;
+}
+
+.screen--home .home__foot > span {
+  flex-basis: 100%;
+}
+
+.screen--home .btn--parent {
+  min-height: 56px;
+  padding: 0 20px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line), 0 3px 0 var(--edge);
+  font-size: 16px;
+}
+
+.screen--home .btn--parent:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 2px var(--line), 0 1px 0 var(--edge);
+}
+
+/* ---------------- phones held sideways: a slim header and shorter pictures */
+@media (orientation: landscape) and (max-height: 560px) {
+  .screen--home {
+    gap: 12px;
+    padding: 8px 16px 20px;
+  }
+  .screen--home .home__head {
+    grid-template-columns: 58px minmax(0, 1fr) auto;
+    padding: 6px 10px 6px 6px;
+  }
+  .screen--home .home__hero { width: 58px; }
+  .screen--home .home__head .title { font-size: 28px; margin-top: 2px; }
+  .screen--home .game-tile__art { aspect-ratio: 16 / 10; }
+  .screen--home .game-tile--wide .game-tile__art { width: clamp(150px, 38%, 280px); }
+}
+
+/* ---------------- gentle motion (none when the device asks for less) */
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="full"] .screen--home .home__hero {
+    animation: hero-wave 5s ease-in-out infinite;
+  }
+  [data-motion="full"] .screen--home .game-tile {
+    animation: tile-in 480ms cubic-bezier(0.3, 1.3, 0.5, 1) backwards;
+  }
+  [data-motion="full"] .screen--home .game-tile:nth-child(2) { animation-delay: 40ms; }
+  [data-motion="full"] .screen--home .game-tile:nth-child(3) { animation-delay: 80ms; }
+  [data-motion="full"] .screen--home .game-tile:nth-child(4) { animation-delay: 120ms; }
+  [data-motion="full"] .screen--home .game-tile:nth-child(5) { animation-delay: 160ms; }
+  [data-motion="full"] .screen--home .game-tile:nth-child(6) { animation-delay: 200ms; }
+  [data-motion="full"] .screen--home .game-tile:nth-child(7) { animation-delay: 240ms; }
+  [data-motion="full"] .screen--home .game-tile:nth-child(n + 8) { animation-delay: 280ms; }
+  [data-motion="full"] .screen--home .game-tile.is-opening {
+    animation: tile-chosen 600ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  [data-motion="full"] .screen--home .home__today-go {
+    animation: go-breathe 2.6s ease-in-out infinite;
+  }
+  [data-motion="full"] .screen--home .game-tile__new {
+    animation: badge-pop 520ms 360ms cubic-bezier(0.3, 1.8, 0.5, 1) backwards;
+  }
+}
+
+@keyframes hero-wave {
+  0%, 60%, 100% { transform: rotate(0); }
+  70% { transform: rotate(-5deg); }
+  80% { transform: rotate(4deg); }
+  90% { transform: rotate(-2deg); }
+}
+
+@keyframes tile-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+}
+
+@keyframes go-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+@keyframes badge-pop {
+  from { opacity: 0; transform: scale(0.4) rotate(-12deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen--home .game-tile,
+  .screen--home .game-tile__art > img,
+  .screen--home .home__today-card,
+  .screen--home .home__recent-item,
+  .screen--home .home__tools .btn {
+    transition: none;
+  }
+}
