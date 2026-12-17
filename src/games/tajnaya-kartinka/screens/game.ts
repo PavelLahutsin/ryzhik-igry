@@ -165,9 +165,15 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
   };
   const flashNote = (text: string, ms = 1200): void => {
     note.textContent = text;
+    note.classList.remove("is-flash");
+    void note.offsetWidth;
+    note.classList.add("is-flash");
     window.clearTimeout(noteTimer);
     noteTimer = window.setTimeout(() => {
-      if (!disposed && !game.won && !game.failed) note.textContent = HINT;
+      if (!disposed && !game.won && !game.failed) {
+        note.textContent = HINT;
+        note.classList.remove("is-flash");
+      }
     }, ms);
   };
 
@@ -235,6 +241,9 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
     laterAudio(() => audio.play("win"), 500);
     percent.textContent = "100%";
     goalFill.style.width = "100%";
+    stage.classList.add("is-won");
+    note.classList.add("is-joy");
+    note.classList.remove("is-flash");
     note.textContent = "Картинка открыта!";
     paintEffects();
     const saved = markCompleted(level.id, starsFor(game.hits));

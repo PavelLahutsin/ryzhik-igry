@@ -2,10 +2,101 @@ import markerUrl from "../assets/marker.webp";
 import { CAPTURED, FOG, TRAIL } from "./capture";
 import type { Game, ItemKind } from "./engine";
 
-const FOG_A = "#6db3d4";
-const FOG_B = "#5aa3c6";
-const TRAIL_FILL = "#ffd56a";
-const TRAIL_LINE = "#ff8a3d";
+const FOG_A = "#f7c4d4";
+const FOG_B = "#f8d39a";
+const TRAIL_FILL = "#ffe56a";
+const TRAIL_LINE = "#ff7a32";
+const BOARD = "#fff4e4";
+
+/** True when the page or the system asks for still motion. */
+function calmMotion(): boolean {
+  try {
+    if (document.documentElement.dataset.motion === "reduced") return true;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
+}
+
+type Pop = { x: number; y: number; at: number };
+let seenKey = "";
+let seenBits = "";
+let pops: Pop[] = [];
+let bloomAt = 0;
+
+/** Remember cells that just opened so they can pop. A full win blooms instead. */
+function syncReveal(game: Game, now: number): void {
+  const { cols, rows, grid } = game;
+  const key = `${cols}x${rows}`;
+  let bits = "";
+  for (let y = 0; y < rows; y++) {
+    const row = grid[y]!;
+    for (let x = 0; x < cols; x++) bits += row[x] === CAPTURED ? "1" : "0";
+  }
+  const calm = calmMotion();
+  const reset = seenKey !== key || seenBits.length !== bits.length;
+  if (calm || reset) pops = [];
+  else if (!game.won && seenBits) {
+    for (let i = 0; i < bits.length; i++) {
+      if (bits[i] !== "1" || seenBits[i] !== "0") continue;
+      const x = i % cols;
+      const y = Math.floor(i / cols);
+      const dist = Math.hypot(x - game.visualX, y - game.visualY);
+      pops.push({ x, y, at: now + Math.min(140, dist * 14) });
+    }
+    if (pops.length > 64) pops = [];
+  }
+  bloomAt = game.won ? bloomAt || now : 0;
+  if (game.won) pops = [];
+  seenKey = key;
+  seenBits = bits;
+  if (!calm) pops = pops.filter((p) => now < p.at + 420);
+}
+
+function popScale(x: number, y: number, now: number): number {
+  for (const pop of pops) {
+    if (pop.x !== x || pop.y !== y) continue;
+    const t = (now - pop.at) / 380;
+    if (t <= 0) return 0.72;
+    if (t >= 1) return 1;
+    const c = 1.35;
+    const eased = 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2;
+    return 0.72 + 0.28 * eased;
+  }
+  return 1;
+}
+
+function tilePath(ctx: CanvasRenderingContext2D, x: number, y: number, cell: number): void {
+  const inset = Math.max(0.5, cell * 0.05);
+  const radius = Math.max(2, cell * 0.22);
+  const side = cell - inset * 2;
+  ctx.beginPath();
+  if (typeof ctx.roundRect === "function") ctx.roundRect(x + inset, y + inset, side, side, radius);
+  else ctx.rect(x, y, cell, cell);
+}
+
+function withPop(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  cell: number,
+  now: number,
+  draw: () => void,
+): void {
+  const scale = popScale(x, y, now);
+  if (scale === 1) {
+    draw();
+    return;
+  }
+  const cx = x * cell + cell / 2;
+  const cy = y * cell + cell / 2;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  ctx.translate(-cx, -cy);
+  draw();
+  ctx.restore();
+}
 
 let markerImage: HTMLImageElement | null = null;
 
@@ -72,8 +163,15 @@ export function drawGame(
   const width = cols * cell + pad * 2;
   const height = rows * cell + pad * 2;
 
+  syncReveal(game, now);
+
   ctx.clearRect(0, 0, width, height);
   ctx.save();
+  ctx.fillStyle = BOARD;
+  ctx.beginPath();
+  if (typeof ctx.roundRect === "function") ctx.roundRect(1, 1, width - 2, height - 2, 18);
+  else ctx.rect(0, 0, width, height);
+  ctx.fill();
   ctx.translate(pad, pad);
 
   const picW = picture?.naturalWidth || 1;
@@ -88,54 +186,48 @@ export function drawGame(
       const dx = x * cell;
       const dy = y * cell;
       const state = row[x]!;
-      if (state === CAPTURED && picture) {
-        ctx.drawImage(
-          picture,
-          crop.x + (x * crop.w) / cols,
-          crop.y + (y * crop.h) / rows,
-          crop.w / cols,
-          crop.h / rows,
-          dx,
-          dy,
-          cell,
-          cell,
-        );
-      } else if (state === TRAIL) {
-        ctx.fillStyle = TRAIL_FILL;
-        ctx.fillRect(dx, dy, cell, cell);
-      } else if (state === FOG) {
-        ctx.fillStyle = (x + y) % 2 === 0 ? FOG_A : FOG_B;
-        ctx.fillRect(dx, dy, cell, cell);
-      } else {
-        // Picture has not loaded yet: show a warm placeholder.
-        ctx.fillStyle = (x + y) % 2 === 0 ? "#f3e0c4" : "#ecd4b0";
-        ctx.fillRect(dx, dy, cell, cell);
-      }
-    }
-  }
-
-  // Soft grid so the field is readable for kids.
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let x = 1; x < cols; x++) {
-    ctx.moveTo(x * cell + 0.5, 0);
-    ctx.lineTo(x * cell + 0.5, height);
-  }
-  for (let y = 1; y < rows; y++) {
-    ctx.moveTo(0, y * cell + 0.5);
-    ctx.lineTo(width, y * cell + 0.5);
-  }
-  ctx.stroke();
-
-  // Trail outline on top of the grid.
-  ctx.strokeStyle = TRAIL_LINE;
-  ctx.lineWidth = Math.max(2, cell * 0.12);
-  ctx.lineJoin = "round";
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      if (grid[y]![x] !== TRAIL) continue;
-      ctx.strokeRect(x * cell + 2, y * cell + 2, cell - 4, cell - 4);
+      const paint = (): void => {
+        if (state === CAPTURED && picture) {
+          ctx.save();
+          tilePath(ctx, dx, dy, cell);
+          ctx.clip();
+          ctx.drawImage(
+            picture,
+            crop.x + (x * crop.w) / cols,
+            crop.y + (y * crop.h) / rows,
+            crop.w / cols,
+            crop.h / rows,
+            dx,
+            dy,
+            cell,
+            cell,
+          );
+          ctx.restore();
+        } else if (state === TRAIL) {
+          ctx.fillStyle = TRAIL_FILL;
+          ctx.strokeStyle = TRAIL_LINE;
+          ctx.lineWidth = Math.max(2, cell * 0.1);
+          ctx.lineJoin = "round";
+          tilePath(ctx, dx, dy, cell);
+          ctx.fill();
+          ctx.stroke();
+        } else if (state === FOG) {
+          ctx.fillStyle = (x + y) % 2 === 0 ? FOG_A : FOG_B;
+          tilePath(ctx, dx, dy, cell);
+          ctx.fill();
+          ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+          ctx.beginPath();
+          ctx.ellipse(dx + cell * 0.36, dy + cell * 0.34, cell * 0.11, cell * 0.07, -0.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Picture has not loaded yet: show a warm placeholder.
+          ctx.fillStyle = (x + y) % 2 === 0 ? "#f6e2c8" : "#f3d4b0";
+          tilePath(ctx, dx, dy, cell);
+          ctx.fill();
+        }
+      };
+      if (state === CAPTURED) withPop(ctx, x, y, cell, now, paint);
+      else paint();
     }
   }
 
@@ -146,6 +238,8 @@ export function drawGame(
     if (grid[y]?.[x] === CAPTURED) continue;
     drawPuddle(ctx, x * cell, y * cell, cell, (x + y) % 2);
   }
+
+  if (picture && game.won) drawReveal(ctx, picture, crop, cols, rows, cell, now);
 
   for (const item of game.items) {
     const blink = item.ttl < 3 && Math.floor(now / 180) % 2 === 0;
@@ -195,10 +289,69 @@ export function drawGame(
   ctx.restore();
 }
 
+/** The whole picture blooms over the quilt when the level is won. */
+function drawReveal(
+  ctx: CanvasRenderingContext2D,
+  picture: HTMLImageElement,
+  crop: { x: number; y: number; w: number; h: number },
+  cols: number,
+  rows: number,
+  cell: number,
+  now: number,
+): void {
+  const calm = calmMotion();
+  const t = calm ? 1 : Math.min(1, (now - (bloomAt || now)) / 680);
+  const alpha = 1 - (1 - t) ** 3;
+  const w = cols * cell;
+  const h = rows * cell;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  if (typeof ctx.roundRect === "function") ctx.roundRect(0, 0, w, h, Math.max(8, cell * 0.32));
+  else ctx.rect(0, 0, w, h);
+  ctx.clip();
+  ctx.drawImage(picture, crop.x, crop.y, crop.w, crop.h, 0, 0, w, h);
+  if (!calm && t < 1) {
+    ctx.globalAlpha = (1 - t) * 0.42;
+    ctx.fillStyle = "#fff8e8";
+    ctx.fillRect(0, 0, w, h);
+  }
+  ctx.restore();
+  if (calm) return;
+  ctx.save();
+  ctx.globalAlpha = Math.sin(Math.min(1, t) * Math.PI) * 0.95;
+  const spots: Array<[number, number]> = [
+    [0.18, 0.22],
+    [0.78, 0.18],
+    [0.5, 0.46],
+    [0.28, 0.74],
+    [0.82, 0.68],
+    [0.62, 0.3],
+  ];
+  for (let i = 0; i < spots.length; i++) {
+    const spot = spots[i]!;
+    const twinkle = 0.55 + 0.45 * Math.sin(now * 0.01 + i);
+    drawSpark(ctx, spot[0] * w, spot[1] * h, cell * (0.26 + twinkle * 0.14));
+  }
+  ctx.restore();
+}
+
+function drawSpark(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number): void {
+  ctx.save();
+  ctx.fillStyle = "#fff6c8";
+  ctx.strokeStyle = "#f0a020";
+  ctx.lineWidth = Math.max(1, radius * 0.14);
+  starPath(ctx, x, y, radius, radius * 0.46);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawPuddle(ctx: CanvasRenderingContext2D, x: number, y: number, cell: number, alt: number): void {
   ctx.save();
-  ctx.fillStyle = alt ? "#3f8fc0" : "#4596c6";
-  ctx.fillRect(x, y, cell, cell);
+  ctx.fillStyle = alt ? "#7eb6e2" : "#8ec8ee";
+  tilePath(ctx, x, y, cell);
+  ctx.fill();
   ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
   ctx.beginPath();
   ctx.ellipse(x + cell * 0.5, y + cell * 0.55, cell * 0.32, cell * 0.12, 0, 0, Math.PI * 2);
