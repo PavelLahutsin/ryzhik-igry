@@ -177,7 +177,26 @@ function play(stage: HTMLElement, level: MozaikaLevel, _index: number, api: Play
     if (placed.size === count) {
       board.classList.add("is-done");
       area.classList.add("is-done");
-      api.win(starsFor(misses, count, hints), `${level.title}!`);
+      api.setHint(null);
+      audio.play("magic");
+      scope.later(() => {
+        if (stage.querySelector(".mz-continue")) return;
+        const label = el("p", { class: "mz-done__title", text: `${level.title}!` });
+        const btn = el("button", {
+          class: "btn btn--play mz-continue",
+          attrs: { type: "button" },
+          text: "Продолжить",
+          on: {
+            click: () => {
+              if (btn.disabled) return;
+              btn.disabled = true;
+              audio.play("pop");
+              api.win(starsFor(misses, count, hints), `${level.title}!`);
+            },
+          },
+        });
+        stage.append(el("div", { class: "mz-done" }, [label, btn]));
+      }, 350);
     }
   }
 

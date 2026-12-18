@@ -12,7 +12,7 @@ import baseCss from "../../shared/base.css?inline";
 import css from "./style.css?inline";
 import { pieceSvg } from "./art";
 import { levels, worlds, type Plan } from "./levels";
-import { COLOR_NAME, colorThing, countWord, doneAll, findSlot, starsFor, toPlace, type Piece } from "./logic";
+import { COLOR_NAME, colorThing, countWord, doneAll, findSlot, fits, starsFor, toPlace, type Piece } from "./logic";
 
 /** «Стройка»: snap big blocks into the plan — and the model comes alive. */
 export function mount(root: HTMLElement): () => void {
@@ -217,7 +217,15 @@ function play(stage: HTMLElement, plan: Plan, _index: number, api: PlayApi): () 
     if (c.x < r.left - 40 || c.x > r.right + 40 || c.y < r.top - 40 || c.y > r.bottom + 40) return "none";
     const at = { x: ((c.x - r.left) / r.width) * plan.cols, y: ((c.y - r.top) / r.height) * plan.rows };
     const found = findSlot(slots, filled, block, at);
-    if (!found) return "none";
+    if (!found) {
+      const insideBoard = c.x >= r.left && c.x <= r.right && c.y >= r.top && c.y <= r.bottom;
+      const needed = slots.some((s, i) => !filled[i] && !s.fixed && fits(block, s) === "ok");
+      if (insideBoard && !needed) {
+        const noun = block.kind === "wheel" ? "Это колесо лишнее" : block.kind === "window" ? "Это окошко лишнее" : "Этот кубик лишний";
+        say(`${noun} — для него нет места.`);
+      }
+      return "none";
+    }
     const s = slots[found.index]!;
     if (found.fit === "color") {
       misses++;

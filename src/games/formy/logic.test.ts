@@ -221,3 +221,10 @@ describe("formy v9: every kind of task", () => {
     for (const [s, n] of Object.entries(CORNERS)) expect(cornerPoints(s as Shape, 50, 50, 40).length).toBe(n);
   });
 });
+
+describe("formy painted size scaling", () => {
+  it("scales img elements inside .fm-m--size with --k so painted objects compare by size", () => {
+    const formyCss = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(formyCss).toMatch(/\.fm-m--size\s+img\s*\{[\s\S]*?var\(--k/);
+  });
+});

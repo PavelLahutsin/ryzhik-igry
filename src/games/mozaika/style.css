@@ -174,3 +174,53 @@
   opacity: 0;
   transition: opacity 400ms ease;
 }
+
+
+/* Keep the finished mosaic on screen until the child presses «Продолжить». */
+.mz-area.is-done .mz-basket {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+.mz-done {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0 2px;
+}
+.mz-done__title {
+  margin: 0;
+  padding: 2px 16px;
+  border-radius: 999px;
+  font: 800 20px/1.3 var(--font-ui);
+  color: var(--orange-deep);
+  background: #fff6d4;
+  box-shadow: 0 0 0 3px #ffd36a;
+}
+.mz-continue {
+  width: min(100%, 340px);
+  gap: 10px;
+  background: linear-gradient(180deg, #ffe08a 0%, #ffb03a 42%, #ff7a32 100%);
+  box-shadow: inset 0 0 0 3px #e8892a, inset 0 3px 0 rgba(255, 255, 255, 0.45), 0 5px 0 #c25a17, 0 12px 18px -8px rgba(194, 90, 23, 0.65);
+  animation: mz-continue-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1), mz-continue-bob 1.7s ease-in-out 420ms infinite;
+}
+.mz-continue::before,
+.mz-continue::after {
+  content: "★";
+  color: #fff8d6;
+  font-size: 22px;
+  text-shadow: 0 2px 0 rgba(194, 90, 23, 0.35);
+}
+@keyframes mz-continue-in {
+  0% { transform: translateY(14px) scale(0.72); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes mz-continue-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mz-continue { animation: none; }
+}
