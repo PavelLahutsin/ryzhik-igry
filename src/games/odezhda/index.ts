@@ -1,6 +1,5 @@
 import { audio } from "../../shared/audio";
 import { centre, showDrag } from "../../shared/guide";
-import { character } from "../../shared/assets";
 import { el, replayClass } from "../../shared/dom";
 import { draggable } from "../../shared/drag";
 import { createScope } from "../../shared/lifecycle";
@@ -10,13 +9,10 @@ import { useStyles } from "../../shared/style";
 import { hint, svgNode } from "../../shared/ui";
 import baseCss from "../../shared/base.css?inline";
 import css from "./style.css?inline";
-import { ANCHORS, ITEMS, iconSvg, overlaySvg, type Slot } from "./items";
+import { ANCHORS, ITEMS, LAYER, iconUrl, wearUrl } from "./items";
 import { WEATHER, hintItem, levels, worlds, type OdezhdaLevel } from "./levels";
 import { dressed, starsFor, tryWear } from "./logic";
 import { WEATHER_ART, WEATHER_BG } from "./weather";
-
-/** Drawing order on Ryzhik: coat under scarf, mittens over sleeves, etc. */
-const LAYER: Record<Slot, number> = { body: 1, neck: 2, hands: 3, feet: 3, head: 4, eyes: 5, holds: 6 };
 
 /** «Одень Рыжика»: dress him for the weather. */
 export function mount(root: HTMLElement): () => void {
@@ -54,7 +50,7 @@ function play(stage: HTMLElement, level: OdezhdaLevel, _index: number, api: Play
   const figure = el("div", { class: "od-figure" }, [
     el("img", {
       class: "od-figure__fox",
-      attrs: { src: character("ryzhik"), alt: "Лисёнок Рыжик", draggable: "false" },
+      attrs: { src: wearUrl("base"), alt: "Лисёнок Рыжик", draggable: "false" },
     }),
   ]);
   // Invisible targets at each slot (also used by the headless check).
@@ -63,7 +59,7 @@ function play(stage: HTMLElement, level: OdezhdaLevel, _index: number, api: Play
       el("span", {
         class: "od-anchor",
         attrs: { "data-slot": slot, "aria-hidden": "true" },
-        style: { left: `${at.x}%`, top: `${(at.y / 140) * 100}%` },
+        style: { left: `${at.x}%`, top: `${at.y}%` },
       }),
     );
   }
@@ -81,7 +77,7 @@ function play(stage: HTMLElement, level: OdezhdaLevel, _index: number, api: Play
         class: "od-item",
         attrs: { "data-id": id, "data-slot": item.slot, "data-good": good ? "1" : "0", role: "img", "aria-label": item.name },
       },
-      [svgNode(iconSvg(item), "od-item__art"), el("span", { class: "od-item__name", text: item.name })],
+      [el("img", { class: "od-item__art", attrs: { src: iconUrl(id), alt: "", draggable: "false" } }), el("span", { class: "od-item__name", text: item.name })],
     );
     tray.append(node);
     scope.add(
@@ -99,7 +95,10 @@ function play(stage: HTMLElement, level: OdezhdaLevel, _index: number, api: Play
           if (result === "wear") {
             worn.push(id);
             if (id === "mittens") audio.say("v21");
-            const layer = svgNode(overlaySvg(item), "od-wear");
+            const layer = el("img", {
+              class: "od-wear",
+              attrs: { src: wearUrl(id), alt: "", draggable: "false" },
+            });
             layer.style.zIndex = String(LAYER[item.slot]);
             layer.dataset.id = id;
             figure.append(layer);

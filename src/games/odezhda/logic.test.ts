@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ITEMS } from "./items";
+import { ITEMS, LAYER, iconUrl, wearUrl } from "./items";
 import { hintItem, levels } from "./levels";
 import { dressed, starsFor, tryWear } from "./logic";
 
@@ -42,5 +42,29 @@ describe("odezhda", () => {
     const level = levels[0]!;
     expect(hintItem(level, [level.wear[0]!])).toBe(level.wear[1]);
     expect(hintItem(level, level.wear)).toBeNull();
+  });
+  it("does not offer things that would change how Ryzhik stands", () => {
+    for (const id of ["umbrella", "kite", "sled"]) {
+      expect(ITEMS[id], id).toBeUndefined();
+      for (const level of levels) {
+        expect(level.wear, level.id).not.toContain(id);
+        expect(level.extra, level.id).not.toContain(id);
+      }
+    }
+    for (const level of levels) expect(level.wear.length, level.id).toBeGreaterThan(0);
+  });
+  it("stacks clothes so they sit on the body, and shows each one in the tray", () => {
+    expect(LAYER.feet).toBeLessThan(LAYER.body);
+    expect(LAYER.body).toBeLessThan(LAYER.hands);
+    expect(LAYER.hands).toBeLessThan(LAYER.neck);
+    expect(LAYER.neck).toBeLessThan(LAYER.head);
+    expect(LAYER.head).toBeLessThan(LAYER.eyes);
+    expect(LAYER.eyes).toBeLessThan(LAYER.holds);
+    expect(wearUrl("base")).not.toBe(wearUrl("hat"));
+    for (const id of Object.keys(ITEMS)) {
+      expect(wearUrl(id), id).toBeTruthy();
+      expect(iconUrl(id), id).toBeTruthy();
+      expect(iconUrl(id), id).not.toBe(wearUrl(id));
+    }
   });
 });
