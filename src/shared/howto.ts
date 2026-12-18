@@ -39,6 +39,7 @@ const MARKS: Record<string, string> = {
   brush: '<svg viewBox="0 0 90 70"><circle cx="22" cy="35" r="14" fill="#e8463a"/><circle cx="46" cy="35" r="14" fill="#ffc94a"/><circle cx="70" cy="35" r="14" fill="#3a8fd4" stroke="#3b2e25" stroke-width="4"/></svg>',
   heart: '<svg viewBox="0 0 60 56"><path d="M30 52 C10 38 4 28 4 18 C4 9 11 4 18 4 C24 4 28 8 30 12 C32 8 36 4 42 4 C49 4 56 9 56 18 C56 28 50 38 30 52 Z" fill="#f05a6e" stroke="#3b2e25" stroke-width="3"/></svg>',
   star: '<svg viewBox="0 0 32 32"><path d="M16 2.5l4.1 8.6 9.4 1.2-6.9 6.5 1.8 9.3L16 23.6l-8.4 4.5 1.8-9.3-6.9-6.5 9.4-1.2z" fill="#ffc94a" stroke="#3b2e25" stroke-width="2"/></svg>',
+  coat: '<svg viewBox="0 0 90 90"><path d="M30 20 L16 34 L26 42 L32 32 V76 H58 V32 L64 42 L74 34 L60 20 C52 28 38 28 30 20 Z" fill="#ffd23f" stroke="#3b2e25" stroke-width="3" stroke-linejoin="round"/><circle cx="45" cy="42" r="2.4" fill="#3b2e25"/><circle cx="45" cy="54" r="2.4" fill="#3b2e25"/><circle cx="45" cy="66" r="2.4" fill="#3b2e25"/></svg>',
 };
 
 function artNode(a: Art, cls: string): HTMLElement {

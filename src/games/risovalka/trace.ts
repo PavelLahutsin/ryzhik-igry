@@ -117,7 +117,8 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
   const say = el("p", { class: "rv-say", attrs: { "aria-live": "polite" } });
   const progress = (): string => group ? `Обведи картинки: ${Math.floor(current * level.count! / strokes.length)} из ${level.count}` : "";
   say.textContent = progress();
-  stage.append(el("div", { class: "rv-wrap" }, [box, say]));
+  const sayRow = el("div", { class: "rv-sayrow" }, [say]);
+  stage.append(el("div", { class: "rv-wrap" }, [box, sayRow]));
 
   function paint(): void {
     guides.querySelectorAll(".rv-guide").forEach((g, i) => {
@@ -298,7 +299,27 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
     }
     if (!reducedMotion()) svg.classList.add("is-alive");
     addExtras();
-    later(() => api.win(starsFor(countedSlips(level.world, slips), hints), level.done), 1600);
+    showContinue();
+  }
+
+  function showContinue(): void {
+    later(() => {
+      if (sayRow.querySelector(".rv-continue")) return;
+      const btn = el("button", {
+        class: "btn btn--play rv-continue",
+        attrs: { type: "button" },
+        text: "Продолжить",
+        on: {
+          click: () => {
+            if (btn.disabled) return;
+            btn.disabled = true;
+            audio.play("pop");
+            api.win(starsFor(countedSlips(level.world, slips), hints), level.done);
+          },
+        },
+      });
+      sayRow.append(btn);
+    }, 350);
   }
 
   function showWord(): void {
@@ -357,7 +378,7 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
     later(() => {
       say.textContent = level.done;
       svg.classList.add("is-alive");
-      api.win(starsFor(countedSlips(level.world, slips), hints), level.done);
+      showContinue();
     }, 300 + n * beat);
   }
 

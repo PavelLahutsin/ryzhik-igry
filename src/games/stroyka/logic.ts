@@ -63,9 +63,9 @@ export function findSlot(slots: readonly Piece[], filled: readonly boolean[], bl
   let inside: Found = null;
   let insideD = Infinity;
   slots.forEach((s, i) => {
+    if (filled[i] || s.fixed) return;
     if (!onSlot(s, at)) return;
     covered = true;
-    if (filled[i] || s.fixed) return;
     const f = fits(block, s);
     if (f === "shape") return;
     const d = Math.hypot(s.x + s.w / 2 - at.x, s.y + s.h / 2 - at.y);

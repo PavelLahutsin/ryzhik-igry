@@ -11,7 +11,7 @@ export type Art =
   | { o: ObjectId }
   | { c: string }
   | { shadow: ObjectId }
-  | { mark: "snowball" | "snowman" | "dots" | "grid" | "maze" | "piece" | "slot" | "basket" | "lamp" | "plate" | "pyramid" | "block" | "ghost" | "number" | "big" | "pot" | "coin" | "till" | "brush" | "heart" | "star" };
+  | { mark: "snowball" | "snowman" | "dots" | "grid" | "maze" | "piece" | "slot" | "basket" | "lamp" | "plate" | "pyramid" | "block" | "ghost" | "number" | "big" | "pot" | "coin" | "till" | "brush" | "heart" | "star" | "coat" };
 
 /** What the hand does in the picture. */
 export type Move = "drag" | "tap" | "trace" | "swipe";
@@ -189,9 +189,9 @@ export const HOWTO: Record<string, HowTo> = {
     title: "Одень Рыжика",
     steps: [
       { move: "tap", from: { o: "sun" }, text: "Посмотри в окно" },
-      { move: "drag", from: { o: "umbrella" }, to: { c: "ryzhik" }, text: "Одень Рыжика по погоде" },
+      { move: "drag", from: { mark: "coat" }, to: { c: "ryzhik" }, text: "Одень Рыжика по погоде" },
     ],
-    rules: "Одеваем Рыжика на прогулку по погоде: солнце, дождь, снег. Лишние вещи не подходят.",
+    rules: "Одеваем Рыжика на прогулку по погоде: солнце, дождь, снег и ветер. Лишние вещи не подходят.",
     develops: "Знания о погоде и одежде, самостоятельность.",
   },
   sortirovka: {

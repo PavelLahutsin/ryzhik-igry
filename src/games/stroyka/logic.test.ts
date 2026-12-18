@@ -152,3 +152,16 @@ describe("v12: mistake zones of the places never overlap", () => {
     }
   });
 });
+
+describe("stroyka s11 Грузовик", () => {
+  it("snaps wheel and window even when drop overlaps an already-filled neighbouring brick", () => {
+    const truck = levels.find((l) => l.id === "s11")!;
+    const filled = truck.pieces.map((s) => s.kind === "brick"); // 3 bricks placed, window + 2 wheels left
+    // Wheel dropped slightly over the filled red brick (0,2,4x1) near left wheel (1,3)
+    const wheelHit = findSlot(truck.pieces, filled, { kind: "wheel", color: "black", w: 1, h: 1 }, { x: 1.5, y: 2.6 });
+    expect(wheelHit).toEqual({ index: 4, fit: "ok" });
+    // Window dropped slightly over the filled blue brick (4,2,2x1) near window (4,1)
+    const winHit = findSlot(truck.pieces, filled, { kind: "window", color: "blue", w: 1, h: 1 }, { x: 4.5, y: 2.15 });
+    expect(winHit).toEqual({ index: 3, fit: "ok" });
+  });
+});

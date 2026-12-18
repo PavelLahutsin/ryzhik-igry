@@ -275,7 +275,8 @@
 .fm-plate__thing.fm-size--mid { width: 32px; height: 32px; }
 .fm-plate__thing.fm-size--small { width: 22px; height: 22px; }
 
-.fm-plate__thing svg {
+.fm-plate__thing svg,
+.fm-plate__thing img {
   display: block;
   width: 100%;
   height: 100%;
@@ -531,7 +532,9 @@
 }
 
 .fm-bin__thing svg,
-.fm-bin__label svg {
+.fm-bin__thing img,
+.fm-bin__label svg,
+.fm-bin__label img {
   display: block;
   width: 100%;
   height: 100%;
@@ -698,16 +701,21 @@
 }
 
 .fm-slot__thing svg,
+.fm-slot__thing img,
 .fm-item__art svg,
+.fm-item__art img,
 .fm-opt__art svg,
-.fm-thumb__m svg {
+.fm-opt__art img,
+.fm-thumb__m svg,
+.fm-thumb__m img {
   display: block;
   width: 100%;
   height: 100%;
 }
 
 /* Measured things keep their real proportions (sizes compare). */
-.fm-m--size svg {
+.fm-m--size svg,
+.fm-m--size img {
   width: calc(100% * var(--k, 1));
   height: calc(100% * var(--k, 1));
   margin: auto auto 0;
