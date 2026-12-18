@@ -2,6 +2,8 @@ import { audio } from "../../../shared/audio";
 import heroUrl from "../../../shared/assets/characters/ryzhik.webp";
 import { INTROS, gameConfig, getLevel, getWorld } from "../data/levels";
 import { EFFECT_TIME, Game, type ItemKind } from "../game/engine";
+import { bootWhenReady, loadImage } from "../../../shared/preload";
+import markerUrl from "../assets/marker.webp";
 import { drawGame, loadMarker, pointerToCell, sizeCanvas, type IconKind } from "../game/render";
 import { starsFor } from "../game/stars";
 import { navigate } from "../router";
@@ -177,15 +179,23 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
     }, ms);
   };
 
-  const picture = new Image();
-  picture.src = level.image;
-  void loadMarker();
+  // The field stays covered until the picture and the marker are decoded.
+  let disposed = false;
+  let picture: HTMLImageElement | null = null;
+  let picturesReady = false;
+  const pictureReady = loadImage(level.image).then((img) => {
+    picture = img;
+  });
+  const boot = bootWhenReady(stage, [markerUrl], pictureReady);
+  void boot.then(() => {
+    if (!disposed) picturesReady = true;
+  });
+  void loadMarker().catch(() => undefined);
 
   let cell = 16;
   let frame = 0;
   let last = performance.now();
   let pointerId: number | null = null;
-  let disposed = false;
 
   const resize = (): void => {
     // Fit the stage to the field so a phone held upright has no empty box around it.
@@ -287,13 +297,13 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
     if (disposed) return;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    game.update(dt);
+    if (picturesReady) game.update(dt);
     if (now - effectsAt > 200) {
       effectsAt = now;
       paintEffects();
     }
     const ctx = canvas.getContext("2d");
-    if (ctx) drawGame(ctx, game, picture.complete ? picture : null, cell, now);
+    if (ctx) drawGame(ctx, game, picturesReady && picture && picture.naturalWidth > 0 ? picture : null, cell, now);
     frame = requestAnimationFrame(tick);
   };
   frame = requestAnimationFrame(tick);
@@ -305,7 +315,7 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
 
   const onDown = (event: PointerEvent): void => {
     audio.unlock();
-    if (game.won || game.failed || game.paused) return;
+    if (!picturesReady || game.won || game.failed || game.paused) return;
     pointerId = event.pointerId;
     canvas.setPointerCapture(event.pointerId);
     point(event);
@@ -323,7 +333,7 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
   };
 
   const onKey = (event: KeyboardEvent): void => {
-    if (game.failed || game.paused) return;
+    if (!picturesReady || game.failed || game.paused) return;
     const dir = KEYS[event.key];
     if (!dir) return;
     event.preventDefault();
@@ -347,6 +357,7 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
 
   return () => {
     disposed = true;
+    boot.stop();
     cancelAnimationFrame(frame);
     cancelAnimationFrame(resizeFrame);
     resizeObs.disconnect();

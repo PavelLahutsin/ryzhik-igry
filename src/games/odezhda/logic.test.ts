@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ITEMS, LAYER, iconUrl, wearUrl } from "./items";
+import { ITEMS, LAYER, allClothingUrls, clothingUrls, iconUrl, wearUrl } from "./items";
 import { hintItem, levels } from "./levels";
 import { dressed, starsFor, tryWear } from "./logic";
 
@@ -52,6 +52,16 @@ describe("odezhda", () => {
       }
     }
     for (const level of levels) expect(level.wear.length, level.id).toBeGreaterThan(0);
+  });
+  it("names every picture a level needs before it can be played", () => {
+    const level = levels[0]!;
+    const urls = clothingUrls([...level.wear, ...level.extra]);
+    expect(urls[0]).toBe(wearUrl("base"));
+    for (const id of [...level.wear, ...level.extra]) {
+      expect(urls).toContain(wearUrl(id));
+      expect(urls).toContain(iconUrl(id));
+    }
+    expect(new Set(allClothingUrls()).size).toBe(1 + Object.keys(ITEMS).length * 2);
   });
   it("stacks clothes so they sit on the body, and shows each one in the tray", () => {
     expect(LAYER.feet).toBeLessThan(LAYER.body);

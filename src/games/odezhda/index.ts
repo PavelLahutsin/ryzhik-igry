@@ -4,12 +4,13 @@ import { el, replayClass } from "../../shared/dom";
 import { draggable } from "../../shared/drag";
 import { createScope } from "../../shared/lifecycle";
 import { mountLevelGame, type PlayApi } from "../../shared/levelgame";
+import { preloadImages } from "../../shared/preload";
 import { shuffle } from "../../shared/rng";
 import { useStyles } from "../../shared/style";
 import { hint, svgNode } from "../../shared/ui";
 import baseCss from "../../shared/base.css?inline";
 import css from "./style.css?inline";
-import { ANCHORS, ITEMS, LAYER, iconUrl, wearUrl } from "./items";
+import { ANCHORS, ITEMS, LAYER, allClothingUrls, clothingUrls, iconUrl, wearUrl } from "./items";
 import { WEATHER, hintItem, levels, worlds, type OdezhdaLevel } from "./levels";
 import { dressed, starsFor, tryWear } from "./logic";
 import { WEATHER_ART, WEATHER_BG } from "./weather";
@@ -17,6 +18,8 @@ import { WEATHER_ART, WEATHER_BG } from "./weather";
 /** «Одень Рыжика»: dress him for the weather. */
 export function mount(root: HTMLElement): () => void {
   useStyles(baseCss, css);
+  // Layers are not on screen until they are worn. Start them while a level is chosen.
+  void preloadImages(allClothingUrls());
   return mountLevelGame(
     {
       id: "odezhda",
@@ -24,6 +27,7 @@ export function mount(root: HTMLElement): () => void {
       subtitle: "Что надеть по погоде?",
       levels,
       worlds,
+      pictures: (level) => clothingUrls([...level.wear, ...level.extra]),
       thumb: (level) => {
         const box = svgNode(WEATHER_ART[level.weather], "od-thumb");
         box.style.background = WEATHER_BG[level.weather];
@@ -40,6 +44,7 @@ function play(stage: HTMLElement, level: OdezhdaLevel, _index: number, api: Play
   const worn: string[] = [];
   let misses = 0;
   let hints = 0;
+  let finished = false;
 
   const banner = el("div", { class: "od-banner" }, [
     svgNode(WEATHER_ART[level.weather], "od-banner__art"),
@@ -104,9 +109,14 @@ function play(stage: HTMLElement, level: OdezhdaLevel, _index: number, api: Play
             figure.append(layer);
             node.classList.add("is-placed");
             audio.play("snap");
-            if (dressed(level.wear, worn)) {
+            if (!finished && dressed(level.wear, worn)) {
+              finished = true;
               figure.classList.add("is-done");
-              api.win(starsFor(misses, hints), "Рыжик готов к прогулке!");
+              api.setHint(null);
+              api.setDemo(null);
+              audio.play("magic");
+              // The dressed fox stays until «Продолжить», the same as a finished picture.
+              scope.later(() => showContinue(), 350);
             }
             return true;
           }
@@ -124,6 +134,28 @@ function play(stage: HTMLElement, level: OdezhdaLevel, _index: number, api: Play
   }
 
   stage.append(banner, scene, tray);
+
+  function showContinue(): void {
+    if (!stage.isConnected || stage.querySelector(".od-continue")) return;
+    stage.classList.add("is-ready");
+    const btn = el("button", {
+      class: "btn btn--play od-continue",
+      attrs: { type: "button" },
+      text: "Продолжить",
+      on: {
+        click: () => {
+          if (btn.disabled) return;
+          btn.disabled = true;
+          audio.play("pop");
+          api.win(starsFor(misses, hints), "Рыжик готов к прогулке!");
+        },
+      },
+    });
+    stage.append(el("div", { class: "od-done" }, [
+      el("p", { class: "od-done__title", text: "Рыжик готов к прогулке!" }),
+      btn,
+    ]));
+  }
 
   // Hint: one thing Ryzhik still needs glows in the tray.
   // The hand puts a fitting thing on Ryzhik.

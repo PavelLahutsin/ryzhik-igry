@@ -810,6 +810,62 @@ img.art-img {
   color: var(--orange-deep);
 }
 
+/* Pictures stay hidden until they are decoded, so they do not pop in one by one. */
+.is-booting {
+  position: relative;
+  pointer-events: none;
+}
+
+.is-booting > :not(.boot) {
+  visibility: hidden;
+}
+
+.boot {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  visibility: visible;
+  pointer-events: auto;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+}
+
+.boot__text {
+  margin: 0;
+  padding: 14px 28px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--line), var(--shadow-2);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 26px;
+  color: var(--orange-deep);
+  animation: boot-bob 1.4s ease-in-out infinite;
+}
+
+.boot__text::before {
+  content: "★ ";
+  color: #e0a020;
+}
+
+@keyframes boot-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot__text {
+    animation: none;
+  }
+}
+
 /* Play screen of the new games */
 .screen--play {
   position: relative;

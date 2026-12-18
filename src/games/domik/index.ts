@@ -10,6 +10,7 @@ import { hint, svgNode, toolbar } from "../../shared/ui";
 import { voiceIdFor } from "../../shared/voice-lines";
 import baseCss from "../../shared/base.css?inline";
 import { createScope } from "../../shared/lifecycle";
+import { bootWhenReady, urlsInMarkup } from "../../shared/preload";
 import css from "./style.css?inline";
 import { BERRIES, CONE, FISH_JUMP, FX } from "./art";
 import {
@@ -830,6 +831,19 @@ export function mount(root: HTMLElement): () => void {
     observer.observe(scroller);
     resize();
     repaintNight();
+    // Day, night and the other states of each thing, before the room can be played.
+    const ahead: string[] = [];
+    for (const nightFlag of [false, true]) {
+      ahead.push(...urlsInMarkup(scene.back(nightFlag)));
+      for (const prop of scene.props) {
+        const steps = prop.n ?? 0;
+        for (let n = 0; n <= steps; n++) {
+          for (const on of [false, true]) ahead.push(...urlsInMarkup(prop.art({ night: nightFlag, n, on })));
+        }
+      }
+    }
+    for (const member of scene.cast) ahead.push(character(member.id));
+    const boot = bootWhenReady(world, ahead);
     // Start with Ryzhik in view on a scrolling phone.
     frame(() => {
       const rz = chars.find((c) => c.state.id === "ryzhik");
@@ -840,6 +854,7 @@ export function mount(root: HTMLElement): () => void {
 
     return {
       stop: () => {
+        boot.stop();
         observer.disconnect();
         window.clearInterval(zzzTimer);
         window.clearTimeout(idleTimer);

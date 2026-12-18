@@ -1,3 +1,4 @@
+import { bootWhenReady } from "../shared/preload";
 import { offerNews } from "./whats-new";
 import { audio } from "../shared/audio";
 import { character } from "../shared/assets";
@@ -84,6 +85,8 @@ export function renderHome(root: HTMLElement): () => void {
     ]),
   ]);
   root.append(view);
+  // Tile pictures are decoded before the menu can be tapped, so they do not arrive one by one.
+  const boot = bootWhenReady(view);
   // Ryzhik greets (when his voice is recorded): hello first, then «Выбирай игру!».
   audio.say(greeted ? "v11" : "v01");
   greeted = true;
@@ -151,6 +154,7 @@ export function renderHome(root: HTMLElement): () => void {
   }
   return () => {
     gone = true;
+    boot.stop();
     clearTimeout(tipTimer);
     view.remove();
   };

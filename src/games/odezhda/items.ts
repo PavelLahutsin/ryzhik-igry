@@ -67,6 +67,13 @@ export function iconUrl(id: string): string {
   return url;
 }
 
+/** The fox plus every worn layer and tray icon for these things. */
+export function clothingUrls(ids: readonly string[]): string[] {
+  const urls = [wearUrl("base")];
+  for (const id of ids) urls.push(wearUrl(id), iconUrl(id));
+  return urls;
+}
+
 export const ITEMS: Record<string, Item> = {
   panama: {
     id: "panama",
@@ -160,3 +167,8 @@ export const ITEMS: Record<string, Item> = {
     why: "Ведёрко — играть в песочнице в тёплый день.",
   },
 };
+
+/** Every clothing picture in the game, so a level can open with them already decoded. */
+export function allClothingUrls(): string[] {
+  return clothingUrls(Object.keys(ITEMS));
+}
