@@ -89,6 +89,19 @@ it("stays usable without localStorage", () => {
   expect(view.childElementCount).toBe(0);
 });
 
+it("tells that the dressed fox stays until Продолжить and pictures load first", () => {
+  const newest = releases[0]!;
+  expect(newest.version).toBe(5);
+  expect(newest.date).toBe("18.12.2026");
+  const text = newest.items.join(" ");
+  expect(text).toMatch(/Одень Рыжика/);
+  expect(text).toMatch(/Продолжить/);
+  expect(text).toMatch(/нажмёшь/);
+  for (const word of ["молодец", "умница", "мастер", "сыщик", "сынок"]) {
+    expect(text.toLowerCase()).not.toContain(word);
+  }
+});
+
 it("dates the newest release as ДД.ММ.ГГГГ and keeps versions strictly decreasing", () => {
   const newest = releases[0]! as { version: number; date?: string; title: string; items: string[] };
   expect(newest.date).toMatch(/^\d{2}\.\d{2}\.\d{4}$/);

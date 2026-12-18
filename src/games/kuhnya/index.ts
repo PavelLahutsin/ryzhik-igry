@@ -10,6 +10,7 @@ import { voiceIdFor } from "../../shared/voice-lines";
 import { centre, showDrag, showTap, whenIdle } from "../../shared/guide";
 import baseCss from "../../shared/base.css?inline";
 import { createScope } from "../../shared/lifecycle";
+import { bootWhenReady } from "../../shared/preload";
 import css from "./style.css?inline";
 import { BIN, BOWL, faceArt, GLASS, INGREDIENT_ART, KITCHEN, PLATE, TABLE, TOOL_ART } from "./art";
 import {
@@ -537,6 +538,8 @@ export function mount(root: HTMLElement): () => void {
     ]),
   ]);
   root.append(view);
+  // Food and every guest, before the kitchen can be played.
+  scope.add(bootWhenReady(view, GUEST_IDS.map((id) => character(id))).stop);
   paintScore();
   pickGuest("ryzhik");
 

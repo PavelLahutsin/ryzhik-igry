@@ -9,6 +9,7 @@ import { goHome, listenGame, navigateGame } from "./router";
 import { confirmLeave, praiseOverlay, starRow, toolbar } from "./ui";
 import { whenIdle } from "./guide";
 import { createScope } from "./lifecycle";
+import { bootWhenReady } from "./preload";
 import { afterHowTo } from "./howto";
 import { LEVEL_TIPS } from "./tips-data";
 import { clearTips, tipOnce } from "./tips";
@@ -64,6 +65,11 @@ export type LevelGameDef<L extends LevelInfo> = {
   /** Short line under the card, e.g. "4 кусочка". */
   caption?: (level: L, index: number) => string;
   play: (stage: HTMLElement, level: L, index: number, api: PlayApi) => () => void;
+  /**
+   * Pictures this level paints that are not in the stage yet (clothing
+   * layers, a second scene). Decoded with the stage pictures before play.
+   */
+  pictures?: (level: L) => readonly string[];
   /** Extra screens: "#/<id>/<name>/…" → render(root, rest); returns cleanup. */
   routes?: Record<string, (root: HTMLElement, rest: string[]) => () => void>;
   /** Shown above the worlds on the level list (e.g. a big mode card). */
@@ -230,6 +236,7 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
     ]);
     root.append(view);
     let stopMark = (): void => {};
+    let stopBoot = (): void => {};
     void store.load().then((progress) => {
       if (stale()) return;
       score.textContent = `★ ${totalStars(progress.stars, ids)}/${ids.length * 3}`;
@@ -333,6 +340,8 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
           chips.push({ chip, section });
         }
       }
+      // Thumbs are decoded before the list can be tapped, so they do not arrive one by one.
+      stopBoot = bootWhenReady(sections).stop;
       if (picker) {
         select(selectedWorld ?? chips[0]!.chip.dataset.world!);
         return;
@@ -370,6 +379,7 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
       (focus as HTMLElement | null)?.scrollIntoView({ block: "center" });
     });
     return () => {
+      stopBoot();
       stopMark();
       view.remove();
     };
@@ -553,37 +563,44 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
 
     // Level 1 the first time: a guided start. The hand shows the move right
     // away and again after short pauses; the lamp and extra buttons appear
-    // after the child has made a couple of moves.
-    let stopIdle: () => void;
-    scope.later(() => afterHowTo(() => {
-      if (!def.skipNavigationTip && !scope.disposed && !won) tipOnce("task-navigation", bar.querySelector(".btn--howto"), VOICE_LINES.v295!, 6500, "v295");
-    }), 2000);
-    if (tutorial && !def.backToPicker) {
-      document.body.classList.add("is-tutorial");
-      let moves = 0;
-      const onUp = (): void => {
-        if (++moves < 2) return;
-        stage.removeEventListener("pointerup", onUp);
-        document.body.classList.remove("is-tutorial");
-        void markSeen("tips", `tutorial:${def.id}`);
-        scope.later(() => !won && !def.skipNavigationTip && !hintBtn.hidden && tipOnce("hint-lamp", hintBtn, "Лампочка подскажет, если трудно"), 600);
-      };
-      stage.addEventListener("pointerup", onUp);
+    // after the child has made a couple of moves. It waits until the pictures
+    // are on screen, so the hand does not point at an empty place.
+    let stopIdle: () => void = () => {};
+    const arm = (): void => {
+      if (scope.disposed || !view.isConnected) return;
       scope.later(() => afterHowTo(() => {
-        // The «Как играть» card may close after the child already left.
-        if (scope.disposed || won || (def.skipNavigationTip && hintBtn.hidden)) return;
-        audio.say("v07");
-        runDemo();
-      }), 900);
-      stopIdle = whenIdle(runDemo, 3500);
-    } else {
-      stopIdle = whenIdle(runDemo, 7000);
-      scope.later(() => !def.skipNavigationTip && !hintBtn.hidden && tipOnce("hint-lamp", hintBtn, "Лампочка подскажет, если трудно"), 1500);
-    }
-    const tip = LEVEL_TIPS[def.id]?.[level.id];
-    if (tip) scope.later(() => afterHowTo(() => tipOnce(`${def.id}:${level.id}`, stage.querySelector(tip.at) ?? stage, tip.text)), 1300);
+        if (!def.skipNavigationTip && !scope.disposed && !won) tipOnce("task-navigation", bar.querySelector(".btn--howto"), VOICE_LINES.v295!, 6500, "v295");
+      }), 2000);
+      if (tutorial && !def.backToPicker) {
+        document.body.classList.add("is-tutorial");
+        let moves = 0;
+        const onUp = (): void => {
+          if (++moves < 2) return;
+          stage.removeEventListener("pointerup", onUp);
+          document.body.classList.remove("is-tutorial");
+          void markSeen("tips", `tutorial:${def.id}`);
+          scope.later(() => !won && !def.skipNavigationTip && !hintBtn.hidden && tipOnce("hint-lamp", hintBtn, "Лампочка подскажет, если трудно"), 600);
+        };
+        stage.addEventListener("pointerup", onUp);
+        scope.later(() => afterHowTo(() => {
+          // The «Как играть» card may close after the child already left.
+          if (scope.disposed || won || (def.skipNavigationTip && hintBtn.hidden)) return;
+          audio.say("v07");
+          runDemo();
+        }), 900);
+        stopIdle = whenIdle(runDemo, 3500);
+      } else {
+        stopIdle = whenIdle(runDemo, 7000);
+        scope.later(() => !def.skipNavigationTip && !hintBtn.hidden && tipOnce("hint-lamp", hintBtn, "Лампочка подскажет, если трудно"), 1500);
+      }
+      const tip = LEVEL_TIPS[def.id]?.[level.id];
+      if (tip) scope.later(() => afterHowTo(() => tipOnce(`${def.id}:${level.id}`, stage.querySelector(tip.at) ?? stage, tip.text)), 1300);
+    };
+    const boot = bootWhenReady(stage, def.pictures?.(level) ?? []);
+    void boot.then(arm);
 
     return () => {
+      boot.stop();
       stopIdle();
       scope.dispose();
       document.body.classList.remove("is-tutorial");

@@ -2,6 +2,7 @@ import { audio } from "../../shared/audio";
 import { el, replayClass } from "../../shared/dom";
 import { gameFinds } from "../../shared/finds";
 import { createScope } from "../../shared/lifecycle";
+import { bootWhenReady } from "../../shared/preload";
 import { goHome } from "../../shared/router";
 import { useStyles } from "../../shared/style";
 import { touchable } from "../../shared/toys";
@@ -64,6 +65,7 @@ export function mount(root: HTMLElement): () => void {
   );
   tabs.append(...buttons);
 
+  let stopBoot = (): void => {};
   function show(i: number): void {
     buttons.forEach((b, j) => {
       b.classList.toggle("is-on", i === j);
@@ -72,6 +74,7 @@ export function mount(root: HTMLElement): () => void {
     const scene = SCENES[i];
     if (!scene) {
       stage.replaceChildren(el("div", { class: "tp-toys" }, TOYS.map((toy) => touchable(toy, (id) => heard(`toys:${id}`), "toy toy--big", "tapni"))));
+      stopBoot = bootWhenReady(stage).stop;
       return;
     }
     const field = el("div", { class: `tp-scene tp-scene--${scene.id}`, attrs: { role: "group", "aria-label": scene.title } });
@@ -82,9 +85,11 @@ export function mount(root: HTMLElement): () => void {
       field.append(node);
     }
     stage.replaceChildren(field);
+    stopBoot = bootWhenReady(stage).stop;
   }
   show(0);
   return () => {
+    stopBoot();
     scope.dispose();
     view.remove();
   };

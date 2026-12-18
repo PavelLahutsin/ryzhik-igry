@@ -2,6 +2,7 @@ import { isUnlocked, worlds, type Level } from "../data/levels";
 import { totalStars } from "../game/stars";
 import { navigate } from "../router";
 import { loadProgress, type Progress } from "../storage";
+import { bootWhenReady } from "../../../shared/preload";
 import { el } from "../ui/dom";
 import { starRow } from "../ui/icons";
 
@@ -16,6 +17,7 @@ export function renderLevels(root: HTMLElement): () => void {
   root.append(view);
 
   let cancelled = false;
+  let stopBoot = (): void => {};
   void loadProgress().then((progress) => {
     if (cancelled) return;
     let focus: HTMLElement | null = null;
@@ -49,12 +51,15 @@ export function renderLevels(root: HTMLElement): () => void {
       }
       list.append(section);
     }
+    // Open pictures are decoded before the list can be tapped.
+    stopBoot = bootWhenReady(list).stop;
     // Bring the next level to play into view.
     focus?.scrollIntoView({ block: "center" });
   });
 
   return () => {
     cancelled = true;
+    stopBoot();
     view.remove();
   };
 }
