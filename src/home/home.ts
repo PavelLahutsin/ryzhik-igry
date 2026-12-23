@@ -1,5 +1,4 @@
 import { bootWhenReady } from "../shared/preload";
-import { offerNews } from "./whats-new";
 import { audio } from "../shared/audio";
 import { character } from "../shared/assets";
 import { el } from "../shared/dom";
@@ -7,7 +6,7 @@ import { gameOf, navigate } from "../shared/router";
 import { TITLE_VOICE } from "../shared/voice-lines";
 import { tipOnce } from "../shared/tips";
 import { dailyButton } from "./daily";
-import { svgNode } from "../shared/ui";
+import { svgNode } from "../shared/svg";
 import { OBJECTS } from "../shared/objects";
 import { freshKey, games, type GameEntry, type Summary } from "../games/registry";
 import { loadPlayed, pickToday, type Played } from "../shared/played";
@@ -98,7 +97,15 @@ export function renderHome(root: HTMLElement): () => void {
       }
     }, 1500);
   };
-  if (!offerNews(view, scheduleMusicTip)) scheduleMusicTip();
+  // «Что нового» (with the release history) loads after the menu is on screen.
+  void import("./whats-new")
+    .then(({ offerNews }) => {
+      if (gone) return;
+      if (!offerNews(view, scheduleMusicTip)) scheduleMusicTip();
+    })
+    .catch(() => {
+      if (!gone) scheduleMusicTip();
+    });
 
   let stars = 0;
   const sums = new Map<string, Summary>();

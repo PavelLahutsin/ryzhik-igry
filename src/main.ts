@@ -12,16 +12,14 @@ import { markOpened } from "./shared/played";
 import { TITLE_VOICE } from "./shared/voice-lines";
 import { firstOpenGift } from "./shared/gift";
 import { renderHome } from "./home/home";
-import { renderParents } from "./home/parents";
-import { renderAlbum } from "./home/album";
 import { platform } from "./shared/platform";
 import { gameOf } from "./shared/router";
 import { reducedMotion, useStyles } from "./shared/style";
 import { el } from "./shared/dom";
 import { audio } from "./shared/audio";
 import { dragFeedback } from "./shared/drag";
-import { attachHowToButton, closeHowTo, howToSeen, showHowTo } from "./shared/howto";
 import { clearTips } from "./shared/tips";
+import { registerSw } from "./shared/sw";
 import baseCss from "./shared/base.css?inline";
 import overlaysCss from "./shared/overlays.css?inline";
 import homeCss from "./home/home.css?inline";
@@ -43,6 +41,15 @@ document.head.append(el("style", { attrs: { id: "overlay-style" }, text: overlay
 let current: { id: string | null; cleanup: (() => void) | null } | null = null;
 let token = 0;
 
+// «Как играть» (with its big picture data) loads only when a game opens.
+type HowToModule = typeof import("./shared/howto");
+let howTo: HowToModule | null = null;
+const loadHowTo = (): Promise<HowToModule> => import("./shared/howto").then((m) => (howTo = m));
+
+const loadFailed = (): void => {
+  root.replaceChildren(el("p", { class: "loading", text: "Не получилось открыть. Обновите страницу." }));
+};
+
 /**
  * The shell owns the first path segment: "#/" is the home menu,
  * "#/<gameId>/..." mounts that game, which then routes inside itself.
@@ -55,7 +62,7 @@ function onHash(): void {
   if (current && current.id === id) return;
 
   current?.cleanup?.();
-  closeHowTo();
+  howTo?.closeHowTo();
   clearTips();
   document.body.classList.remove("is-tutorial");
   root.replaceChildren();
@@ -66,14 +73,32 @@ function onHash(): void {
   if (id === "roditelyam") {
     useStyles(baseCss, homeCss);
     document.body.dataset.route = "parents";
-    current.cleanup = renderParents(root);
+    root.append(el("p", { class: "loading", text: "Загружаем…" }));
+    void import("./home/parents")
+      .then(({ renderParents }) => {
+        if (mine !== token || !current) return;
+        root.replaceChildren();
+        current.cleanup = renderParents(root);
+      })
+      .catch(() => {
+        if (mine === token) loadFailed();
+      });
     return;
   }
 
   if (id === "albom") {
     useStyles(baseCss, homeCss);
     document.body.dataset.route = "album";
-    current.cleanup = renderAlbum(root);
+    root.append(el("p", { class: "loading", text: "Загружаем…" }));
+    void import("./home/album")
+      .then(({ renderAlbum }) => {
+        if (mine !== token || !current) return;
+        root.replaceChildren();
+        current.cleanup = renderAlbum(root);
+      })
+      .catch(() => {
+        if (mine === token) loadFailed();
+      });
     return;
   }
 
@@ -89,22 +114,21 @@ function onHash(): void {
 
   useStyles(baseCss);
   root.append(el("p", { class: "loading", text: "Загружаем…" }));
-  game
-    .load()
-    .then((module) => {
+  Promise.all([game.load(), loadHowTo()])
+    .then(([module, howto]) => {
       if (mine !== token || !current) return;
       root.replaceChildren();
       const stop = module.mount(root);
       void opened(game);
-      const stopHelp = attachHowToButton(game.id, root);
+      const stopHelp = howto.attachHowToButton(game.id, root);
       current.cleanup = () => {
         stopHelp();
         stop();
       };
       // First time in this game: show «Как играть».
-      void howToSeen(game.id).then((seen) => {
+      void howto.howToSeen(game.id).then((seen) => {
         if (mine !== token) return;
-        if (!seen && game.id !== "professii") void showHowTo(game.id);
+        if (!seen && game.id !== "professii") void howto.showHowTo(game.id);
         // v13: Ryzhik says the game's name (when recorded) unless «Как играть» speaks;
         // v22: not twice when the menu tile has just said it.
         else {
@@ -132,3 +156,6 @@ onHash();
 
 // Exposed for the future VK/Capacitor shells.
 void platform;
+
+// Offline shell: registers after window load, production web only.
+registerSw();

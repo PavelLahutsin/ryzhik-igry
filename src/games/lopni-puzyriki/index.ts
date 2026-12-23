@@ -124,12 +124,27 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
       [el("span", { class: "bp-bubble__mark", attrs: { "aria-hidden": "true" }, text: spec.num !== undefined ? String(spec.num) : c.mark })],
     );
     const b: Bubble = { spec, el: node, x, y, vy: 5 + Math.random() * 4, phase: Math.random() * Math.PI * 2, popped: false };
+    // Track pointerdown so the follow-up click (including on a wrong bubble, where popped stays false) never counts twice.
+    let skipClick = false;
     node.addEventListener("pointerdown", () => {
+      skipClick = true;
       audio.unlock();
       attempt(b);
     });
-    // Keyboard Enter/Space fires click; the popped flag keeps pointerdown+click from counting twice.
-    node.addEventListener("click", () => attempt(b));
+    node.addEventListener("pointercancel", () => {
+      skipClick = false;
+    });
+    node.addEventListener("blur", () => {
+      skipClick = false;
+    });
+    node.addEventListener("click", (e) => {
+      if (skipClick) {
+        skipClick = false;
+        return;
+      }
+      if (e.detail > 0) return;
+      attempt(b);
+    });
     field.append(node);
     bubbles.push(b);
     place(b, 0);

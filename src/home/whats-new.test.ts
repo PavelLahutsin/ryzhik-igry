@@ -89,8 +89,17 @@ it("stays usable without localStorage", () => {
   expect(view.childElementCount).toBe(0);
 });
 
-it("tells about the new «Лопни пузырики» game", () => {
+it("tells about offline mode and faster loading", () => {
   const newest = releases[0]!;
+  expect(newest.version).toBe(10);
+  expect(newest.date).toBe("23.12.2026");
+  const text = newest.items.join(" ");
+  expect(text).toContain("без интернета");
+  expect(text).toContain("быстрее");
+});
+
+it("tells about the new «Лопни пузырики» game", () => {
+  const newest = releases.find((r) => r.version === 9)!;
   expect(newest.version).toBe(9);
   expect(newest.date).toBe("23.12.2026");
   const text = newest.items.join(" ");

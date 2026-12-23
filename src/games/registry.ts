@@ -1,5 +1,4 @@
 
-import { LEVEL_IDS } from "./level-ids";
 import { adoptLevels, gameProgress, totalStars } from "../shared/progress";
 import { SHELL_PREFIX } from "../shared/platform/web";
 import { isWinter } from "../shared/season";
@@ -48,8 +47,10 @@ const free = async (): Promise<Summary> => ({ got: 0, max: 0, unit: "free" });
 export const freshKey = (game: Pick<GameEntry, "id" | "fresh">): string | null => (game.fresh ? `new:${game.id}:${game.fresh.since}` : null);
 
 /** A level game: stars on the tile, «Сбросить» clears "ryzhik-igry:<id>:progress". */
-/** Stars for the home tile. The id list is local, so opening the menu does not download the game. */
-async function starSummary(gameId: string, ids: readonly string[]): Promise<{ got: number; max: number }> {
+/** Stars for the home tile. Only the small id list loads, never the game itself. */
+async function starSummary(gameId: string): Promise<{ got: number; max: number }> {
+  const { LEVEL_IDS } = await import("./level-ids");
+  const ids = LEVEL_IDS[gameId] ?? [];
   const progress = await gameProgress(gameId).load();
   return { got: totalStars(progress.stars, ids), max: ids.length * 3 };
 }
@@ -57,7 +58,7 @@ async function starSummary(gameId: string, ids: readonly string[]): Promise<{ go
 function levelStars(gameId: string): Pick<GameEntry, "summary" | "resetKeys"> {
   return {
     summary: async () => {
-      const s = await starSummary(gameId, LEVEL_IDS[gameId] ?? []);
+      const s = await starSummary(gameId);
       return { got: s.got, max: s.max, unit: "stars" };
     },
     resetKeys: [`${SHELL_PREFIX}${gameId}:progress`],
@@ -69,6 +70,7 @@ function foundThings(gameId: string): Pick<GameEntry, "summary" | "resetKeys"> {
   return {
     summary: async () => {
       const { gameFinds } = await import("../shared/finds");
+      const { LEVEL_IDS } = await import("./level-ids");
       const all = LEVEL_IDS[gameId] ?? [];
       const list = await gameFinds(gameId).load();
       return { got: list.filter((id) => all.includes(id)).length, max: all.length, unit: "finds" };
@@ -175,7 +177,7 @@ export const games: GameEntry[] = [
     summary: async () => {
       // Digits moved from «Обведи картинку». The same copy runs when the game opens.
       await adoptLevels("risovalka", "bukvy", ["d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9"]);
-      const s = await starSummary("bukvy", LEVEL_IDS.bukvy ?? []);
+      const s = await starSummary("bukvy");
       return { got: s.got, max: s.max, unit: "stars" };
     },
     resetKeys: [`${SHELL_PREFIX}bukvy:progress`],
@@ -229,6 +231,7 @@ export const games: GameEntry[] = [
     summary: async () => {
       const { loadProgress } = await import("./tajnaya-kartinka/storage");
       const progress = await loadProgress();
+      const { LEVEL_IDS } = await import("./level-ids");
       const ids = LEVEL_IDS["tajnaya-kartinka"] ?? [];
       const got = ids.reduce((sum, id) => sum + (progress.stars[id] ?? 0), 0);
       return { got, max: ids.length * 3, unit: "stars" };
