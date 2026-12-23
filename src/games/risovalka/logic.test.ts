@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { advance, countedSlips, numberWord, offTrack, resample, splitSubpaths, starsFor, strokeDone } from "./logic";
 import { levels as letters } from "../bukvy/letters";
-import { curriculum, levels, worlds } from "./pictures";
+import { curriculum as metaCurriculum, worlds } from "./pictures";
+import { loadAllPictures, loadPicture } from "./load";
 import { levelOpen } from "../../shared/progress";
+
+// The drawing data lives in lazy packs now; these checks load every pack and
+// keep testing the real geometry of every picture.
+const levels = await loadAllPictures();
+const curriculum = await Promise.all(metaCurriculum.map((p) => loadPicture(p.id)));
 
 const line = resample([
   { x: 0, y: 0 },

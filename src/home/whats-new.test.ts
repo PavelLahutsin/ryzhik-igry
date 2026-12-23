@@ -89,8 +89,17 @@ it("stays usable without localStorage", () => {
   expect(view.childElementCount).toBe(0);
 });
 
-it("tells about the smoother and safer raskraska", () => {
+it("tells about faster loading and fixes in risovalka", () => {
   const newest = releases[0]!;
+  expect(newest.version).toBe(12);
+  expect(newest.date).toBe("23.12.2026");
+  const text = newest.items.join(" ");
+  expect(text).toContain("Рисовалке");
+  expect(text).toContain("быстрее");
+});
+
+it("tells about the smoother and safer raskraska", () => {
+  const newest = releases.find((r) => r.version === 11)!;
   expect(newest.version).toBe(11);
   expect(newest.date).toBe("23.12.2026");
   const text = newest.items.join(" ");
