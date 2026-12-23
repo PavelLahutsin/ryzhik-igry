@@ -1,8 +1,66 @@
 import { describe, expect, it } from "vitest";
-import { KEYS, LEVELS, LEVEL_ID_LIST, WORLDS } from "./melodies";
+import { BEAT_MS, KEYS, LEVELS, LEVEL_ID_LIST, WORLDS, playNote, type Melody } from "./melodies";
 import { LEVEL_IDS } from "../level-ids";
 
 const IDS = ["pm1", "pm2", "pm3", "pm4", "pm5", "pm6", "pm7", "pm8", "pm9", "pm10", "pm11", "pm12"];
+
+/** The verified folk / public-domain table: notes, beats and titles must match exactly. */
+const TABLE: Record<string, Melody[]> = {
+  pm1: [
+    { notes: [2, 0], beats: [2, 2] },
+    { notes: [0, 2], beats: [1, 2] },
+  ],
+  pm2: [
+    { notes: [3, 1], beats: [2, 2] },
+    { notes: [0, 2, 0], beats: [1, 1, 2] },
+  ],
+  pm3: [
+    { notes: [2, 1, 0], beats: [1, 1, 2] },
+    { notes: [0, 1, 2], beats: [1, 1, 2] },
+    { notes: [1, 2, 3, 2], beats: [1, 1, 1, 2] },
+  ],
+  pm4: [
+    { notes: [0, 1, 2, 0], beats: [1, 1, 1, 1], title: "Братец Яков" },
+    { notes: [2, 0, 2, 0], beats: [1, 1, 1, 2], title: "Чижик-пыжик" },
+    { notes: [2, 3, 2, 0], beats: [1, 1, 1, 2] },
+  ],
+  pm5: [
+    { notes: [2, 0, 2, 0], beats: [1, 1, 1, 2], title: "Чижик-пыжик" },
+    { notes: [4, 4, 2], beats: [1, 1, 2], title: "Андрей-воробей" },
+    { notes: [0, 2, 4, 2], beats: [1, 1, 1, 2] },
+  ],
+  pm6: [
+    { notes: [4, 4, 2, 4, 4, 2], beats: [1, 1, 2, 1, 1, 2], title: "Андрей-воробей" },
+    { notes: [2, 2, 3, 4], beats: [1, 1, 1, 1], title: "Ода к радости" },
+    { notes: [2, 2, 2], beats: [1, 1, 2], title: "Бубенцы" },
+  ],
+  pm7: [
+    { notes: [3, 2, 1, 0, 4, 4], beats: [0.5, 0.5, 0.5, 0.5, 1, 1], title: "Два весёлых гуся" },
+    { notes: [2, 0, 2, 0, 3, 2, 1], beats: [1, 1, 1, 1, 1, 1, 2], title: "Чижик-пыжик" },
+  ],
+  pm8: [
+    { notes: [2, 4, 0, 1, 2], beats: [1, 1, 1.5, 0.5, 2], title: "Бубенцы" },
+    { notes: [4, 3, 2, 1, 0], beats: [1, 1, 1, 1, 2] },
+    { notes: [3, 2, 1, 0, 4, 4], beats: [0.5, 0.5, 0.5, 0.5, 1, 2], title: "Два весёлых гуся" },
+  ],
+  pm9: [
+    { notes: [0, 0, 4, 4, 5, 5, 4], beats: [1, 1, 1, 1, 1, 1, 2], title: "Звёздочка" },
+    { notes: [0, 1, 2, 0, 0, 1, 2, 0], beats: [1, 1, 1, 1, 1, 1, 1, 1], title: "Братец Яков" },
+  ],
+  pm10: [
+    { notes: [3, 3, 2, 2, 1, 1, 0], beats: [1, 1, 1, 1, 1, 1, 2], title: "Звёздочка" },
+    { notes: [5, 5, 5, 5, 4, 3, 3, 2, 1], beats: [1, 1, 1, 1, 1, 0.5, 0.5, 1, 2], title: "Во поле берёзка стояла" },
+  ],
+  pm11: [
+    { notes: [2, 2, 3, 4, 4, 3, 2, 1], beats: [1, 1, 1, 1, 1, 1, 1, 1], title: "Ода к радости" },
+    { notes: [0, 0, 1, 2, 2, 1, 1], beats: [1, 1, 1, 1, 1.5, 0.5, 2], title: "Ода к радости (продолжение)" },
+  ],
+  pm12: [
+    { notes: [3, 5, 5, 3, 2, 4, 4, 2], beats: [1, 1, 1, 1, 1, 1, 1, 2], title: "Два весёлых гуся" },
+    { notes: [0, 0, 1, 2, 1, 0, 0], beats: [1, 1, 1, 1, 1.5, 0.5, 2], title: "Ода к радости (финал)" },
+    { notes: [0, 0, 4, 4, 5, 5, 4], beats: [1, 1, 1, 1, 1, 1, 2], title: "Звёздочка" },
+  ],
+};
 
 describe("«Повтори мелодию»: уровни и пластины", () => {
   it("ровно 12 уровней pm1…pm12 по порядку, как в общем списке id", () => {
@@ -28,28 +86,75 @@ describe("«Повтори мелодию»: уровни и пластины", 
     for (const level of LEVELS) {
       expect(level.melodies.length).toBeGreaterThanOrEqual(2);
       expect(level.melodies.length).toBeLessThanOrEqual(3);
-      expect(new Set(level.melodies.map((m) => m.join(","))).size).toBe(level.melodies.length);
+      expect(new Set(level.melodies.map((m) => m.notes.join(","))).size).toBe(level.melodies.length);
     }
-  });
-
-  it("длины мелодий заданы по уровням и не убывают", () => {
-    const expected = [2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5];
-    LEVELS.forEach((level, i) => {
-      for (const melody of level.melodies) expect(melody.length).toBe(expected[i]);
-    });
-    const lengths = LEVELS.map((l) => l.melodies[0]!.length);
-    for (let i = 1; i < lengths.length; i++) expect(lengths[i]!).toBeGreaterThanOrEqual(lengths[i - 1]!);
   });
 
   it("все ноты — целые индексы от 0 до keys-1 своего уровня", () => {
     for (const level of LEVELS) {
       for (const melody of level.melodies) {
-        for (const note of melody) {
+        for (const note of melody.notes) {
           expect(Number.isInteger(note)).toBe(true);
           expect(note).toBeGreaterThanOrEqual(0);
           expect(note).toBeLessThan(level.keys);
         }
       }
+    }
+  });
+
+  it("beats той же длины, что notes, и все длительности положительны", () => {
+    for (const level of LEVELS) {
+      for (const melody of level.melodies) {
+        expect(melody.beats).toHaveLength(melody.notes.length);
+        for (const beat of melody.beats) expect(beat).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("ритм живой: во многих мелодиях длительности неравномерны, есть восьмые и половинные", () => {
+    const all = LEVELS.flatMap((l) => l.melodies);
+    const uneven = all.filter((m) => new Set(m.beats).size > 1);
+    expect(uneven.length).toBeGreaterThanOrEqual(6);
+    expect(all.some((m) => m.beats.includes(0.5))).toBe(true);
+    expect(all.some((m) => m.beats.includes(2))).toBe(true);
+  });
+
+  it("первые уровни короткие для малышей, дальше мелодии растут, но остаются посильными", () => {
+    for (const id of ["pm1", "pm2"]) {
+      for (const melody of LEVELS.find((l) => l.id === id)!.melodies) {
+        expect(melody.notes.length).toBeGreaterThanOrEqual(2);
+        expect(melody.notes.length).toBeLessThanOrEqual(3);
+      }
+    }
+    for (const id of ["pm3", "pm4"]) {
+      for (const melody of LEVELS.find((l) => l.id === id)!.melodies) {
+        expect(melody.notes.length).toBeLessThanOrEqual(4);
+      }
+    }
+    for (const level of LEVELS) {
+      for (const melody of level.melodies) {
+        expect(melody.notes.length).toBeLessThanOrEqual(9);
+        for (let i = 1; i < melody.notes.length; i++) {
+          expect(Math.abs(melody.notes[i]! - melody.notes[i - 1]!)).toBeLessThanOrEqual(4);
+        }
+      }
+    }
+  });
+
+  it("темп тёплый: четверть длится 540–580 мс (~104–112 BPM)", () => {
+    expect(BEAT_MS).toBeGreaterThanOrEqual(540);
+    expect(BEAT_MS).toBeLessThanOrEqual(580);
+  });
+
+  it("notes, beats и title в точности совпадают с проверенной таблицей мелодий", () => {
+    for (const level of LEVELS) {
+      const expected = TABLE[level.id]!;
+      expect(level.melodies).toHaveLength(expected.length);
+      level.melodies.forEach((melody, i) => {
+        expect(melody.notes).toEqual(expected[i]!.notes);
+        expect(melody.beats).toEqual(expected[i]!.beats);
+        expect(melody.title).toBe(expected[i]!.title);
+      });
     }
   });
 
@@ -59,5 +164,14 @@ describe("«Повтори мелодию»: уровни и пластины", 
     for (let i = 1; i < KEYS.length; i++) expect(KEYS[i]!.freq).toBeGreaterThan(KEYS[i - 1]!.freq);
     expect(new Set(KEYS.map((k) => k.color)).size).toBe(7);
     expect(new Set(KEYS.map((k) => k.name)).size).toBe(7);
+  });
+
+  it("playNote безопасен без AudioContext и игнорирует индексы вне пластин", () => {
+    expect(() => {
+      playNote(-1);
+      playNote(99);
+      playNote(0);
+      playNote(2, 0.25);
+    }).not.toThrow();
   });
 });

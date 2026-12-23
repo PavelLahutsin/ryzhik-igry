@@ -155,6 +155,81 @@ describe("sound effects and music (v22)", () => {
   });
 });
 
+/**
+ * v19: «Повтори мелодию» — тёплый деревянный ксилофон. Мягкая атака молоточка,
+ * основной тон громче обертонов, обертоны затухают раньше, всё идёт через fx
+ * (лимитер и родительский выключатель), а спящий контекст молчит без ошибок.
+ */
+describe("xylophone plates (v19)", () => {
+  const peak = (g: FakeNode): number => g.gain.calls.find((c) => c[0] === "exp")![1] as number;
+  const end = (g: FakeNode): number => g.gain.calls.filter((c) => c[0] === "exp").at(-1)![2] as number;
+
+  it("xyloNote: a soft mallet attack, a warm fundamental and quieter, faster overtones through fx", () => {
+    FakeContext.last!.state = "running";
+    const fx = made.gains[0]!;
+    const at = made.gains.length;
+    const before = made.osc;
+    audio.xyloNote(523.25, 0.5);
+    expect(made.osc - before).toBe(3);
+    const gains = made.gains.slice(at);
+    expect(gains).toHaveLength(3);
+    for (const g of gains) expect(g.out).toContain(fx);
+    expect(peak(gains[0]!)).toBeGreaterThanOrEqual(0.18);
+    expect(peak(gains[0]!)).toBeLessThanOrEqual(0.22);
+    expect(peak(gains[1]!)).toBeLessThan(peak(gains[0]!));
+    expect(peak(gains[2]!)).toBeLessThan(peak(gains[1]!));
+    expect(end(gains[1]!)).toBeLessThan(end(gains[0]!));
+    expect(end(gains[2]!)).toBeLessThan(end(gains[1]!));
+    // The attack is a short ramp (6–10 ms), not a click.
+    const start = gains[0]!.gain.calls[0]!;
+    const attack = gains[0]!.gain.calls[1]!;
+    expect(start[0]).toBe("setValueAtTime");
+    expect(attack[0]).toBe("exp");
+    expect((attack[2] as number) - (start[2] as number)).toBeGreaterThanOrEqual(0.006);
+    expect((attack[2] as number) - (start[2] as number)).toBeLessThanOrEqual(0.01);
+  });
+
+  it("a longer plate rings longer", () => {
+    const at = made.gains.length;
+    audio.xyloNote(523.25, 0.3);
+    audio.xyloNote(523.25, 1.1);
+    expect(end(made.gains[at + 3]!)).toBeGreaterThan(end(made.gains[at]!) + 0.5);
+  });
+
+  it("xyloChord spreads the plates like a gentle arpeggio, each quieter than a solo note", () => {
+    const at = made.gains.length;
+    const before = made.osc;
+    audio.xyloChord([523.25, 659.25, 783.99], 1.2);
+    expect(made.osc - before).toBe(9);
+    const fundamentals = [made.gains[at]!, made.gains[at + 3]!, made.gains[at + 6]!];
+    const starts = fundamentals.map((g) => g.gain.calls[0]![2] as number);
+    expect(starts[1]! - starts[0]!).toBeGreaterThanOrEqual(0.04);
+    expect(starts[1]! - starts[0]!).toBeLessThanOrEqual(0.06);
+    expect(starts[2]! - starts[1]!).toBeCloseTo(starts[1]! - starts[0]!, 5);
+    for (const g of fundamentals) expect(peak(g)).toBeLessThan(0.18);
+    audio.xyloChord([]);
+    expect(made.osc - before).toBe(9);
+  });
+
+  it("a sleeping context or the grown-ups' mute keeps the xylophone silent, without throwing", () => {
+    const before = made.osc;
+    FakeContext.last!.state = "suspended";
+    expect(() => {
+      audio.xyloNote(523.25);
+      audio.xyloChord([523.25, 659.25]);
+    }).not.toThrow();
+    expect(made.osc).toBe(before);
+    FakeContext.last!.state = "running";
+    audio.setEnabled(false);
+    audio.xyloNote(523.25);
+    audio.xyloChord([523.25]);
+    expect(made.osc).toBe(before);
+    audio.setEnabled(true);
+    audio.xyloNote(523.25);
+    expect(made.osc).toBeGreaterThan(before);
+  });
+});
+
 describe("recorded object sounds (sfx)", () => {
   it("names files under public/audio/sfx/<id>.mp3", () => {
     expect(fileUrl("sfx", "frog")).toMatch(/audio\/sfx\/frog\.mp3$/);

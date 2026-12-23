@@ -89,8 +89,25 @@ it("stays usable without localStorage", () => {
   expect(view.childElementCount).toBe(0);
 });
 
-it("tells about faster loading of ten games, keyboard professii and kitchen retry in v18", () => {
+it("tells about the warm xylophone, real rhythm and familiar tunes in v19", () => {
   const newest = releases[0]!;
+  expect(newest.version).toBe(19);
+  expect(newest.date).toBe("23.12.2026");
+  const text = newest.items.join(" ");
+  expect(text).toContain("Повтори мелодию");
+  expect(text).toContain("ксилофон");
+  expect(text).toContain("ритм");
+  for (const name of ["Звёздочка", "Два весёлых гуся", "Ода к радости"]) {
+    expect(text).toContain(name);
+  }
+  expect(text).toMatch(/малыш/);
+  for (const word of ["молодец", "умница", "мастер", "сыщик", "сынок"]) {
+    expect(text.toLowerCase()).not.toContain(word);
+  }
+});
+
+it("tells about faster loading of ten games, keyboard professii and kitchen retry in v18", () => {
+  const newest = releases.find((r) => r.version === 18)!;
   expect(newest.version).toBe(18);
   expect(newest.date).toBe("23.12.2026");
   const text = newest.items.join(" ");

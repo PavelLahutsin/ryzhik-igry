@@ -38,6 +38,16 @@
   color: var(--ink-soft);
 }
 
+/* The tune's name, reserved even when untitled so the layout never shifts. */
+.pm-song {
+  margin: 0;
+  min-height: 1.2em;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--ink-soft);
+}
+
 .pm-dots {
   display: flex;
   justify-content: center;
@@ -218,11 +228,14 @@
     gap: 6px;
   }
   .pm-xylo {
-    height: calc(100dvh - 190px);
+    height: calc(100dvh - 212px);
     min-height: 120px;
     padding: 10px 12px 14px;
   }
   .pm-note {
     font-size: 14px;
+  }
+  .pm-song {
+    font-size: 12px;
   }
 }
