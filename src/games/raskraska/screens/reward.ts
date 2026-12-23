@@ -55,8 +55,10 @@ export function renderReward(
   sound.play("done");
   sound.praise();
 
+  let disposed = false;
   void (async () => {
     const [progress, drawings] = await Promise.all([store.progress(), store.drawings()]);
+    if (disposed) return;
     starsValue.textContent = String(progress.stars);
     if (newStar && progress.stars > 0 && progress.stars % 5 === 0) sound.play("sticker");
     // "-" is "Готово" on a clean sheet: nothing was saved, so no thumbnail of an
@@ -71,5 +73,7 @@ export function renderReward(
     }
   })();
 
-  return () => undefined;
+  return () => {
+    disposed = true;
+  };
 }

@@ -90,6 +90,12 @@ export function renderGate(root: HTMLElement, next: string): () => void {
 
   const render = (): void => {
     const blocked = state.blockedUntil > Date.now();
+    // The countdown tick must stop once the cooldown is over, not rebuild the
+    // keypad every second for the rest of the screen's life.
+    if (timer && !blocked) {
+      window.clearInterval(timer);
+      timer = 0;
+    }
     answerBox.disabled = blocked;
     keypad.replaceChildren();
     const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "back", "0", "ok"];

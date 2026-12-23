@@ -587,6 +587,9 @@ export function mountPicture(
           }
         }
       }
+      // The child may have left while the gallery write was in flight:
+      // the drawing is saved, but do not pull them back to the reward screen.
+      if (disposed) return;
       platform.haptics("success");
       disposed = true;
       navigate(`/reward/${pictureId}/${savedId}${newStar ? "/star" : ""}`);
@@ -657,6 +660,7 @@ export function mountPicture(
 
   void (async () => {
     settings = await store.settings();
+    if (disposed) return;
     const savedSize = BRUSH_SIZES.includes(settings.brushSize as (typeof BRUSH_SIZES)[number])
       ? (settings.brushSize as (typeof BRUSH_SIZES)[number])
       : 16;
@@ -677,6 +681,7 @@ export function mountPicture(
     }
     try {
       await book.load(art.svg, art.png ?? art.svg);
+      if (disposed) return;
       loading.remove();
       const wanted = drawingId ? await store.findDrawing(drawingId) : null;
       if (wanted) {
@@ -704,6 +709,7 @@ export function mountPicture(
           recovered = draft.recovered === true;
         }
       }
+      if (disposed) return;
       loaded = true;
       dirty = false;
       sound.enterColoring(book.hasPaint());

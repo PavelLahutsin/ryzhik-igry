@@ -80,6 +80,9 @@ let silenced = false;
 const clips = new Map<string, AudioBuffer>();
 const raw = new Map<string, ArrayBuffer>();
 const playing = new Set<AudioBufferSourceNode>();
+/** Phrases stopped on purpose: their `then` must not fire, but onended still
+ *  runs so the source and gain leave the audio graph. */
+const cancelled = new WeakSet<AudioBufferSourceNode>();
 
 function audioCtor(): typeof AudioContext | undefined {
   if (typeof window === "undefined") return undefined;
@@ -180,7 +183,7 @@ function playKey(key: string, gainValue: number): void {
     if (decoded) return;
     void decodeClips().then(() => {
       const ready = clips.get(key);
-      if (ready && flags.sounds && unlocked) startClip(ready, gainValue, false);
+      if (ready && flags.sounds && unlocked && !silenced) startClip(ready, gainValue, false);
     });
     return;
   }
@@ -253,7 +256,7 @@ function say(id: PhraseId, then?: () => void, interrupt = false): void {
   source.onended = (event) => {
     previous?.call(source, event);
     if (phrase === source) phrase = null;
-    then?.();
+    if (!cancelled.has(source)) then?.();
   };
 }
 
@@ -261,7 +264,7 @@ function stopPhrase(): void {
   if (!phrase) return;
   const current = phrase;
   phrase = null;
-  current.onended = null;
+  cancelled.add(current);
   try {
     current.stop();
   } catch {
@@ -276,6 +279,7 @@ function maybeSay(id: PhraseId, chance = 0.45): void {
   if (now - lastOccasional < OCCASIONAL_GAP_MS) return;
   if (Math.random() > chance) return;
   say(id);
+  if (phrase) lastOccasional = now;
 }
 
 let wantWelcome = false;
@@ -325,6 +329,7 @@ export const sound = {
       const source = c.createBufferSource();
       source.buffer = silence;
       source.connect(c.destination);
+      source.onended = () => source.disconnect();
       source.start();
     } catch {
       /* The resume above is enough on browsers that reject a silent buffer. */

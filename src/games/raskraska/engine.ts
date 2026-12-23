@@ -1,5 +1,5 @@
 import { pointerAction, type PointerAction } from "./fill-mode";
-import { REGION_RASTER_WIDTH, buildRegionLabels, nearestLabel, paintLabel } from "./regions";
+import { REGION_RASTER_WIDTH, buildRegionLabels, nearestLabel, paintLabel, regionBounds, type RegionRect } from "./regions";
 
 export type Tool = "fill" | "pencil" | "brush" | "marker" | "crayon" | "eraser";
 
@@ -171,6 +171,8 @@ export class ColoringBook {
   private w = 0;
   private h = 0;
   private labels: Uint32Array<ArrayBufferLike> = new Uint32Array();
+  /** Bounding box per region, so a fill reads and writes only its own rect. */
+  private labelBounds = new Map<number, RegionRect>();
   private tool: Tool = "fill";
   /** Parent switch: taps fill a region, brushes and the eraser do nothing. */
   private fillOnly = false;
@@ -196,6 +198,8 @@ export class ColoringBook {
   private hasDab = false;
   private downCss = { x: 0, y: 0 };
   private last: { x: number; y: number } | null = null;
+  /** Bitmap rect touched by the current stroke, grown by every dab. */
+  private strokeBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
 
   /** Every finger currently on the sheet, by pointer id, in client px. */
   private pointers = new Map<number, { x: number; y: number }>();
@@ -248,6 +252,8 @@ export class ColoringBook {
       this.resetZoom();
     });
     this.resizeObserver.observe(box);
+    window.addEventListener("blur", this.onWindowBlur);
+    document.addEventListener("visibilitychange", this.onVisibilityChange);
   }
 
   /**
@@ -266,6 +272,8 @@ export class ColoringBook {
     this.surface.removeEventListener("lostpointercapture", this.onLostCapture);
     this.surface.removeEventListener("wheel", this.onWheel);
     this.surface.removeEventListener("contextmenu", this.onContextMenu);
+    window.removeEventListener("blur", this.onWindowBlur);
+    document.removeEventListener("visibilitychange", this.onVisibilityChange);
     for (const drop of this.windowReleases) drop();
     this.windowReleases = [];
     for (const id of this.pointers.keys()) {
@@ -281,7 +289,39 @@ export class ColoringBook {
     this.panning = false;
     this.pinchStart = null;
     this.panStart = null;
+    // Up to 30 full-sheet snapshots per stack: free them with the screen.
+    this.undoStack.length = 0;
+    this.redoStack.length = 0;
+    this.clipCanvas = null;
+    this.clipLabel = 0;
+    this.onHistory = null;
+    this.onPaint = null;
+    this.onSound = null;
+    this.onZoom = null;
   }
+
+  /** A hidden tab or a lost window focus may swallow pointerup. Drop every
+   *  finger so `busy` cannot stay true and stall autosave forever. */
+  private dropPointers(): void {
+    if (this.disposed || this.pointers.size === 0) return;
+    if (this.stroking) this.finishStroke();
+    for (const drop of this.windowReleases) drop();
+    this.windowReleases = [];
+    this.pointers.clear();
+    this.pointerId = null;
+    this.gesturing = false;
+    this.panning = false;
+    this.pinchStart = null;
+    this.panStart = null;
+  }
+
+  private onWindowBlur = (): void => {
+    this.dropPointers();
+  };
+
+  private onVisibilityChange = (): void => {
+    if (document.visibilityState === "hidden") this.dropPointers();
+  };
 
   /** A finger is down: autosave waits, so it never cuts a line in half. */
   get busy(): boolean {
@@ -357,6 +397,7 @@ export class ColoringBook {
 
   async load(svgUrl: string, pngUrl: string): Promise<void> {
     const source = await this.pickSource(svgUrl, pngUrl);
+    if (this.disposed) return;
     const naturalW = source.image.naturalWidth || 2560;
     const naturalH = source.image.naturalHeight || 1440;
     this.w = TARGET_WIDTH;
@@ -371,15 +412,18 @@ export class ColoringBook {
     this.scratch = makeCanvas(this.w, this.h, false);
 
     await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+    if (this.disposed) return;
     this.drawLines(source.image, source.keyWhite);
     let alpha = this.readAlpha();
     const ink = alpha.reduce((sum, value) => sum + (value > INK_ALPHA ? 1 : 0), 0) / alpha.length;
     if (ink > 0.45 && !source.keyWhite) {
       const png = await loadImage(pngUrl);
+      if (this.disposed) return;
       this.drawLines(png, true);
       alpha = this.readAlpha();
     }
     this.labels = buildRegionLabels(alpha, this.w, this.h);
+    this.labelBounds = regionBounds(this.labels, this.w, this.h);
 
     this.ready = true;
     this.layout();
@@ -494,7 +538,7 @@ export class ColoringBook {
   async restore(dataUrl: string): Promise<void> {
     if (!this.ready || !dataUrl) return;
     const image = await loadImage(dataUrl).catch(() => null);
-    if (!image) return;
+    if (!image || this.disposed) return;
     reset(this.paint.ctx);
     this.paint.ctx.clearRect(0, 0, this.w, this.h);
     this.paint.ctx.drawImage(image, 0, 0, this.w, this.h);
@@ -512,7 +556,7 @@ export class ColoringBook {
   async restoreFlattened(dataUrl: string): Promise<void> {
     if (!this.ready || !dataUrl) return;
     const image = await loadImage(dataUrl).catch(() => null);
-    if (!image) return;
+    if (!image || this.disposed) return;
     const ctx = this.scratch.ctx;
     reset(ctx);
     ctx.clearRect(0, 0, this.w, this.h);
@@ -780,29 +824,42 @@ export class ColoringBook {
     const label = nearestLabel(this.labels, this.w, this.h, x, y, this.fingerRadius());
     if (!label) return false;
     if (this.clipLabel === label && this.clipCanvas) return true;
+    const box = this.labelBounds.get(label);
+    if (!box) return false;
     this.clipLabel = label;
     const clip = this.clipCanvas ?? document.createElement("canvas");
     clip.width = this.w;
     clip.height = this.h;
     const ctx = clip.getContext("2d", { willReadFrequently: true });
     if (!ctx) return false;
-    const image = ctx.createImageData(this.w, this.h);
+    const image = ctx.createImageData(box.w, box.h);
     const data = image.data;
-    for (let i = 0; i < this.labels.length; i++) {
-      if (this.labels[i] !== label) continue;
-      const p = i * 4;
-      data[p] = 255;
-      data[p + 1] = 255;
-      data[p + 2] = 255;
-      data[p + 3] = 255;
+    for (let y = box.y; y < box.y + box.h; y++) {
+      const row = y * this.w;
+      for (let x = box.x; x < box.x + box.w; x++) {
+        if (this.labels[row + x] !== label) continue;
+        const p = ((y - box.y) * box.w + (x - box.x)) * 4;
+        data[p] = 255;
+        data[p + 1] = 255;
+        data[p + 2] = 255;
+        data[p + 3] = 255;
+      }
     }
-    ctx.putImageData(image, 0, 0);
+    ctx.putImageData(image, box.x, box.y);
     this.clipCanvas = clip;
     return true;
   }
 
   private dab(x: number, y: number): void {
     const radius = this.toolRadius();
+    if (!this.hasDab) {
+      this.strokeBox = { x0: x - radius, y0: y - radius, x1: x + radius, y1: y + radius };
+    } else {
+      this.strokeBox.x0 = Math.min(this.strokeBox.x0, x - radius);
+      this.strokeBox.y0 = Math.min(this.strokeBox.y0, y - radius);
+      this.strokeBox.x1 = Math.max(this.strokeBox.x1, x + radius);
+      this.strokeBox.y1 = Math.max(this.strokeBox.y1, y + radius);
+    }
     const ctx = this.stroke.ctx;
     reset(ctx);
     const { r, g, b } = this.rgb;
@@ -874,30 +931,54 @@ export class ColoringBook {
   private fillAt(x: number, y: number): void {
     const label = nearestLabel(this.labels, this.w, this.h, x, y, this.fingerRadius());
     if (!label) return;
-    const image = this.paint.ctx.getImageData(0, 0, this.w, this.h);
-    const changed = paintLabel(this.labels, label, image.data, this.rgb.r, this.rgb.g, this.rgb.b);
+    const box = this.labelBounds.get(label);
+    if (!box) return;
+    const image = this.paint.ctx.getImageData(box.x, box.y, box.w, box.h);
+    const changed = paintLabel(this.labels, label, image.data, this.rgb.r, this.rgb.g, this.rgb.b, {
+      ...box,
+      stride: this.w,
+    });
     if (!changed) return;
     this.pushUndo();
-    this.paint.ctx.putImageData(image, 0, 0);
+    this.paint.ctx.putImageData(image, box.x, box.y);
     this.render();
     this.emitPaint();
     this.cue("fill");
+  }
+
+  /** False when the composed stamp cannot change a single pixel: the magnet
+   *  clipped the whole stroke away, or the eraser ran over clean paper. Such
+   *  a stroke must not spend a full-sheet undo snapshot. */
+  private strokeHasEffect(): boolean {
+    const x0 = Math.max(0, Math.floor(this.strokeBox.x0));
+    const y0 = Math.max(0, Math.floor(this.strokeBox.y0));
+    const x1 = Math.min(this.w, Math.ceil(this.strokeBox.x1));
+    const y1 = Math.min(this.h, Math.ceil(this.strokeBox.y1));
+    if (x1 <= x0 || y1 <= y0) return false;
+    if (this.tool === "eraser" && !this.paintHasInk()) return false;
+    const data = this.scratch.ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] !== 0) return true;
+    }
+    return false;
   }
 
   private finishStroke(): void {
     if (!this.stroking) return;
     this.stroking = false;
     if (this.hasDab) {
-      this.pushUndo();
       const stamp = this.composeStroke();
-      const ctx = this.paint.ctx;
-      reset(ctx);
-      if (this.tool === "eraser") {
-        ctx.globalCompositeOperation = "destination-out";
-        ctx.drawImage(stamp, 0, 0);
-      } else {
-        ctx.globalAlpha = this.toolAlpha();
-        ctx.drawImage(stamp, 0, 0);
+      if (this.strokeHasEffect()) {
+        this.pushUndo();
+        const ctx = this.paint.ctx;
+        reset(ctx);
+        if (this.tool === "eraser") {
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.drawImage(stamp, 0, 0);
+        } else {
+          ctx.globalAlpha = this.toolAlpha();
+          ctx.drawImage(stamp, 0, 0);
+        }
       }
     }
     reset(this.stroke.ctx);
