@@ -9,6 +9,26 @@
   container-type: size;
 }
 
+/* Waiting for a world chunk, or asking to try again when it did not arrive. */
+.td-load {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px;
+  text-align: center;
+}
+
+.td-load__text {
+  margin: 0;
+  font: 800 20px/1.35 var(--font-ui);
+  color: var(--ink);
+}
+
 .td-board {
   position: relative;
   width: min(100cqw, calc(100cqh - 40px), 640px);
@@ -379,7 +399,12 @@
   width: min(100cqw, calc(100cqh - 132px), 560px);
 }
 .td-how {
-  padding: 6px 14px;
+  /* A comfortable touch target for a child (>= 44px), not a tiny text link. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 18px;
   border: 0;
   border-radius: 999px;
   background: var(--surface);
@@ -494,6 +519,8 @@
   .td-rays,
   .td-spark,
   .td-confetti,
+  .td-smoke,
+  .td-bubble,
   .is-alive .td-pic,
   .is-alive .td-flame {
     animation: none;

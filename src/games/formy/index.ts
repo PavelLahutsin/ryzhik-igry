@@ -10,7 +10,7 @@ import { shuffle } from "../../shared/rng";
 import { reducedMotion, useStyles } from "../../shared/style";
 import { loadSeen, markSeen } from "../../shared/seen";
 import { speakButton } from "../../shared/speak";
-import { ASK_ICONS } from "./ask-icons";
+import type { AskIcon } from "./ask-icons";
 import { demoFor, type DemoTarget } from "./demos";
 import { demoKey, FORMY_BUBBLE, FORMY_FALLBACK, FORMY_RESULT_VOICE, taskKey, taskVoice, type TaskKey } from "./voice";
 import { createAutoHint } from "../../shared/autoHint";
@@ -163,7 +163,7 @@ const SIZE_OWNER: Record<Size, { who: string; char: string; name: string }> = {
 };
 
 /** The picture of the question next to the bubble (v23). */
-const ASK_ICON: Partial<Record<TaskKey, keyof typeof ASK_ICONS>> = {
+const ASK_ICON: Partial<Record<TaskKey, AskIcon>> = {
   "family:2": "plates",
   "family:3": "plates",
   pyramid: "stairsDown",
@@ -212,9 +212,22 @@ function taskBar(level: FormLevel): { node: HTMLElement; text: string; say: (t: 
   const dotRow = el("div", { class: "fm-say__dots", attrs: { "aria-hidden": "true" } });
   const icon = ASK_ICON[key];
   const speak = speakButton(spokenTask(level));
+  // The question pictures load lazily (ask-icons.ts): the task bar shows at
+  // once, the icon arrives shortly after. A late chunk paints only a bar that
+  // is still on screen, never one left behind by a level switch.
+  const iconBox = icon ? el("span", { class: "fm-say__icon", attrs: { "aria-hidden": "true" } }) : null;
+  if (icon && iconBox) {
+    const box = iconBox;
+    void import("./ask-icons").then(
+      (m) => {
+        if (box.isConnected) box.innerHTML = m.ASK_ICONS[icon];
+      },
+      () => {},
+    );
+  }
   const node = el("div", { class: "fm-say" }, [
     el("div", { class: "fm-say__bubble" }, [
-      ...(icon ? [svgNode(ASK_ICONS[icon], "fm-say__icon")] : []),
+      ...(iconBox ? [iconBox] : []),
       el("div", { class: "fm-say__body" }, [sayText, dotRow]),
       speak.node,
     ]),
@@ -252,7 +265,7 @@ function trialNode(t: DemoTarget): HTMLElement {
  * meets a kind of task, and again after 4 s without a touch — at most 3 times
  * a level.
  */
-function trialDemo(layout: HTMLElement, level: FormLevel, later: (fn: () => void, ms: number) => void): { run: () => void; firstTime: () => void } {
+function trialDemo(layout: HTMLElement, level: FormLevel, later: (fn: () => void, ms: number) => void, listen: (target: EventTarget, type: string, fn: (event: Event) => void) => void): { run: () => void; firstTime: () => void } {
   const demo = demoFor(demoKey(level));
   let shown = 0;
   let token = 0;
@@ -264,7 +277,9 @@ function trialDemo(layout: HTMLElement, level: FormLevel, later: (fn: () => void
     box?.remove();
     box = null;
   };
-  layout.addEventListener("pointerdown", () => {
+  // Registered on the scope so a level switch removes it at once, not only
+  // when the detached layout is garbage-collected.
+  listen(layout, "pointerdown", () => {
     lastTouch = Date.now();
     stop();
   });
@@ -377,7 +392,7 @@ function play(stage: HTMLElement, level: FormLevel, index: number, api: PlayApi)
   stage.append(layout);
   // v23: Ryzhik says the task (after the game's name, if it is still being said).
   audio.say(spokenTask(level), { after: true });
-  const trial = trialDemo(layout, level, later);
+  const trial = trialDemo(layout, level, later, scope.listen);
   const total = setup.items.length;
   bar.dots(0, total);
   for (const item of setup.items) item.node.dataset.key = item.key;
@@ -732,7 +747,7 @@ function playPick(stage: HTMLElement, level: PickLevel, _index: number, api: Pla
   const layout = el("div", { class: `fm-layout fm-layout--pick fm-layout--${level.spec.kind}` }, [bar.node, question, options]);
   stage.append(layout);
   audio.say(spokenTask(level), { after: true });
-  const trial = trialDemo(layout, level, later);
+  const trial = trialDemo(layout, level, later, scope.listen);
   let buttons: HTMLButtonElement[] = [];
 
   const optionArt = (round: Round, i: number): HTMLElement => {

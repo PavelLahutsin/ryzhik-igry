@@ -49,8 +49,16 @@ function run<T>(
         try {
           const tx = db.transaction(STORE, mode);
           const request = action(tx.objectStore(STORE));
-          request.onsuccess = () => resolve(request.result as T);
-          request.onerror = () => resolve(null);
+          let result: T | null = null;
+          request.onsuccess = () => {
+            result = (request.result as T | undefined) ?? null;
+          };
+          // A write is durable only once the transaction commits. Resolving on
+          // request.onsuccess would report success for a put that the commit
+          // later aborts (quota), and an abort without a request error would
+          // leave the caller waiting forever.
+          tx.oncomplete = () => resolve(result);
+          tx.onabort = () => resolve(null);
         } catch {
           resolve(null);
         }

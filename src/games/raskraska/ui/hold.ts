@@ -92,6 +92,7 @@ export function holdButton(options: HoldOptions): HTMLButtonElement {
   button.addEventListener("keydown", (event) => {
     if ((event.key === "Enter" || event.key === " ") && !raf && !event.repeat) {
       event.preventDefault();
+      fired = false;
       startedAt = performance.now();
       button.classList.add("is-holding");
       raf = requestAnimationFrame(tick);

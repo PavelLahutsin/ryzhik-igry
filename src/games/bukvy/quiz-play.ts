@@ -17,16 +17,6 @@ const sayIf = (id: string | undefined): boolean => {
   audio.say(id);
   return true;
 };
-export function quizThumb(level: QuizLevel): HTMLElement {
-  const box = el("span", { class: "sk-thumb" });
-  if (level.kind === "abc") for (const l of level.letters) box.append(el("b", { class: "bq-thumb__l", text: l.letter }));
-  else {
-    const art = wordArt(level.rounds[0]!.word);
-    if (art) box.append(svgNode(art, "sk-thumb__i"));
-    box.append(el("b", { class: "bq-thumb__l", text: "?" }));
-  }
-  return box;
-}
 
 function bubble(text: string, voice: string, withGrow: boolean): { node: HTMLElement; say: (t: string) => void; grow: ReturnType<typeof growth> } {
   const line = el("p", { class: "sk-say__text", attrs: { "aria-live": "polite" }, text });
@@ -53,16 +43,45 @@ function playAbc(stage: HTMLElement, level: AbcLevel, api: PlayApi): () => void 
   const bar = bubble("Нажми на картинку. Я назову букву!", "v152", false);
   const heard = new Set<string>();
   const words = el("div", { class: "bq-words", attrs: { "aria-live": "polite" } });
+  // The drawn pictures load lazily; words the game already has show at once.
+  let drawn: Record<string, string> = {};
+  const artOf = (word: string): string | null => wordArt(word) ?? drawn[word] ?? null;
+  let openLetter: string | null = null;
   const cards = level.letters.map((l) => {
-    const first = wordArt(l.words[0]!.art);
     const card = el("button", { class: "bq-card", attrs: { type: "button", "aria-label": `Буква ${letterName(l.letter)}` }, on: { click: () => open(l.letter) } }, [
       el("b", { class: "bq-card__l", text: l.letter }),
-      ...(first ? [svgNode(first, "bq-card__art")] : []),
     ]);
-    return { l, card };
+    return { l, card, art: null as HTMLElement | null };
   });
+  function paintCardArt(c: (typeof cards)[number]): void {
+    const svg = artOf(c.l.words[0]!);
+    if (!svg) return;
+    const node = svgNode(svg, "bq-card__art");
+    if (c.art) c.art.replaceWith(node);
+    else c.card.append(node);
+    c.art = node;
+  }
+  function renderWords(letter: string): void {
+    const c = cards.find((x) => x.l.letter === letter)!;
+    words.replaceChildren(
+      ...c.l.words.map((word, i) => {
+        const svg = artOf(word);
+        return el("div", { class: "bq-word", style: { "--i": String(i) } as Record<string, string> }, [...(svg ? [svgNode(svg, "bq-word__art")] : []), el("span", { class: "bq-word__name", text: word })]);
+      }),
+    );
+  }
   stage.append(el("div", { class: "sk-layout bq-layout" }, [bar.node, el("div", { class: "bq-cards" }, cards.map((c) => c.card)), words]));
+  for (const c of cards) paintCardArt(c);
   audio.say("v152", { after: true });
+  void import("./abc-art").then(
+    (m) => {
+      if (scope.disposed) return;
+      drawn = m.ABC_ART;
+      for (const c of cards) paintCardArt(c);
+      if (openLetter) renderWords(openLetter);
+    },
+    () => {},
+  );
 
   function open(letter: string): void {
     const c = cards.find((x) => x.l.letter === letter)!;
@@ -70,13 +89,9 @@ function playAbc(stage: HTMLElement, level: AbcLevel, api: PlayApi): () => void 
     for (const x of cards) x.card.classList.toggle("is-open", x === c);
     replayClass(c.card, "is-tapped");
     sayName(letter);
-    bar.say(`${letter} (${letterName(letter)}) — ${c.l.words[0]!.word}`);
-    words.replaceChildren(
-      ...c.l.words.map((w, i) => {
-        const art = wordArt(w.art);
-        return el("div", { class: "bq-word", style: { "--i": String(i) } as Record<string, string> }, [...(art ? [svgNode(art, "bq-word__art")] : []), el("span", { class: "bq-word__name", text: w.word })]);
-      }),
-    );
+    bar.say(`${letter} (${letterName(letter)}) — ${c.l.words[0]!}`);
+    openLetter = letter;
+    renderWords(letter);
     heard.add(letter);
     c.card.classList.add("is-heard");
     if (heard.size === level.letters.length) {

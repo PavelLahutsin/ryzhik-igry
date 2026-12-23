@@ -35,6 +35,7 @@ vi.mock("../shared/audio", () => ({
 
 import { audio } from "../shared/audio";
 import { createScope } from "../shared/lifecycle";
+import { mountLevelGame } from "../shared/levelgame";
 import { levels as tkLevels } from "./tajnaya-kartinka/data/levels";
 import { renderGame } from "./tajnaya-kartinka/screens/game";
 import { mount as mountDomik } from "./domik/index";
@@ -197,5 +198,59 @@ describe("tochki intro: closing cancels the demo animation", () => {
     scope.dispose();
     expect(host.querySelector(".td-intro")).toBeNull();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("levelgame: leaving the world list cancels its scroll-mark frame", () => {
+  it("unmount before the next frame cancels requestAnimationFrame(mark)", async () => {
+    // Capture frames without firing them: the mark frame must be cancelled
+    // by stop(), never run against the detached list.
+    const captured: RafRec[] = [];
+    let nextId = 1000;
+    vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => {
+      const rec: RafRec = { id: nextId++, fn, fired: false, cancelled: false };
+      captured.push(rec);
+      return rec.id;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => {
+      const rec = captured.find((r) => r.id === id);
+      if (rec && !rec.fired) rec.cancelled = true;
+    });
+    HTMLElement.prototype.scrollIntoView = function scrollIntoView() {};
+    history.replaceState(null, "", "#/testworlds/");
+    const root = document.createElement("div");
+    document.body.append(root);
+    const levels = ["w1", "w2", "w3"].flatMap((w) =>
+      [1, 2].map((n) => ({ id: `${w}-${n}`, title: `Уровень ${w}-${n}`, world: w })),
+    );
+    const stop = mountLevelGame(
+      {
+        id: "testworlds",
+        title: "Миры",
+        subtitle: "Три мира",
+        levels,
+        worlds: [
+          { id: "w1", title: "Первый", color: "#ff8a3d" },
+          { id: "w2", title: "Второй", color: "#3fae6a" },
+          { id: "w3", title: "Третий", color: "#3a8fd4" },
+        ],
+        thumb: () => document.createElement("span"),
+        play: () => () => {},
+      },
+      root,
+    );
+    await vi.waitFor(() => expect(root.querySelector(".world-chips")).not.toBeNull());
+    // The only frame the world list asks for is the initial mark().
+    expect(captured.length).toBe(1);
+    expect(captured[0]!.fired).toBe(false);
+
+    stop();
+
+    expect(captured[0]!.cancelled).toBe(true);
+    // Nothing fires afterwards, and no new frame is requested.
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    expect(captured.some((r) => r.fired)).toBe(false);
+    expect(captured.length).toBe(1);
+    expect(root.querySelector(".world-chips")).toBeNull();
   });
 });

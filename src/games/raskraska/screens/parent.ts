@@ -128,6 +128,8 @@ export function renderParent(root: HTMLElement): () => void {
       if (armed) return;
       btn.classList.add("is-armed");
       timer = window.setTimeout(() => {
+        // The screen may unmount mid-hold: never arm a detached button.
+        if (!btn.isConnected) return;
         armed = true;
         btn.dataset.confirm = "1";
         btn.querySelector(".btn__label")!.textContent = "Нажмите ещё раз";
@@ -136,6 +138,9 @@ export function renderParent(root: HTMLElement): () => void {
     btn.addEventListener("pointerup", () => {
       if (!armed) disarm();
     });
+    // A cancelled touch (system gesture, scroll) must disarm too, or the
+    // timer would arm the reset and the next stray tap would wipe progress.
+    btn.addEventListener("pointercancel", disarm);
     btn.addEventListener("pointerleave", disarm);
     btn.addEventListener("click", async () => {
       if (!armed) return;

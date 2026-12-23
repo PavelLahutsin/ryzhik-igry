@@ -349,6 +349,7 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
       if (strip) {
         // The chip of the world on screen lights up (and scrolls into the strip).
         let current: HTMLElement | null = null;
+        let markFrame = 0;
         // v13: a soft fade on the side where more chips hide, so the strip shows it scrolls.
         const edges = (): void => {
           const max = strip.scrollWidth - strip.clientWidth;
@@ -356,6 +357,7 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
           strip.classList.toggle("has-less", strip.scrollLeft > 2);
         };
         const mark = (): void => {
+          if (stale()) return;
           edges();
           const line = strip.getBoundingClientRect().bottom + 24;
           let on = chips[0];
@@ -373,8 +375,11 @@ export function mountLevelGame<L extends LevelInfo>(def: LevelGameDef<L>, root: 
         for (const c of chips) c.chip.addEventListener("click", () => c.chip.blur());
         // The list may scroll inside the screen or as the whole page.
         document.addEventListener("scroll", mark, { capture: true, passive: true });
-        stopMark = () => document.removeEventListener("scroll", mark, { capture: true });
-        requestAnimationFrame(mark);
+        stopMark = () => {
+          document.removeEventListener("scroll", mark, { capture: true });
+          cancelAnimationFrame(markFrame);
+        };
+        markFrame = requestAnimationFrame(mark);
       }
       (focus as HTMLElement | null)?.scrollIntoView({ block: "center" });
     });

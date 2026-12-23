@@ -44,3 +44,27 @@ describe("стартовый бандл остаётся тонким", () => {
     });
   }
 });
+
+/**
+ * Регрессия Pass 1: CSS оболочки живёт в выпущенных .css-файлах (?url),
+ * а не строками ?inline внутри index-*.js. Иначе стартовый чанк снова
+ * потолстеет на десятки килобайт.
+ */
+describe("стартовый CSS не возвращается в index-*.js", () => {
+  const mainSource = (): string =>
+    readFileSync(resolve(SRC, "main.ts"), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/[^\n]*/g, "");
+
+  it("main.ts не импортирует base.css, overlays.css и home.css как ?inline", () => {
+    const inlineCss = [...mainSource().matchAll(/\bimport\s+(?:[^'";]*?\s+from\s+)?["']([^"']+\.css\?inline)["']/g)].map((m) => m[1]);
+    expect(inlineCss).toEqual([]);
+  });
+
+  it("main.ts подключает base/home через ?url, а overlays — обычным импортом", () => {
+    const source = mainSource();
+    expect(source).toMatch(/import\s+baseCssUrl\s+from\s+["']\.\/shared\/base\.css\?url["']/);
+    expect(source).toMatch(/import\s+homeCssUrl\s+from\s+["']\.\/home\/home\.css\?url["']/);
+    expect(source).toMatch(/import\s+["']\.\/shared\/overlays\.css["']/);
+  });
+});

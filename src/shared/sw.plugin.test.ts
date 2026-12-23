@@ -43,6 +43,19 @@ describe("collectPrecache", () => {
     }
   });
 
+  it("прекэширует все выпущенные .css оболочки: index-*, base-*, home-*", () => {
+    const bundle = makeBundle();
+    delete bundle["assets/index.css"];
+    bundle["assets/index-Bx1.css"] = asset("assets/index-Bx1.css", "body{}");
+    bundle["assets/base-Cx2.css"] = asset("assets/base-Cx2.css", "base{}");
+    bundle["assets/home-Dx3.css"] = asset("assets/home-Dx3.css", "home{}");
+    const urls = collectPrecache(bundle, publicDir).map((f) => f.url);
+    for (const url of ["assets/index-Bx1.css", "assets/base-Cx2.css", "assets/home-Dx3.css"]) {
+      expect(urls, url).toContain(url);
+    }
+    expect(urls.filter((u) => u.endsWith(".css"))).toHaveLength(3);
+  });
+
   it("не берёт audio/, ленивые игры и картинки уровней", () => {
     const urls = collectPrecache(makeBundle(), publicDir).map((f) => f.url);
     expect(urls).not.toContain("audio/voice/v01.mp3");

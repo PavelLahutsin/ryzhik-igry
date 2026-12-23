@@ -1488,27 +1488,33 @@ p {
   .paint {
     gap: 6px;
     padding: 6px;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
   }
 
   .paint > .topbar {
-    min-height: 56px;
+    min-height: 48px;
   }
 
   .paint .topbar__btn {
-    width: 64px;
-    height: 64px;
+    width: 48px;
+    height: 48px;
+  }
+
+  .paint .btn--done {
+    min-height: 48px;
+    padding: 8px 14px;
   }
 
   .dock {
-    gap: 6px;
+    gap: 4px;
   }
 
   .tools {
-    gap: 8px;
+    gap: 6px;
   }
 
   .tool {
-    min-height: 64px;
+    min-height: 56px;
     flex-direction: row;
     gap: 8px;
   }
@@ -1532,15 +1538,22 @@ p {
   }
 
   .sizes {
-    gap: 8px;
+    gap: 6px;
   }
 
   .sizes__btn {
-    min-height: 64px;
+    min-height: 56px;
   }
 
-  .tool__label {
-    font-size: 15px;
+  .magnet {
+    height: 48px;
+    min-width: 48px;
+    padding: 0 10px;
+  }
+
+  .zoomreset {
+    width: 48px;
+    height: 48px;
   }
 }
 
@@ -1842,24 +1855,42 @@ p {
 }
 
 /* A landscape phone is wider than 720px, so the tablet rule would grow the
-   tools to 88px and leave the sheet a thin strip. Keep 64px targets, let the
-   palette use two columns for the whole height, and on a wide phone put the
-   tools and the sizes on one row. */
+   tools to 88px and leave the sheet a thin strip. Keep 56px targets, let the
+   palette use two columns for the whole height, and from 640px put the tools
+   and the sizes on one row so the sheet keeps the second row's height. */
 @media (orientation: landscape) and (max-height: 560px) {
   .paint--side .tool,
   .paint--side .sizes__btn {
-    min-height: 64px;
-    height: 64px;
+    min-height: 56px;
+    height: 56px;
   }
 
   .paint--side .dock {
     max-width: none;
-    gap: 6px;
+    gap: 4px;
   }
 
   .paint--side .paint__canvas {
-    /* «В линиях» sits on the right. The sheet stays clear of it. */
-    padding-right: 148px;
+    /* «В линиях» is a round 48px chip on the right; the sheet stays clear. */
+    padding-right: 56px;
+  }
+
+  .paint--side .magnet {
+    width: 48px;
+    min-width: 48px;
+    padding: 0;
+  }
+
+  .paint--side .magnet__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   .paint--side .palette {
@@ -1870,12 +1901,12 @@ p {
   }
 }
 
-@media (orientation: landscape) and (max-height: 560px) and (min-width: 800px) {
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 640px) {
   .paint--side .dock {
     display: flex;
     flex-direction: row;
     align-items: stretch;
-    gap: 8px;
+    gap: 6px;
   }
 
   .paint--side .tools {
@@ -1886,7 +1917,12 @@ p {
   .paint--side .sizes {
     flex: 0 0 auto;
     width: auto;
-    grid-template-columns: repeat(4, 64px);
+    grid-template-columns: repeat(4, 48px);
+  }
+
+  .paint--side .sizes__btn,
+  .paint--side .sizes__clear {
+    min-width: 48px;
   }
 
   .paint--side .tool {
