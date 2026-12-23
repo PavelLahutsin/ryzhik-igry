@@ -24,8 +24,17 @@ import { resetSeen } from "../../shared/seen";
 import { levels } from "./levels";
 import { mount } from "./index";
 
-async function microtasks(): Promise<void> {
-  for (let i = 0; i < 30; i++) await Promise.resolve();
+// Настоящий setTimeout: ленивый чанк игры требует реальных macrotask-уступок,
+// пока таймеры приложения подменены фейковыми.
+const realSetTimeout = globalThis.setTimeout;
+
+async function microtasks(ready?: () => boolean): Promise<void> {
+  const rounds = ready ? 100 : 20;
+  for (let i = 0; i < rounds; i++) {
+    await new Promise<void>((r) => realSetTimeout(r, 5));
+    for (let j = 0; j < 30; j++) await Promise.resolve();
+    if (ready?.()) return;
+  }
 }
 
 function pointer(type: string, x: number, y: number): PointerEvent {
@@ -90,7 +99,7 @@ describe("mozaika play", () => {
   async function open(route: string): Promise<void> {
     history.replaceState(null, "", route);
     stop = mount(root);
-    await microtasks();
+    await microtasks(() => !!root.querySelector(".mz-area, .mz-boot-retry:not([hidden])"));
     const area = root.querySelector<HTMLElement>(".mz-area")!;
     expect(area).not.toBeNull();
     vi.spyOn(area, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 500, 900));
@@ -271,6 +280,101 @@ describe("mozaika play", () => {
     setHidden(true);
     document.dispatchEvent(new Event("visibilitychange"));
     fireResize();
+  });
+
+  it("a binned extra piece stays in the basket when the tray is laid out again", async () => {
+    unlockAllBut("m20");
+    const index = levels.findIndex((l) => l.id === "m20");
+    await open(`#/mozaika/play/${index + 1}`);
+    const basket = root.querySelector<HTMLElement>(".mz-basket")!;
+    const extra = root.querySelector<HTMLElement>(".mz-piece.is-extra:not(.is-waiting)")!;
+    const basketAt = { x: px(basket, "left") + px(basket, "width") / 2, y: px(basket, "top") + px(basket, "height") / 2 };
+    place(basket, px(basket, "left"), px(basket, "top"), px(basket, "width"), px(basket, "height"));
+    dragPiece(extra, basketAt);
+    expect(extra.classList.contains("is-binned")).toBe(true);
+
+    // A different window: the tray is scattered again and the basket moves.
+    const area = root.querySelector<HTMLElement>(".mz-area")!;
+    vi.spyOn(area, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 900, 500));
+    fireResize();
+    expect(px(extra, "left")).toBe(px(basket, "left"));
+    expect(px(extra, "top")).toBe(px(basket, "top"));
+  });
+
+  it("keyboard: Enter picks a piece up, Enter on its place puts it home", async () => {
+    await open("#/mozaika/play/1");
+    const key = (key: string): KeyboardEvent => new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+    const node = piece(0);
+    node.dispatchEvent(key("Enter"));
+    expect(node.classList.contains("is-selected")).toBe(true);
+    const board = root.querySelector<HTMLElement>(".mz-board")!;
+    const slot = root.querySelector<HTMLElement>('.mz-slot[data-index="0"]')!;
+    place(slot, px(board, "left") + px(slot, "left"), px(board, "top") + px(slot, "top"), px(slot, "width"), px(slot, "height"));
+    slot.dispatchEvent(key("Enter"));
+    expect(node.classList.contains("is-placed")).toBe(true);
+    expect(node.classList.contains("is-selected")).toBe(false);
+    expect(misses()).toBe(0);
+  });
+
+  it("keyboard: Enter turns an upside-down piece, Enter on its place puts it home", async () => {
+    unlockAllBut("m23");
+    const index = levels.findIndex((l) => l.id === "m23");
+    await open(`#/mozaika/play/${index + 1}`);
+    const key = (key: string): KeyboardEvent => new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+    const node = root.querySelector<HTMLElement>(".mz-piece.is-flipped")!;
+    const i = Number(node.dataset.index);
+    node.dispatchEvent(key("Enter"));
+    expect(node.classList.contains("is-flipped")).toBe(false);
+    expect(node.classList.contains("is-selected")).toBe(true);
+    const board = root.querySelector<HTMLElement>(".mz-board")!;
+    const slot = root.querySelector<HTMLElement>(`.mz-slot[data-index="${i}"]`)!;
+    place(slot, px(board, "left") + px(slot, "left"), px(board, "top") + px(slot, "top"), px(slot, "width"), px(slot, "height"));
+    slot.dispatchEvent(key("Enter"));
+    expect(node.classList.contains("is-placed")).toBe(true);
+    expect(misses()).toBe(0);
+  });
+
+  it("a held Enter neither picks a piece up nor puts it home", async () => {
+    await open("#/mozaika/play/1");
+    const repeat = (key: string): KeyboardEvent => new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, repeat: true });
+    const key = (key: string): KeyboardEvent => new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+    const node = piece(0);
+    const e = repeat("Enter");
+    node.dispatchEvent(e);
+    expect(e.defaultPrevented).toBe(true);
+    expect(node.classList.contains("is-selected")).toBe(false);
+
+    node.dispatchEvent(key("Enter"));
+    expect(node.classList.contains("is-selected")).toBe(true);
+    // A held key on the piece must not put it down again either.
+    node.dispatchEvent(repeat("Enter"));
+    expect(node.classList.contains("is-selected")).toBe(true);
+    // A held key on its place must not put the piece home; a fresh press does.
+    const board = root.querySelector<HTMLElement>(".mz-board")!;
+    const slot = root.querySelector<HTMLElement>('.mz-slot[data-index="0"]')!;
+    place(slot, px(board, "left") + px(slot, "left"), px(board, "top") + px(slot, "top"), px(slot, "width"), px(slot, "height"));
+    slot.dispatchEvent(repeat("Enter"));
+    expect(node.classList.contains("is-placed")).toBe(false);
+    slot.dispatchEvent(key("Enter"));
+    expect(node.classList.contains("is-placed")).toBe(true);
+    expect(misses()).toBe(0);
+  });
+
+  it("a second finger lifting off the same piece does not forget the first one", async () => {
+    await open("#/mozaika/play/1");
+    const node = piece(0);
+    place(node, px(node, "left"), px(node, "top"), px(node, "width"), px(node, "height"));
+    const box = node.getBoundingClientRect();
+    node.dispatchEvent(pointer("pointerdown", box.left + box.width / 2, box.top + box.height / 2));
+    node.dispatchEvent(pointer("pointermove", home(0).x, home(0).y));
+    expect(node.classList.contains("is-dragging")).toBe(true);
+    // A stray pointerup from another finger on the same piece.
+    node.dispatchEvent(Object.assign(new Event("pointerup", { bubbles: true, cancelable: true }), { pointerId: 2, clientX: box.left, clientY: box.top }));
+    // The first finger is still held: blur must cancel its drag.
+    window.dispatchEvent(new Event("blur"));
+    expect(node.classList.contains("is-dragging")).toBe(false);
+    expect(node.style.transform).toBe("");
+    expect(node.classList.contains("is-placed")).toBe(false);
   });
 
   it("corrupt progress storage still opens the first picture", async () => {

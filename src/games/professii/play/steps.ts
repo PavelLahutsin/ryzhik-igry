@@ -1,13 +1,13 @@
 import { audio } from "../../../shared/audio";
 import { el, replayClass } from "../../../shared/dom";
-import { draggable, type Point } from "../../../shared/drag";
+import { draggable, pickedNode, selectPiece, unpick, type Point } from "../../../shared/drag";
 import { showDrag } from "../../../shared/guide";
 import { svgNode } from "../../../shared/ui";
 import { VOICE_LINES } from "../../../shared/voice-lines";
 import { clinicScene } from "../art/clinic";
 import { catTreeScene, forestFireScene, houseFireScene } from "../art/fire";
 import { TOOLS } from "../art/tools";
-import { currentStep, dropTool, rubProgress, rubTool, startGuided, starsFor, usedUp } from "../logic";
+import { currentStep, dropTool, RUB_AMOUNT, rubProgress, rubTool, startGuided, starsFor, usedUp, type StepResult } from "../logic";
 import type { GuidedLevel, SceneId } from "../types";
 import { applyPlayStyles, calm, guideBar, mid, sceneBox, type Ctx } from "./shared";
 
@@ -61,8 +61,13 @@ export function playSteps(ctx: Ctx, level: GuidedLevel): void {
   for (const id of level.start ?? []) svg.querySelector(`[data-fx="${id}"]`)?.classList.add("is-on");
   if (!calm()) svg.classList.add("is-live");
 
-  const tray = el("div", { class: "pr-tray", attrs: { role: "list" } });
-  const layout = el("div", { class: "pr-layout" }, [guide.node, box, tray]);
+  const tray = el("div", { class: "pr-tray", attrs: { role: "group", "aria-label": "Инструменты" } });
+  // Pick / cancel / result for the screen reader (the guide bubble already speaks the step).
+  const status = el("p", { class: "pr-sr", attrs: { role: "status", "aria-live": "polite" } });
+  const announce = (text: string): void => {
+    status.textContent = text;
+  };
+  const layout = el("div", { class: "pr-layout" }, [guide.node, box, tray, status]);
   stage.append(layout);
 
   const zonesAt = (p: Point): string[] =>
@@ -107,8 +112,18 @@ export function playSteps(ctx: Ctx, level: GuidedLevel): void {
       if (t && !t.classList.contains("is-used")) {
         t.classList.add("is-used");
         t.setAttribute("aria-hidden", "true");
-        later(() => (t.hidden = true), calm() ? 0 : 450);
+        t.tabIndex = -1;
+        later(() => {
+          const held = document.activeElement === t;
+          t.hidden = true;
+          if (held) focusTool(t, 1);
+        }, calm() ? 0 : 450);
       }
+    }
+    // The tool that just finished was the focused one: walk on, never drop to <body>.
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && tray.contains(active) && (active.hidden || active.classList.contains("is-used"))) {
+      focusTool(active, 1);
     }
     if (g.step >= level.steps.length) {
       finished = true;
@@ -128,9 +143,65 @@ export function playSteps(ctx: Ctx, level: GuidedLevel): void {
     } else sayStep();
   }
 
+  /** What a drop says — shared by the pointer drag and the keyboard apply. */
+  function resolveDrop(node: HTMLElement, res: StepResult): void {
+    if (res === "next" || res === "finish") {
+      stepDone();
+    } else if (res === "wrong-tool") {
+      const cur = currentStep(level.steps, g);
+      if (!cur) return;
+      audio.play("boing");
+      guide.say(cur.say);
+      replayClass(node, "is-wrong");
+      later(() => !finished && sayStep(), 2600);
+    } else if (res === "wrong-place") {
+      const cur = currentStep(level.steps, g);
+      if (!cur) return;
+      audio.play("miss");
+      guide.say("Почти! Попробуй вот сюда.");
+      const z = svg.querySelector(`[data-zone="${cur.zone}"]`);
+      if (z) replayClass(z, "is-show");
+      later(() => !finished && guideHand(), 350);
+    } else if (res === "rubbing") {
+      guide.say("Води туда-сюда, не отпуская!");
+    }
+  }
+
+  /** Enter on a picked tool: apply it to the current step's zone, same rules as a drop. */
+  function keyboardApply(node: HTMLElement, id: string): void {
+    if (finished) return;
+    const cur = currentStep(level.steps, g);
+    if (!cur) return;
+    node.classList.remove("is-busy");
+    if (cur.kind === "rub" && cur.tool === id) {
+      // No finger to wiggle back and forth: one press rubs the whole step clean.
+      const need = (cur.amount ?? RUB_AMOUNT) - g.rub;
+      const res = rubTool(level.steps, g, id, [cur.zone], Math.max(0, need));
+      svg.querySelectorAll<SVGElement>(`[data-life="${cur.zone}"]`).forEach((n) => n.style.setProperty("--life", "0"));
+      resolveDrop(node, res);
+    } else {
+      resolveDrop(node, dropTool(level.steps, g, id, [cur.zone]));
+    }
+  }
+
+  /** Arrow keys walk the tray, skipping tools that are used up or hidden. */
+  function focusTool(from: HTMLElement, dir: 1 | -1): void {
+    const tools = [...tray.querySelectorAll<HTMLElement>(".pr-tool")].filter(
+      (t) => !t.hidden && !t.classList.contains("is-used"),
+    );
+    if (tools.length === 0) return;
+    const i = tools.indexOf(from);
+    // The tool we came from is used up or hidden: start at the first free one.
+    if (i < 0) {
+      tools[0]!.focus();
+      return;
+    }
+    tools[(i + dir + tools.length) % tools.length]?.focus();
+  }
+
   for (const id of level.tools) {
     const tool = TOOLS[id]!;
-    const node = el("div", { class: "pr-tool", attrs: { role: "listitem", "aria-label": tool.name, "data-tool": id } }, [
+    const node = el("div", { class: "pr-tool", attrs: { role: "button", tabindex: "0", "aria-label": tool.name, "data-tool": id } }, [
       svgNode(tool.art, "pr-tool__art"),
       el("span", { class: "pr-tool__name", text: tool.name }),
     ]);
@@ -170,29 +241,39 @@ export function playSteps(ctx: Ctx, level: GuidedLevel): void {
           if (finished) return false;
           // A rub already finished this step mid-drag: lifting the tool is not a new try.
           if (g.step !== stepAtStart) return false;
-          const zones = zonesAt(p);
-          const cur = currentStep(level.steps, g);
-          const res = dropTool(level.steps, g, id, zones);
-          if (res === "next" || res === "finish") {
-            stepDone();
-          } else if (res === "wrong-tool" && cur) {
-            audio.play("boing");
-            guide.say(cur.say);
-            replayClass(node, "is-wrong");
-            later(() => !finished && sayStep(), 2600);
-          } else if (res === "wrong-place" && cur) {
-            audio.play("miss");
-            guide.say("Почти! Попробуй вот сюда.");
-            const z = svg.querySelector(`[data-zone="${cur.zone}"]`);
-            if (z) replayClass(z, "is-show");
-            later(() => !finished && guideHand(), 350);
-          } else if (res === "rubbing") {
-            guide.say("Води туда-сюда, не отпуская!");
-          }
+          resolveDrop(node, dropTool(level.steps, g, id, zonesAt(p)));
           return false;
         },
       }),
     );
+
+    // Keyboard play: Enter/Space picks the tool up, Enter/Space again applies it
+    // to the current step, Escape puts it down, arrows walk the tray.
+    ctx.scope.listen(node, "keydown", (e: Event) => {
+      const ke = e as KeyboardEvent;
+      if (ke.repeat) return;
+      const key = ke.key;
+      if (key === "Enter" || key === " ") {
+        ke.preventDefault();
+        if (finished || node.hidden || node.classList.contains("is-used")) return;
+        audio.unlock();
+        if (pickedNode() === node) {
+          keyboardApply(node, id);
+          unpick();
+        } else if (selectPiece(node)) {
+          audio.play("pick");
+          announce(`«${tool.name}» в лапке. Enter — применить, Esc — отложить.`);
+        }
+      } else if (key === "Escape") {
+        if (pickedNode() === node) {
+          unpick();
+          announce("Инструмент снова на полке.");
+        }
+      } else if (key === "ArrowRight" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowUp") {
+        ke.preventDefault();
+        focusTool(node, key === "ArrowRight" || key === "ArrowDown" ? 1 : -1);
+      }
+    });
   }
 
   // The browser took the touch away mid-rub: drop the «rubbing» highlight too.

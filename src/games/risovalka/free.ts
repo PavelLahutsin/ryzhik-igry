@@ -8,44 +8,13 @@ import { el } from "../../shared/dom";
 import { createScope } from "../../shared/lifecycle";
 import { navigateGame } from "../../shared/router";
 import { confirmLeave, toolbar } from "../../shared/ui";
+import { BRUSH, COLORS } from "./free-card";
+
+// The palette data and the list card live in free-card.ts (part of the entry);
+// only the drawing sheet below is lazy. Re-exported so existing imports keep working.
+export { BRUSH, COLORS, freeCard } from "./free-card";
 
 const GAME = "risovalka";
-
-export const COLORS: ReadonlyArray<[string, string]> = [
-  ["#e8463a", "Красный"],
-  ["#ff8a3d", "Оранжевый"],
-  ["#ffc93c", "Жёлтый"],
-  ["#5fbf4e", "Зелёный"],
-  ["#3a8fd4", "Синий"],
-  ["#9b6cd8", "Фиолетовый"],
-  ["#f27aa0", "Розовый"],
-  ["#3b2e25", "Чёрный"],
-];
-
-/** Brush widths, in CSS pixels of the page (scaled to the canvas). */
-export const BRUSH = { thin: 8, thick: 22, eraser: 34 } as const;
-
-/** The card on top of the level list that opens the free mode. */
-export function freeCard(): HTMLElement {
-  return el(
-    "button",
-    {
-      class: "rv-freecard",
-      attrs: { type: "button" },
-      on: {
-        click: () => {
-          audio.unlock();
-          audio.play("tap");
-          navigateGame(GAME, "/free");
-        },
-      },
-    },
-    [
-      el("span", { class: "rv-freecard__dots", attrs: { "aria-hidden": "true" } }, COLORS.slice(0, 5).map(([c]) => el("i", { style: { background: c } }))),
-      el("span", { class: "rv-freecard__text" }, [el("b", { text: "Свободное рисование" }), el("span", { text: "Рисуй что хочешь, любыми цветами" })]),
-    ],
-  );
-}
 
 export function freeRoute(root: HTMLElement): () => void {
   document.body.dataset.route = "play";
@@ -113,6 +82,13 @@ export function freeRoute(root: HTMLElement): () => void {
   let scale = 1;
   let last: { x: number; y: number } | null = null;
   let pointer: number | null = null;
+  const release = (id: number): void => {
+    try {
+      canvas.releasePointerCapture?.(id);
+    } catch {
+      // the capture is already gone: nothing to release
+    }
+  };
   function clearLabel(): void {
     const label = saved ? "Вернуть рисунок" : "Чистый лист";
     clear.setAttribute("aria-label", label);
@@ -206,6 +182,15 @@ export function freeRoute(root: HTMLElement): () => void {
   };
   const up = (e: PointerEvent): void => {
     if (e.pointerId !== pointer) return;
+    release(e.pointerId);
+    pointer = null;
+    last = null;
+    ink = copy();
+  };
+  // The browser took the capture away mid-stroke (a system gesture, the node
+  // leaving the page): end the line so the next touch starts fresh.
+  const lost = (e: PointerEvent): void => {
+    if (e.pointerId !== pointer) return;
     pointer = null;
     last = null;
     ink = copy();
@@ -215,16 +200,22 @@ export function freeRoute(root: HTMLElement): () => void {
   canvas.addEventListener("pointermove", move);
   canvas.addEventListener("pointerup", up);
   canvas.addEventListener("pointercancel", up);
+  canvas.addEventListener("lostpointercapture", lost);
   scope.add(() => {
+    if (pointer !== null) release(pointer);
+    pointer = null;
+    last = null;
     canvas.removeEventListener("pointerdown", down);
     canvas.removeEventListener("pointermove", move);
     canvas.removeEventListener("pointerup", up);
     canvas.removeEventListener("pointercancel", up);
+    canvas.removeEventListener("lostpointercapture", lost);
   });
   // Focus lost mid-stroke (app switch, a system gesture): the finger counts
   // as lifted, so the next touch starts a fresh line instead of being ignored.
   const interrupt = (): void => {
     if (pointer === null) return;
+    release(pointer);
     pointer = null;
     last = null;
     ink = copy();

@@ -430,3 +430,135 @@ describe("«Тайная картинка» — игровой экран", () =
     expect(root.querySelector(".screen--game")).toBeNull();
   });
 });
+
+describe("«Тайная картинка» — смена масштаба экрана", () => {
+  let root: HTMLElement;
+  let stop: (() => void) | undefined;
+  let ratio = 1;
+  const queries: Array<{ query: string; handlers: Set<() => void> }> = [];
+
+  function fakeMatchMedia(query: string): MediaQueryList {
+    const entry = { query, handlers: new Set<() => void>() };
+    queries.push(entry);
+    return {
+      matches: false,
+      addEventListener: (_type: string, fn: () => void) => void entry.handlers.add(fn),
+      removeEventListener: (_type: string, fn: () => void) => void entry.handlers.delete(fn),
+    } as unknown as MediaQueryList;
+  }
+
+  const fire = (index: number): void => {
+    for (const fn of [...queries[index]!.handlers]) fn();
+  };
+
+  beforeEach(() => {
+    queries.length = 0;
+    ratio = 1;
+    localStorage.clear();
+    history.replaceState(null, "", "#/tajnaya-kartinka/game/ryzhik-zmey");
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date", "requestAnimationFrame", "cancelAnimationFrame", "performance"],
+    });
+    vi.stubGlobal("matchMedia", vi.fn(fakeMatchMedia));
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    Object.defineProperty(window, "devicePixelRatio", { configurable: true, get: () => ratio });
+    root = document.body.appendChild(document.createElement("div"));
+  });
+
+  afterEach(() => {
+    stop?.();
+    stop = undefined;
+    root.remove();
+    document.body.replaceChildren();
+    Reflect.deleteProperty(window, "devicePixelRatio");
+    history.replaceState(null, "", "#/");
+    localStorage.clear();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("новый масштаб: поле пересчитывается, слушатель перевешивается на него", async () => {
+    stop = renderGame(root, "ryzhik-zmey");
+    await microtasks();
+    expect(queries.map((q) => q.query)).toEqual(["(resolution: 1dppx)"]);
+    expect(queries[0]!.handlers.size).toBe(1);
+    const canvas = root.querySelector<HTMLCanvasElement>("canvas.field")!;
+    canvas.style.width = "";
+    ratio = 2;
+    fire(0);
+    expect(canvas.style.width).toMatch(/px$/);
+    expect(queries.map((q) => q.query)).toEqual(["(resolution: 1dppx)", "(resolution: 2dppx)"]);
+    expect(queries[0]!.handlers.size).toBe(0);
+    expect(queries[1]!.handlers.size).toBe(1);
+  });
+
+  it("после ухода слушатель снят и смена масштаба ничего не делает", async () => {
+    stop = renderGame(root, "ryzhik-zmey");
+    await microtasks();
+    stop!();
+    stop = undefined;
+    expect(queries[0]!.handlers.size).toBe(0);
+    const canvas = root.querySelector<HTMLCanvasElement>("canvas.field");
+    ratio = 3;
+    fire(0);
+    expect(queries).toHaveLength(1);
+    expect(canvas).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("canvas.width отражает новый devicePixelRatio", async () => {
+    stop = renderGame(root, "ryzhik-zmey");
+    await microtasks();
+    const canvas = root.querySelector<HTMLCanvasElement>("canvas.field")!;
+    const before = canvas.width;
+    expect(before).toBeGreaterThan(0);
+    ratio = 2;
+    fire(0);
+    expect(canvas.width).toBe(before * 2);
+  });
+
+  it("запоздалое событие смены масштаба после ухода ничего не делает", async () => {
+    stop = renderGame(root, "ryzhik-zmey");
+    await microtasks();
+    const late = [...queries[0]!.handlers][0]!;
+    const canvas = root.querySelector<HTMLCanvasElement>("canvas.field")!;
+    const before = canvas.width;
+    stop!();
+    stop = undefined;
+    ratio = 3;
+    late();
+    expect(canvas.width).toBe(before);
+    expect(queries).toHaveLength(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("без matchMedia игра открывается без ошибки", async () => {
+    vi.stubGlobal("matchMedia", undefined);
+    stop = renderGame(root, "ryzhik-zmey");
+    await microtasks();
+    expect(root.querySelector("canvas.field")).not.toBeNull();
+    expect(queries).toHaveLength(0);
+  });
+
+  it("старый Safari: addListener тоже снимается при уходе", async () => {
+    const legacy: Array<{ query: string; fns: Set<() => void> }> = [];
+    vi.stubGlobal("matchMedia", vi.fn((query: string) => {
+      const entry = { query, fns: new Set<() => void>() };
+      legacy.push(entry);
+      return {
+        matches: false,
+        addListener: (fn: () => void) => void entry.fns.add(fn),
+        removeListener: (fn: () => void) => void entry.fns.delete(fn),
+      };
+    }));
+    stop = renderGame(root, "ryzhik-zmey");
+    await microtasks();
+    expect(legacy).toHaveLength(1);
+    expect(legacy[0]!.fns.size).toBe(1);
+    stop!();
+    stop = undefined;
+    expect(legacy[0]!.fns.size).toBe(0);
+  });
+});

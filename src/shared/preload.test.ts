@@ -120,7 +120,10 @@ describe("bootWhenReady", () => {
     expect(host.getAttribute("aria-busy")).toBe("true");
     expect(host.querySelector(".boot")).toBeNull();
 
-    await vi.advanceTimersByTimeAsync(200);
+    // The line appears only after BOOT_AFTER_MS (180 ms), not a tick earlier.
+    await vi.advanceTimersByTimeAsync(179);
+    expect(host.querySelector(".boot")).toBeNull();
+    await vi.advanceTimersByTimeAsync(1);
     expect(host.querySelector(".boot__text")?.textContent).toBe("Секундочку…");
     expect(host.querySelector(".keep")?.textContent).toBe("Игра");
 
@@ -212,5 +215,50 @@ describe("bootWhenReady", () => {
     expect(vi.getTimerCount()).toBe(0);
     await vi.advanceTimersByTimeAsync(1000);
     expect(host2.querySelector(".boot")).toBeNull();
+  });
+
+  it("removes only its own overlay, never a .boot the game painted itself", async () => {
+    vi.useFakeTimers();
+    const host = document.body.appendChild(document.createElement("div"));
+    host.innerHTML = '<img src="/fox.webp">';
+    const gameBoot = host.appendChild(document.createElement("div"));
+    gameBoot.className = "boot";
+    bootWhenReady(host, [], new Promise(() => {}));
+    expect(host.contains(gameBoot)).toBe(true);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(host.querySelectorAll(":scope > .boot")).toHaveLength(2);
+    // A later call replaces the earlier wait: its overlay goes, the game's stays.
+    const second = bootWhenReady(host, [], new Promise(() => {}));
+    expect(host.querySelectorAll(":scope > .boot")).toHaveLength(1);
+    expect(host.querySelector(".boot")).toBe(gameBoot);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(host.querySelectorAll(":scope > .boot")).toHaveLength(2);
+    second.stop();
+    expect(host.querySelector(".boot")).toBe(gameBoot);
+    expect(host.classList.contains("is-booting")).toBe(false);
+    expect(host.getAttribute("aria-busy")).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("completion removes only its own overlay: the game's .boot stays on screen", async () => {
+    vi.useFakeTimers();
+    const host = document.body.appendChild(document.createElement("div"));
+    host.innerHTML = '<img src="/fox.webp">';
+    const gameBoot = host.appendChild(document.createElement("div"));
+    gameBoot.className = "boot";
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const done = bootWhenReady(host, [], gate);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(host.querySelectorAll(":scope > .boot")).toHaveLength(2);
+    release();
+    await done;
+    expect(host.querySelectorAll(":scope > .boot")).toHaveLength(1);
+    expect(host.querySelector(".boot")).toBe(gameBoot);
+    expect(host.classList.contains("is-booting")).toBe(false);
+    expect(host.getAttribute("aria-busy")).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

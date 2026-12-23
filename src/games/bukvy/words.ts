@@ -7,7 +7,7 @@
  */
 import { OBJECTS } from "../../shared/objects";
 import { artImg, hasArt } from "../../shared/art";
-import { SHAPES } from "../teni/shapes";
+import { getShape } from "../teni/shape-registry";
 
 const O = `stroke="#3b2e25" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"`;
 const f = (c: string): string => `fill="${c}" ${O}`;
@@ -117,7 +117,7 @@ for (const [k, pic] of Object.entries({ hedgehog: "hedgehog", beetle: "beetle", 
 
 export type WordArt = { word: string; svg: string };
 
-const shape = (id: string): string => SHAPES[id]!.svg;
+const shape = (id: string): string => (hasArt(id) ? artImg(id) : (getShape(id)?.svg ?? ""));
 
 /** Letter → its word and picture. Every one of the 33 letters is here. */
 export const WORDS: Record<string, WordArt> = {

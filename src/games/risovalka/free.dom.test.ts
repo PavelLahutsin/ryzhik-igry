@@ -207,6 +207,46 @@ describe("free drawing route", () => {
     expect(f.ctx.arc).toHaveBeenCalledTimes(2);
   });
 
+  it("lostpointercapture ends the stroke; a foreign pointerId is ignored", () => {
+    const f = mountFree();
+    f.send("pointerdown", 1, 20, 20);
+    f.send("pointermove", 1, 40, 20);
+    // The browser took the capture from another pointer: the stroke lives on.
+    f.send("lostpointercapture", 2, 40, 20);
+    f.send("pointermove", 1, 60, 20);
+    expect(f.ctx.lineTo).toHaveBeenCalledTimes(2);
+    // Our own capture is gone: the line ends, the next touch starts fresh.
+    f.send("lostpointercapture", 1, 60, 20);
+    f.send("pointermove", 1, 80, 20);
+    expect(f.ctx.lineTo).toHaveBeenCalledTimes(2);
+    f.send("pointerdown", 2, 100, 100);
+    expect(f.ctx.arc).toHaveBeenCalledTimes(2);
+    f.send("pointermove", 2, 130, 100);
+    expect(f.ctx.lineTo).toHaveBeenLastCalledWith(130, 100);
+  });
+
+  it("pointerup, blur and dispose release the pointer capture", () => {
+    const f = mountFree();
+    const set = vi.fn();
+    const release = vi.fn();
+    f.canvas.setPointerCapture = set;
+    f.canvas.releasePointerCapture = release;
+    f.send("pointerdown", 1, 20, 20);
+    expect(set).toHaveBeenCalledWith(1);
+    f.send("pointerup", 1, 40, 20);
+    expect(release).toHaveBeenCalledWith(1);
+    // A stroke interrupted by blur gives the capture back too.
+    f.send("pointerdown", 1, 60, 60);
+    window.dispatchEvent(new Event("blur"));
+    expect(release).toHaveBeenCalledTimes(2);
+    expect(release).toHaveBeenLastCalledWith(1);
+    // Closing the sheet mid-stroke releases it as well.
+    f.send("pointerdown", 1, 80, 80);
+    f.stop();
+    expect(release).toHaveBeenCalledTimes(3);
+    expect(release).toHaveBeenLastCalledWith(1);
+  });
+
   it("dispose removes listeners, disconnects the observer and releases the canvas backing store", () => {
     const f = mountFree();
     f.send("pointerdown", 1, 20, 20);

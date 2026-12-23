@@ -229,6 +229,34 @@
   background: var(--orange);
 }
 
+/* «Ещё раз» when the scenery or the reaction face chunk failed to load. */
+.kt-scene-retry,
+.kt-face-retry {
+  position: absolute;
+  z-index: 6;
+  min-height: var(--tap, 44px);
+  min-width: var(--tap, 44px);
+}
+.kt-scene-retry { left: 10px; bottom: 10px; }
+.kt-face-retry { right: 10px; top: 10px; }
+
+/* Keyboard play: the focused piece, tool or guest is easy to see. */
+.kt-food:focus-visible,
+.kt-tool:focus-visible,
+.kt-bin:focus-visible,
+.kt-guest__stand:focus-visible,
+.kt-picker__btn:focus-visible {
+  outline: 4px solid var(--yellow);
+  outline-offset: 3px;
+}
+.kt-food:focus:not(:focus-visible),
+.kt-tool:focus:not(:focus-visible),
+.kt-bin:focus:not(:focus-visible),
+.kt-guest__stand:focus:not(:focus-visible),
+.kt-picker__btn:focus:not(:focus-visible) {
+  outline: none;
+}
+
 /* reactions on the guest */
 .kt-guest__fig.is-hop { animation: kt-hop 600ms cubic-bezier(0.3, 1.4, 0.5, 1); }
 .kt-guest__fig.is-chew { animation: kt-chew 300ms ease-in-out 3; }

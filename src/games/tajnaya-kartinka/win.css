@@ -1,0 +1,229 @@
+/* «Тайная картинка»: the win card (picture, stars, confetti, actions).
+   Lazy sheet — loaded with screens/win.ts. Base + entry sheets come first. */
+
+.screen--win .win__art-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.win__art {
+  width: 100%;
+  height: 100%;
+  max-height: min(70vh, 720px);
+  object-fit: contain;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.win__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.stars {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.star {
+  width: 24px;
+  height: 24px;
+  fill: #eadcc8;
+}
+
+.star.is-on {
+  fill: #ffc12e;
+  stroke: #e08a00;
+  stroke-width: 1.5;
+}
+
+/* v29: the stars are painted pictures; a star not won yet is grey and pale. */
+img.star {
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+img.star:not(.is-on) {
+  filter: grayscale(1) opacity(0.35);
+}
+
+.stars--big .star {
+  width: 64px;
+  height: 64px;
+}
+
+.stars--big .star.is-on {
+  animation: star-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+
+.stars--big .star:nth-child(2) {
+  animation-delay: 0.25s;
+}
+
+.stars--big .star:nth-child(3) {
+  animation-delay: 0.5s;
+}
+
+@keyframes star-pop {
+  from {
+    transform: scale(0) rotate(-40deg);
+  }
+  to {
+    transform: scale(1) rotate(0);
+  }
+}
+
+/* Win */
+.screen--win .win__art-wrap {
+  position: relative;
+}
+
+.win__art {
+  animation: win-in 0.7s cubic-bezier(0.2, 1.35, 0.4, 1);
+}
+
+@keyframes win-in {
+  0% {
+    transform: scale(0.84) rotate(-2deg);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
+}
+
+.win__card {
+  align-self: center;
+  flex: none;
+  gap: 8px;
+  padding: 16px;
+}
+
+.win__stars {
+  min-height: 56px;
+}
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti i {
+  position: absolute;
+  top: -20px;
+  width: 12px;
+  height: 18px;
+  border-radius: 40% 40% 40% 8px;
+  opacity: 0;
+  animation: confetti-fall 2.6s ease-in 1 forwards;
+}
+
+.confetti i:nth-child(3n) {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+}
+
+.confetti i:nth-child(3n + 1) {
+  border-radius: 3px 12px;
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(70vh) rotate(540deg);
+  }
+}
+
+/* v13: phones sideways — the picture on the left, the win card on the right. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .screen--win {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .screen--win > .toolbar {
+    grid-column: 1 / -1;
+  }
+  .screen--win .win__art-wrap {
+    height: 100%;
+  }
+  .win__card {
+    gap: 4px;
+    padding: 12px;
+  }
+  .win__card .praise__title {
+    font-size: 26px;
+  }
+  .win__card .stars--big .star {
+    width: 40px;
+    height: 40px;
+  }
+  .win__stars {
+    min-height: 44px;
+  }
+  .win__card .btn {
+    min-height: 56px;
+    font-size: 18px;
+  }
+}
+
+.screen--win .win__art {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(48vh, 560px);
+  border-radius: 28px;
+  background: #fffaf4;
+  box-shadow:
+    0 0 0 6px #fff,
+    0 0 0 12px #ffe3a8,
+    var(--shadow-card);
+}
+
+.screen--win .praise__why {
+  background: #fff4d4;
+  box-shadow: inset 0 0 0 2px #ffd98a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti i,
+  .stars--big .star.is-on,
+  .win__art {
+    animation: none;
+  }
+  .confetti {
+    display: none;
+  }
+  .win__art {
+    transition: none;
+  }
+}
+
+[data-motion="reduced"] .confetti i,
+[data-motion="reduced"] .stars--big .star.is-on,
+[data-motion="reduced"] .win__art {
+  animation: none;
+}
+
+[data-motion="reduced"] .confetti {
+  display: none;
+}
+
+[data-motion="reduced"] .win__art {
+  transition: none;
+}

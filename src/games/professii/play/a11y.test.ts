@@ -1,7 +1,8 @@
 /**
- * «Профессии»: «Спасатель бережёт дом» играется с клавиатуры (Enter/Space,
- * без повторов от зажатой клавиши), слушатели снимаются при уходе, а
- * спокойное движение (calm) убирает живую анимацию сцены.
+ * «Профессии»: «Спасатель бережёт дом», полка магазина и монетки играются с
+ * клавиатуры (Enter/Space, без повторов от зажатой клавиши), фокус не падает
+ * на <body>, когда вещь исчезает, слушатели снимаются при уходе, а спокойное
+ * движение (calm) убирает живую анимацию сцены.
  * @vitest-environment jsdom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,11 +24,17 @@ vi.mock("../../../shared/audio", () => ({
   },
 }));
 
+import { audio } from "../../../shared/audio";
+import { pickedNode } from "../../../shared/drag";
 import { createScope, type Scope } from "../../../shared/lifecycle";
 import type { PlayApi } from "../../../shared/levelgame";
+import { doctor } from "../data/doctor";
 import { safety } from "../data/safety";
+import { shop } from "../data/shop";
 import { playSafety } from "./safety";
+import { playShop } from "./shop";
 import { calm } from "./shared";
+import { playSteps } from "./steps";
 
 const origAnimate = Element.prototype.animate;
 const origBBox = (SVGElement.prototype as unknown as Record<string, unknown>).getBBox;
@@ -174,5 +181,271 @@ describe("спокойное движение (calm)", () => {
     expect(calm()).toBe(true);
     openKitchen();
     expect(stage.querySelector(".pr-scene svg")!.classList.contains("is-live")).toBe(false);
+  });
+});
+
+function keyOn(node: Element, key: string, repeat = false): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", { key, repeat, bubbles: true, cancelable: true });
+  node.dispatchEvent(event);
+  return event;
+}
+
+describe("«Продавец собирает корзинку» — игра с клавиатуры", () => {
+  const shelfItem = (id: string): HTMLElement => stage.querySelector<HTMLElement>(`.pr-shelf__item[data-id="${id}"]`)!;
+  const coinList = (): HTMLElement[] => [...stage.querySelectorAll<HTMLElement>(".pr-coin")];
+  const freeCoin = (): HTMLElement => stage.querySelector<HTMLElement>(".pr-coin:not(.is-placed)")!;
+  const tillCount = (): string => stage.querySelector(".pr-till__count")?.textContent ?? "";
+
+  function openShop(): void {
+    playShop({ stage, api, later: scope.later, scope }, shop[0]!);
+  }
+
+  async function payTime(): Promise<void> {
+    for (const id of ["apple", "banana", "carrot"]) keyOn(shelfItem(id), "Enter");
+    await vi.advanceTimersByTimeAsync(900);
+  }
+
+  it("Enter на вещи с полки берёт её, как касание", () => {
+    openShop();
+    const event = keyOn(shelfItem("apple"), "Enter");
+    expect(event.defaultPrevented).toBe(true);
+    expect(stage.querySelectorAll(".pr-basket__item")).toHaveLength(1);
+    expect(stage.querySelector('.pr-list__row[data-id="apple"]')?.classList.contains("is-done")).toBe(true);
+    expect(shelfItem("apple").classList.contains("is-taken")).toBe(true);
+  });
+
+  it("Space тоже берёт, а зажатая клавиша не повторяет", () => {
+    openShop();
+    const held = keyOn(shelfItem("banana"), " ", true);
+    expect(held.defaultPrevented).toBe(false);
+    expect(stage.querySelectorAll(".pr-basket__item")).toHaveLength(0);
+    keyOn(shelfItem("banana"), " ");
+    expect(stage.querySelectorAll(".pr-basket__item")).toHaveLength(1);
+  });
+
+  it("взятая вещь повторно с клавиатуры не берётся", () => {
+    openShop();
+    keyOn(shelfItem("apple"), "Enter");
+    vi.mocked(audio.play).mockClear();
+    keyOn(shelfItem("apple"), "Enter");
+    expect(stage.querySelectorAll(".pr-basket__item")).toHaveLength(1);
+    expect(audio.play).not.toHaveBeenCalledWith("boing");
+  });
+
+  it("чужая вещь с клавиатуры — такой же мягкий промах", () => {
+    openShop();
+    keyOn(shelfItem("pear"), "Enter");
+    expect(audio.play).toHaveBeenCalledWith("boing");
+    expect(stage.querySelector(".pr-guide__text")?.textContent).toBe("Груша? Этого нет в списке.");
+    expect(stage.querySelectorAll(".pr-basket__item")).toHaveLength(0);
+  });
+
+  it("монетки — кнопки с фокусом; Enter кладёт монетку в кассу", async () => {
+    openShop();
+    await payTime();
+    const list = coinList();
+    expect(list).toHaveLength(5);
+    for (const coin of list) {
+      expect(coin.getAttribute("role")).toBe("button");
+      expect(coin.getAttribute("tabindex")).toBe("0");
+    }
+    list[0]!.focus();
+    const event = keyOn(list[0]!, "Enter");
+    expect(event.defaultPrevented).toBe(true);
+    expect(tillCount()).toBe("1");
+    expect(list[0]!.classList.contains("is-placed")).toBe(true);
+    // Исчезнувшая монетка не роняет фокус на <body>.
+    expect(document.activeElement).toBe(list[1]);
+  });
+
+  it("зажатый Enter не кладёт монетку дважды", async () => {
+    openShop();
+    await payTime();
+    const coin = freeCoin();
+    coin.focus();
+    const held = keyOn(coin, "Enter", true);
+    expect(held.defaultPrevented).toBe(false);
+    expect(tillCount()).toBe("0");
+  });
+
+  it("стрелки ходят по монеткам и обходят положенные", async () => {
+    openShop();
+    await payTime();
+    const list = coinList();
+    list[0]!.focus();
+    keyOn(list[0]!, "ArrowRight");
+    expect(document.activeElement).toBe(list[1]);
+    keyOn(list[1]!, "ArrowLeft");
+    expect(document.activeElement).toBe(list[0]);
+    keyOn(list[0]!, "Enter");
+    keyOn(list[1]!, "ArrowLeft");
+    expect(document.activeElement).toBe(list[4]);
+  });
+
+  it("последняя монетка: фокус на кассе, победа один раз", async () => {
+    openShop();
+    await payTime();
+    for (let i = 0; i < 3; i++) {
+      const coin = freeCoin();
+      coin.focus();
+      keyOn(coin, "Enter");
+    }
+    expect(tillCount()).toBe("3");
+    expect(document.activeElement).toBe(stage.querySelector(".pr-till"));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(api.win).toHaveBeenCalledTimes(1);
+    // Запасные монетки после оплаты ничего не делают.
+    const spare = freeCoin();
+    spare.focus();
+    keyOn(spare, "Enter");
+    expect(tillCount()).toBe("3");
+  });
+
+  it("после ухода клавиши больше ничего не берут", async () => {
+    openShop();
+    scope.dispose();
+    keyOn(shelfItem("apple"), "Enter");
+    expect(stage.querySelectorAll(".pr-basket__item")).toHaveLength(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("после ухода монетки не кладутся в кассу", async () => {
+    openShop();
+    await payTime();
+    scope.dispose();
+    const coin = freeCoin();
+    keyOn(coin, "Enter");
+    expect(tillCount()).toBe("0");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("«Ветеринар лечит» — клавиатура и фокус в лотке", () => {
+  const toolNode = (id: string): HTMLElement => stage.querySelector<HTMLElement>(`.pr-tool[data-tool="${id}"]`)!;
+
+  function openClinic(): void {
+    playSteps({ stage, api, later: scope.later, scope }, doctor[0]!);
+  }
+
+  it("Enter берёт инструмент, второй Enter применяет его к шагу", () => {
+    openClinic();
+    const thermo = toolNode("thermo");
+    thermo.focus();
+    keyOn(thermo, "Enter");
+    expect(pickedNode()).toBe(thermo);
+    expect(stage.querySelector(".pr-sr")?.textContent).toContain("в лапке");
+    keyOn(thermo, "Enter");
+    expect(pickedNode()).toBeNull();
+    expect(dotsDone()).toBe(1);
+    expect(thermo.classList.contains("is-used")).toBe(true);
+  });
+
+  it("зажатая клавиша не берёт инструмент", () => {
+    openClinic();
+    const thermo = toolNode("thermo");
+    thermo.focus();
+    const held = keyOn(thermo, "Enter", true);
+    expect(held.defaultPrevented).toBe(false);
+    expect(pickedNode()).toBeNull();
+  });
+
+  it("Escape кладёт инструмент обратно на полку", () => {
+    openClinic();
+    const thermo = toolNode("thermo");
+    thermo.focus();
+    keyOn(thermo, "Enter");
+    keyOn(thermo, "Escape");
+    expect(pickedNode()).toBeNull();
+    expect(dotsDone()).toBe(0);
+    expect(stage.querySelector(".pr-sr")?.textContent).toContain("снова на полке");
+  });
+
+  it("Space тоже берёт инструмент и применяет его", () => {
+    openClinic();
+    const thermo = toolNode("thermo");
+    thermo.focus();
+    keyOn(thermo, " ");
+    expect(pickedNode()).toBe(thermo);
+    keyOn(thermo, " ");
+    expect(pickedNode()).toBeNull();
+    expect(dotsDone()).toBe(1);
+    expect(thermo.classList.contains("is-used")).toBe(true);
+  });
+
+  it("не тот инструмент с клавиатуры — мягкий промах, шаг не уходит, лапка пуста", () => {
+    openClinic();
+    const medicine = toolNode("medicine");
+    medicine.focus();
+    keyOn(medicine, "Enter");
+    keyOn(medicine, "Enter");
+    expect(audio.play).toHaveBeenCalledWith("boing");
+    expect(dotsDone()).toBe(0);
+    expect(pickedNode()).toBeNull();
+  });
+
+  it("шаг «протри»: Enter протирает лапку начисто, и шаг уходит", () => {
+    playSteps({ stage, api, later: scope.later, scope }, doctor[1]!);
+    const cotton = toolNode("cotton");
+    cotton.focus();
+    keyOn(cotton, "Enter");
+    keyOn(cotton, "Enter");
+    expect(dotsDone()).toBe(1);
+    expect(cotton.classList.contains("is-used")).toBe(true);
+    const life = stage.querySelector<SVGElement>('[data-life="paw"]')!;
+    expect(life.style.getPropertyValue("--life")).toBe("0");
+    expect(stage.querySelector(".pr-guide__text")?.textContent).toBe("Чисто!");
+  });
+
+  it("после победы клавиши больше не берут инструменты", async () => {
+    openClinic();
+    for (const id of ["thermo", "blanket", "tea"]) {
+      const t = toolNode(id);
+      t.focus();
+      keyOn(t, "Enter");
+      keyOn(t, "Enter");
+    }
+    await vi.advanceTimersByTimeAsync(2500);
+    expect(api.win).toHaveBeenCalledTimes(1);
+    const medicine = toolNode("medicine");
+    keyOn(medicine, "Enter");
+    expect(pickedNode()).toBeNull();
+    expect(medicine.classList.contains("is-selected")).toBe(false);
+  });
+
+  it("использованный инструмент отдаёт фокус следующему", () => {
+    openClinic();
+    const thermo = toolNode("thermo");
+    thermo.focus();
+    keyOn(thermo, "Enter");
+    keyOn(thermo, "Enter");
+    expect(document.activeElement).toBe(toolNode("medicine"));
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it("стрелки обходят использованные инструменты", () => {
+    openClinic();
+    const thermo = toolNode("thermo");
+    thermo.focus();
+    keyOn(thermo, "Enter");
+    keyOn(thermo, "Enter");
+    const medicine = toolNode("medicine");
+    keyOn(medicine, "ArrowRight");
+    expect(document.activeElement).toBe(toolNode("blanket"));
+    keyOn(toolNode("blanket"), "ArrowLeft");
+    expect(document.activeElement).toBe(medicine);
+  });
+
+  it("инструмент, спрятавшийся под фокусом, отдаёт фокус соседу", async () => {
+    openClinic();
+    const thermo = toolNode("thermo");
+    thermo.focus();
+    keyOn(thermo, "Enter");
+    keyOn(thermo, "Enter");
+    // Ещё виден (анимация ухода), но уже использован — фокус вернулся на него.
+    thermo.focus();
+    await vi.advanceTimersByTimeAsync(450);
+    expect(thermo.hidden).toBe(true);
+    expect(document.activeElement).toBe(toolNode("medicine"));
+    expect(document.activeElement).not.toBe(document.body);
   });
 });

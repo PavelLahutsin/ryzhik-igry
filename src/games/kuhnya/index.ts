@@ -41,6 +41,32 @@ const TOOLS: Array<{ op: Op; name: string; ask: string }> = [
 export const PLATE_HOLD_MS = 8000;
 const PLATE_FADE_MS = 450;
 
+/**
+ * The scenery and the reaction faces each load once per session. A failed
+ * chunk is forgotten (the promise cache is cleared), so «Ещё раз» really
+ * downloads it again instead of replaying the same rejection.
+ */
+let sceneJob: Promise<typeof import("./scene")> | null = null;
+function loadSceneChunk(): Promise<typeof import("./scene")> {
+  if (!sceneJob) {
+    sceneJob = import("./scene").catch((err: unknown) => {
+      sceneJob = null;
+      throw err;
+    });
+  }
+  return sceneJob;
+}
+let facesJob: Promise<typeof import("./faces")> | null = null;
+function loadFacesChunk(): Promise<typeof import("./faces")> {
+  if (!facesJob) {
+    facesJob = import("./faces").catch((err: unknown) => {
+      facesJob = null;
+      throw err;
+    });
+  }
+  return facesJob;
+}
+
 const SOUND: Record<Reaction, Parameters<typeof audio.play>[0]> = {
   love: "win",
   yum: "yum",
@@ -128,19 +154,76 @@ export function mount(root: HTMLElement): () => void {
   ]);
   // The backdrop and table cloth are heavy scenery: they load once the guest
   // and the tools are already on screen, with a retry and an unmount guard.
+  // Bumped on every attempt: a chunk that arrives late paints nothing.
+  let sceneGen = 0;
+  const sceneRetry = el("button", {
+    class: "btn btn--play kt-scene-retry",
+    attrs: { type: "button", hidden: "" },
+    text: "Ещё раз",
+    on: {
+      click: () => {
+        audio.unlock();
+        audio.play("tap");
+        loadScene();
+      },
+    },
+  });
+  guestBox.append(sceneRetry);
   const loadScene = (attempt = 0): void => {
-    void import("./scene")
+    const gen = ++sceneGen;
+    sceneRetry.hidden = true;
+    void loadSceneChunk()
       .then(({ KITCHEN, TABLE }) => {
-        if (scope.disposed || !back.isConnected) return;
+        if (scope.disposed || gen !== sceneGen || !back.isConnected) return;
         back.innerHTML = KITCHEN;
         tableArt.innerHTML = TABLE;
       })
       .catch(() => {
-        if (scope.disposed || attempt >= 2) return;
-        later(() => loadScene(attempt + 1), 800);
+        if (scope.disposed || gen !== sceneGen) return;
+        if (attempt < 2) {
+          later(() => {
+            if (gen === sceneGen) loadScene(attempt + 1);
+          }, 800);
+          return;
+        }
+        // Two quiet retries failed: offer a visible «Ещё раз», never a blank wall.
+        sceneRetry.hidden = false;
       });
   };
   loadScene();
+
+  // The reaction face badge: same clean loading, with its own «Ещё раз».
+  let faceGen = 0;
+  let facePending: Reaction | null = null;
+  const faceRetry = el("button", {
+    class: "btn btn--play kt-face-retry",
+    attrs: { type: "button", hidden: "" },
+    text: "Ещё раз",
+    on: {
+      click: () => {
+        audio.unlock();
+        audio.play("tap");
+        if (facePending) paintFace(facePending);
+      },
+    },
+  });
+  guestBox.append(faceRetry);
+  function paintFace(r: Reaction): void {
+    const gen = ++faceGen;
+    faceRetry.hidden = true;
+    void loadFacesChunk()
+      .then(({ faceArt }) => {
+        if (scope.disposed || gen !== faceGen || !face.isConnected) return;
+        facePending = null;
+        face.replaceChildren(svgNode(faceArt(r)));
+        replayClass(face, "is-on");
+      })
+      .catch(() => {
+        if (scope.disposed || gen !== faceGen) return;
+        facePending = r;
+        faceRetry.hidden = false;
+      });
+  }
 
   let plateToken = 0;
   function clearPlate(): void {
@@ -224,6 +307,10 @@ export function mount(root: HTMLElement): () => void {
     face.classList.remove("is-on");
     mood.hidden = true;
     mood.textContent = "";
+    // A face still on its way (or a failed one) belongs to the old mood.
+    faceGen++;
+    facePending = null;
+    faceRetry.hidden = true;
   }
 
   function pickGuest(id: GuestId): void {
@@ -301,13 +388,7 @@ export function mount(root: HTMLElement): () => void {
         return;
       }
       // The reaction faces load on the first feeding, not with the kitchen.
-      void import("./faces")
-        .then(({ faceArt }) => {
-          if (scope.disposed || guest !== who || !face.isConnected) return;
-          face.replaceChildren(svgNode(faceArt(r)));
-          replayClass(face, "is-on");
-        })
-        .catch(() => {});
+      paintFace(r);
       fig.className = "kt-guest__fig";
       replayClass(fig, `is-${r}`);
       audio.play(SOUND[r]);

@@ -1,6 +1,18 @@
 /** @vitest-environment jsdom */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// Декорации держатся «в пути», пока тест про уход их не отпустит: иначе
+// кэш чанка резолвится сразу и рисует кухню ещё до ухода.
+const sceneGate = vi.hoisted(() => {
+  let open!: () => void;
+  const gate = new Promise<void>((r) => { open = r; });
+  return { gate, open: () => open() };
+});
+vi.mock("./scene", async (importOriginal) => {
+  await sceneGate.gate;
+  return importOriginal<typeof import("./scene")>();
+});
+
 vi.mock("../../shared/audio", () => ({
   NOTES: [523, 587, 659, 698, 784, 880, 988, 1046],
   audio: {
@@ -337,6 +349,7 @@ describe("kuhnya play", () => {
     const tableArt = root.querySelector(".kt-table__art")!;
     stop!();
     stop = undefined;
+    sceneGate.open();
     await vi.advanceTimersByTimeAsync(2000);
     expect(back.innerHTML).toBe("");
     expect(tableArt.innerHTML).toBe("");

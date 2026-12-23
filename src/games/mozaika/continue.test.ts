@@ -10,8 +10,17 @@ import { clearTips } from "../../shared/tips";
 import { resetSeen } from "../../shared/seen";
 import { mount } from "./index";
 
-async function microtasks(): Promise<void> {
-  for (let i = 0; i < 30; i++) await Promise.resolve();
+// Настоящий setTimeout: ленивый чанк игры требует реальных macrotask-уступок,
+// пока таймеры приложения подменены фейковыми.
+const realSetTimeout = globalThis.setTimeout;
+
+async function microtasks(ready?: () => boolean): Promise<void> {
+  const rounds = ready ? 100 : 20;
+  for (let i = 0; i < rounds; i++) {
+    await new Promise<void>((r) => realSetTimeout(r, 5));
+    for (let j = 0; j < 30; j++) await Promise.resolve();
+    if (ready?.()) return;
+  }
 }
 
 it("keeps the finished mosaic until Продолжить, then opens the star card", async () => {
@@ -31,7 +40,7 @@ it("keeps the finished mosaic until Продолжить, then opens the star ca
   const root = document.body.appendChild(document.createElement("div"));
   const stop = mount(root);
   try {
-    await microtasks();
+    await microtasks(() => !!root.querySelector(".mz-area, .mz-boot-retry:not([hidden])"));
     const area = root.querySelector<HTMLElement>(".mz-area")!;
     Object.defineProperty(area, "clientWidth", { value: 400, configurable: true });
     Object.defineProperty(area, "clientHeight", { value: 600, configurable: true });

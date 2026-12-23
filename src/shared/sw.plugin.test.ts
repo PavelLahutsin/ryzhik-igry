@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { runInNewContext } from "node:vm";
 import { fileURLToPath } from "node:url";
-import type { Rollup } from "vite";
+import type { ConfigEnv, Rollup, UserConfig } from "vite";
 import { cacheVersion, collectPrecache, renderSw, sw } from "../../sw.plugin";
+import viteConfig from "../../vite.config";
 
 const publicDir = fileURLToPath(new URL("../../public/", import.meta.url));
 
@@ -118,6 +119,16 @@ describe("sw plugin", () => {
     expect(precache.some((url) => url.startsWith("audio/"))).toBe(false);
     const version = cacheVersion(collectPrecache(makeBundle(), publicDir));
     expect(emitted.source).toContain(JSON.stringify(version));
+  });
+});
+
+describe("vite config: картинки не инлайнятся", () => {
+  const resolve = (mode: string): UserConfig =>
+    (viteConfig as (env: ConfigEnv) => UserConfig)({ command: "build", mode, isPreview: false });
+
+  it("web и android собираются с assetsInlineLimit 0: мелкие SVG/WebP остаются файлами, а не data: URL в JS", () => {
+    expect(resolve("production").build?.assetsInlineLimit).toBe(0);
+    expect(resolve("android").build?.assetsInlineLimit).toBe(0);
   });
 });
 

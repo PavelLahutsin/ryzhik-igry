@@ -1,8 +1,8 @@
 import { OBJECTS, type ObjectId } from "../../shared/objects";
 import type { SoundKind } from "../../shared/sounds";
 import type { Motion, Touchable } from "../../shared/toys";
-import { SHAPES } from "../teni/shapes";
-import { artImg, withArt } from "../../shared/art";
+import { getShape } from "../teni/shape-registry";
+import { artImg, hasArt, withArt } from "../../shared/art";
 
 /**
  * «Тапни и послушай»: calm scenes where every thing answers a touch with its
@@ -84,7 +84,24 @@ export const EXTRA: Record<string, { name: string; svg: string }> = {
 };
 // v29: painted pictures from src/shared/assets/art replace the flat SVG (zveri reuses EXTRA too).
 withArt(EXTRA);
-const art = (id: string): { name: string; svg: string } => EXTRA[id] ?? OBJECTS[id as ObjectId] ?? SHAPES[id]!;
+/**
+ * Names of the «Тени» pictures used here. They live in this file, not in the
+ * lazy shape packs, because «Кто говорит?» and the toy break read them
+ * synchronously; the pictures themselves are the bundled painted art.
+ */
+export const SHAPE_NAMES: Record<string, string> = {
+  dog: "Собачка", rabbit: "Зайка", hen: "Курочка", pig: "Поросёнок", sheep: "Овечка", mouse: "Мышка",
+  butterfly: "Бабочка", bee: "Пчёлка", snail: "Улитка", owl: "Сова", parrot: "Попугай", duck: "Утёнок", penguin: "Пингвин",
+  plane: "Самолёт", rocket: "Ракета", bus: "Автобус", train: "Паровозик", tractor: "Трактор", bicycle: "Велосипед",
+  teapot: "Чайник", glass: "Стакан", spoon: "Ложка", bread: "Батон", egg: "Яйцо в подставке", corn: "Кукуруза", radish: "Редиска",
+  frog: "Лягушка", drum: "Барабан", candy: "Конфета", cake1: "Торт с одной свечкой", grapes: "Виноград",
+  top: "Юла", rattle: "Погремушка", robot: "Робот", pyramid: "Пирамидка", matryoshka: "Матрёшка", teddy: "Мишка-игрушка",
+};
+const shapeArt = (id: string): { name: string; svg: string } => ({
+  name: SHAPE_NAMES[id] ?? getShape(id)?.name ?? id,
+  svg: hasArt(id) ? artImg(id) : (getShape(id)?.svg ?? ""),
+});
+const art = (id: string): { name: string; svg: string } => EXTRA[id] ?? OBJECTS[id as ObjectId] ?? shapeArt(id);
 const named: Record<string, string> = { cat: "Котик", bird: "Птичка", bird2: "Птичка", tree: "Дерево", cloud: "Тучка", moon: "Месяц", cheese: "Сыр" };
 const t = (id: string, sound: SoundKind, motion: Motion, word: string, x = 0, y = 0): Spot => ({
   id,
@@ -106,7 +123,7 @@ export const SCENES: TapScene[] = [
   {
     id: "zhivotnye",
     title: "Домашние",
-    icon: SHAPES.cat!.svg,
+    icon: shapeArt("cat").svg,
     spots: [
       t("cat", "meow", "wobble", "Мяу!", 18, 22),
       t("dog", "woof", "hop", "Гав-гав!", 50, 20),
@@ -121,7 +138,7 @@ export const SCENES: TapScene[] = [
   {
     id: "nasekomye",
     title: "Насекомые",
-    icon: SHAPES.butterfly!.svg,
+    icon: shapeArt("butterfly").svg,
     spots: [
       t("butterfly", "whoosh", "float", "Порх-порх!", 18, 22),
       t("bee", "bee", "float", "Ж-ж-ж!", 50, 20),
@@ -135,7 +152,7 @@ export const SCENES: TapScene[] = [
   {
     id: "pticy",
     title: "Птицы",
-    icon: SHAPES.bird!.svg,
+    icon: shapeArt("bird").svg,
     spots: [
       t("bird", "tweet", "hop", "Чик-чирик!", 18, 22),
       t("owl", "owl", "wobble", "Ух-ух!", 50, 20),
@@ -165,7 +182,7 @@ export const SCENES: TapScene[] = [
   {
     id: "kuhnya",
     title: "Кухня",
-    icon: SHAPES.teapot!.svg,
+    icon: shapeArt("teapot").svg,
     spots: [
       t("teapot", "bubble", "shake", "Буль-буль!", 18, 20),
       t("cup", "ding", "wobble", "Дзынь!", 50, 18),
@@ -195,7 +212,7 @@ export const SCENES: TapScene[] = [
   {
     id: "priroda",
     title: "Природа",
-    icon: SHAPES.tree!.svg,
+    icon: shapeArt("tree").svg,
     spots: [
       t("sun", "sparkle", "spin", "Тепло!", 18, 18),
       t("cloud", "whoosh", "float", "Ву-у-ух!", 50, 20),

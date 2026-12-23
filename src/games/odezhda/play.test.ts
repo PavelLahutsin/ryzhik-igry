@@ -25,8 +25,17 @@ import { ITEMS } from "./items";
 import { levels, WEATHER } from "./levels";
 import { mount } from "./index";
 
-async function microtasks(): Promise<void> {
-  for (let i = 0; i < 30; i++) await Promise.resolve();
+// Настоящий setTimeout: ленивый чанк игры требует реальных macrotask-уступок,
+// пока таймеры приложения подменены фейковыми.
+const realSetTimeout = globalThis.setTimeout;
+
+async function microtasks(ready?: () => boolean): Promise<void> {
+  const rounds = ready ? 100 : 20;
+  for (let i = 0; i < rounds; i++) {
+    await new Promise<void>((r) => realSetTimeout(r, 5));
+    for (let j = 0; j < 30; j++) await Promise.resolve();
+    if (ready?.()) return;
+  }
 }
 
 function pointer(type: string, x: number, y: number): PointerEvent {
@@ -79,7 +88,7 @@ describe("odezhda play", () => {
   async function open(): Promise<void> {
     history.replaceState(null, "", "#/odezhda/play/1");
     stop = mount(root);
-    await microtasks();
+    await microtasks(() => !!root.querySelector(".od-tray, .od-boot-retry:not([hidden])"));
     expect(root.querySelector(".od-tray")).not.toBeNull();
   }
 
@@ -211,6 +220,63 @@ describe("odezhda play", () => {
     expect(root.querySelector(".stage")?.classList.contains("is-booting")).toBe(false);
     expect(root.querySelector(".stage")?.getAttribute("aria-busy")).toBeNull();
     expect(root.querySelectorAll(".od-anchor")).toHaveLength(7);
+  });
+
+  it("keyboard: Enter picks a thing up, Enter on the fox dresses him, Escape puts it back", async () => {
+    await open();
+    const key = (key: string): KeyboardEvent => new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+    const panama = item("panama");
+    panama.dispatchEvent(key("Enter"));
+    expect(panama.classList.contains("is-selected")).toBe(true);
+    const figure = root.querySelector<HTMLElement>(".od-figure")!;
+    figure.dispatchEvent(key("Enter"));
+    expect(root.querySelectorAll(".od-wear")).toHaveLength(1);
+    expect(panama.classList.contains("is-placed")).toBe(true);
+    expect(panama.classList.contains("is-selected")).toBe(false);
+
+    const hat = item("hat");
+    hat.dispatchEvent(key(" "));
+    expect(hat.classList.contains("is-selected")).toBe(true);
+    root.querySelector(".stage")!.dispatchEvent(key("Escape"));
+    expect(hat.classList.contains("is-selected")).toBe(false);
+    expect(root.querySelectorAll(".od-wear")).toHaveLength(1);
+  });
+
+  it("a held Enter neither picks a thing up nor puts it down, on the tray or on the fox", async () => {
+    await open();
+    const repeat = (key: string): KeyboardEvent => new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, repeat: true });
+    const panama = item("panama");
+    const e = repeat("Enter");
+    panama.dispatchEvent(e);
+    expect(e.defaultPrevented).toBe(true);
+    expect(panama.classList.contains("is-selected")).toBe(false);
+
+    panama.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(panama.classList.contains("is-selected")).toBe(true);
+    // A held key on the thing must not put it down again either.
+    panama.dispatchEvent(repeat("Enter"));
+    expect(panama.classList.contains("is-selected")).toBe(true);
+    // A held key on the fox must not dress him; a fresh press does.
+    const figure = root.querySelector<HTMLElement>(".od-figure")!;
+    figure.dispatchEvent(repeat("Enter"));
+    expect(root.querySelectorAll(".od-wear")).toHaveLength(0);
+    figure.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(root.querySelectorAll(".od-wear")).toHaveLength(1);
+  });
+
+  it("a second finger lifting off the same thing does not forget the first one", async () => {
+    await open();
+    const panama = item("panama");
+    panama.dispatchEvent(pointer("pointerdown", 40, 440));
+    panama.dispatchEvent(pointer("pointermove", 0, 0));
+    expect(panama.classList.contains("is-dragging")).toBe(true);
+    // A stray pointerup from another finger on the same thing.
+    panama.dispatchEvent(Object.assign(new Event("pointerup", { bubbles: true, cancelable: true }), { pointerId: 2, clientX: 40, clientY: 440 }));
+    // The first finger is still held: blur must cancel its drag.
+    window.dispatchEvent(new Event("blur"));
+    expect(panama.classList.contains("is-dragging")).toBe(false);
+    expect(panama.style.transform).toBe("");
+    expect(root.querySelectorAll(".od-wear")).toHaveLength(0);
   });
 
   it("corrupt progress storage still opens the first walk", async () => {

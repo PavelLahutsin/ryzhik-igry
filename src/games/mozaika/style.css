@@ -4,6 +4,30 @@
   min-height: 0;
 }
 
+/* Keyboard focus on pieces, places and the basket (the base only covers .btn). */
+.mz-piece:focus-visible,
+.mz-slot:focus-visible,
+.mz-basket:focus-visible {
+  outline: 4px solid var(--yellow);
+  outline-offset: 2px;
+}
+.mz-piece:focus:not(:focus-visible),
+.mz-slot:focus:not(:focus-visible),
+.mz-basket:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* «Ещё раз» when the mosaic chunk could not load. */
+.mz-boot-retry {
+  display: block;
+  margin: 24px auto;
+  min-height: var(--tap, 44px);
+  min-width: var(--tap, 44px);
+}
+.mz-boot-retry[hidden] {
+  display: none;
+}
+
 .mz-board {
   position: absolute;
   border-radius: 18px;

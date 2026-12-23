@@ -89,8 +89,25 @@ it("stays usable without localStorage", () => {
   expect(view.childElementCount).toBe(0);
 });
 
-it("tells about faster loading of six games, keyboard play and reliable sound in v17", () => {
+it("tells about faster loading of ten games, keyboard professii and kitchen retry in v18", () => {
   const newest = releases[0]!;
+  expect(newest.version).toBe(18);
+  expect(newest.date).toBe("23.12.2026");
+  const text = newest.items.join(" ");
+  for (const name of ["Мозаика", "Найди пару", "Одень Рыжика", "Рисовалка", "Тайная картинка", "Звери", "Тапни", "Стикеры", "Буквы", "Сортировка"]) {
+    expect(text).toContain(name);
+  }
+  expect(text).toContain("быстрее");
+  expect(text).toContain("клавиатуры");
+  expect(text).toContain("Профессиях");
+  expect(text).toContain("магазине");
+  expect(text).toContain("Кухне");
+  expect(text).toContain("Ещё раз");
+  expect(text).toContain("чёткой");
+});
+
+it("tells about faster loading of six games, keyboard play and reliable sound in v17", () => {
+  const newest = releases.find((r) => r.version === 17)!;
   expect(newest.version).toBe(17);
   expect(newest.date).toBe("23.12.2026");
   const text = newest.items.join(" ");
