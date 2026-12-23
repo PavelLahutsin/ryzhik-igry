@@ -226,6 +226,24 @@ export function mount(root: HTMLElement): () => void {
       later(() => node.classList.remove(cls), ms);
     };
 
+    /**
+     * The browser can drop the pointer capture without pointerup/pointercancel
+     * (the window loses focus, the app goes to the background). Then freeDrag would
+     * keep the old pointer and ignore the next touch: treat it as pointercancel.
+     * After a normal pointerup the drag has already forgotten the pointer, so this is a no-op.
+     */
+    const pe = (type: string, pointerId: number): PointerEvent =>
+      typeof PointerEvent === "function"
+        ? new PointerEvent(type, { pointerId })
+        : (Object.assign(new Event(type), { pointerId }) as PointerEvent);
+    const releaseOnLostCapture = (node: HTMLElement): void => {
+      scope.listen(node, "lostpointercapture", (e) => {
+        const lost = e as PointerEvent;
+        // Also a press that has not moved yet holds the pointer (no is-dragging class).
+        node.dispatchEvent(pe("pointercancel", lost.pointerId));
+      });
+    };
+
     // ---------------- props
     const propNodes = new Map<string, HTMLElement>();
     const stateOf = (prop: PropDef): PropState => ({ night, n: mem.props[prop.id]!.n, on: mem.props[prop.id]!.on });
@@ -643,21 +661,31 @@ export function mount(root: HTMLElement): () => void {
       world.append(node);
       placeChar(ch);
       body.style.animationDelay = `${-Math.random() * 3}s`;
+      const tapChar = (): void => {
+        audio.unlock();
+        if (ch.state.seat === "bed") {
+          say(ch, night ? "Спокойной ночи!" : "Ещё минуточку…");
+          audio.play("note");
+          return;
+        }
+        anim(body, "is-hop", 600);
+        audio.play(CHAR_SOUND[ch.state.id] ?? "boing");
+        const list = PHRASES[ch.state.id];
+        say(ch, list[Math.floor(Math.random() * list.length)]!);
+        idle();
+      };
+      // The character is a button for the keyboard too (Enter / Space), like the props.
+      scope.listen(node, "keydown", (e) => {
+        const k = (e as KeyboardEvent).key;
+        if (k === "Enter" || k === " ") {
+          e.preventDefault();
+          tapChar();
+        }
+      });
+      releaseOnLostCapture(node);
       scope.add(
         freeDrag(node, {
-          onTap: () => {
-            audio.unlock();
-            if (ch.state.seat === "bed") {
-              say(ch, night ? "Спокойной ночи!" : "Ещё минуточку…");
-              audio.play("note");
-              return;
-            }
-            anim(body, "is-hop", 600);
-            audio.play(CHAR_SOUND[ch.state.id] ?? "boing");
-            const list = PHRASES[ch.state.id];
-            say(ch, list[Math.floor(Math.random() * list.length)]!);
-            idle();
-          },
+          onTap: tapChar,
           onStart: () => {
             audio.unlock();
             audio.play("pick");
@@ -731,7 +759,11 @@ export function mount(root: HTMLElement): () => void {
           later(() => node.classList.remove("is-falling"), 700);
         }),
       );
-      item.stop = freeDrag(node, {
+      const lostCapture = (e: Event): void => {
+        node.dispatchEvent(pe("pointercancel", (e as PointerEvent).pointerId));
+      };
+      node.addEventListener("lostpointercapture", lostCapture);
+      const stopDrag = freeDrag(node, {
         onTap: () => {
           audio.unlock();
           if (id === "car") {
@@ -791,6 +823,11 @@ export function mount(root: HTMLElement): () => void {
           later(() => node.classList.remove("is-falling"), 700);
         },
       });
+      // Eaten or pushed-out things go away one by one: drop their listener with them.
+      item.stop = () => {
+        stopDrag();
+        node.removeEventListener("lostpointercapture", lostCapture);
+      };
     }
 
     // ---------------- gentle guidance: after a pause, one undiscovered thing calls
@@ -799,6 +836,8 @@ export function mount(root: HTMLElement): () => void {
       window.clearTimeout(idleTimer);
       idleTimer = window.setTimeout(() => {
         void finds.load().then((list) => {
+          // The scene may be gone while the store was read: don't touch detached props.
+          if (scope.disposed) return;
           const box = scroller.getBoundingClientRect();
           const fresh = scene.props.filter((p) => p.tap !== "none" && !list.includes(`${scene.id}:${p.id}`));
           const visible = fresh.filter((p) => {

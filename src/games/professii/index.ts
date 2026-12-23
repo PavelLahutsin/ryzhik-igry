@@ -315,12 +315,14 @@ function playSteps(ctx: Ctx, level: GuidedLevel): void {
     tray.append(node);
     let last: Point | null = null;
     let soundAt = 0;
+    let stepAtStart = g.step;
     ctx.scope.add(
       draggable(node, {
         onStart: () => {
           audio.unlock();
           audio.play("pick");
           last = null;
+          stepAtStart = g.step;
         },
         onMove: (p) => {
           if (finished) return;
@@ -344,6 +346,8 @@ function playSteps(ctx: Ctx, level: GuidedLevel): void {
         onDrop: (p) => {
           node.classList.remove("is-busy");
           if (finished) return false;
+          // A rub already finished this step mid-drag: lifting the tool is not a new try.
+          if (g.step !== stepAtStart) return false;
           const zones = zonesAt(p);
           const cur = currentStep(level.steps, g);
           const res = dropTool(level.steps, g, id, zones);
@@ -368,6 +372,11 @@ function playSteps(ctx: Ctx, level: GuidedLevel): void {
       }),
     );
   }
+
+  // The browser took the touch away mid-rub: drop the «rubbing» highlight too.
+  ctx.scope.listen(tray, "pointercancel", () => {
+    tray.querySelectorAll(".pr-tool.is-busy").forEach((t) => t.classList.remove("is-busy"));
+  });
 
   function guideHand(): void {
     const cur = currentStep(level.steps, g);

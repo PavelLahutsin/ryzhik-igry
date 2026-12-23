@@ -384,6 +384,18 @@ function play(stage: HTMLElement, level: FormLevel, index: number, api: PlayApi)
   for (const t of setup.targets) t.node.dataset.key = t.key;
 
   for (const item of setup.items) {
+    // The browser can drop the pointer capture without pointerup/pointercancel
+    // (the window loses focus, the app goes to the background). Then draggable would
+    // keep the old pointer and ignore the next touch: treat it as pointercancel.
+    // After a normal pointerup the drag has already forgotten the pointer, so this is a no-op.
+    scope.listen(item.node, "lostpointercapture", (e) => {
+      const lost = e as PointerEvent;
+      const cancel =
+        typeof PointerEvent === "function"
+          ? new PointerEvent("pointercancel", { pointerId: lost.pointerId })
+          : (Object.assign(new Event("pointercancel"), { pointerId: lost.pointerId }) as PointerEvent);
+      item.node.dispatchEvent(cancel);
+    });
     scope.add(
       draggable(item.node, {
         onStart: () => {
@@ -848,6 +860,8 @@ function playPick(stage: HTMLElement, level: PickLevel, _index: number, api: Pla
 
   api.setDemo(() => {
     if (demoFor(demoKey(level))) return trial.run();
+    // Between rounds `at` already points ahead while `buttons` are the old ones.
+    if (busy) return;
     const b = buttons[rounds[at]?.answer ?? -1];
     if (b) showTap(centre(b));
   });
