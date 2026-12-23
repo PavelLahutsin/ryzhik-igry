@@ -89,8 +89,17 @@ it("stays usable without localStorage", () => {
   expect(view.childElementCount).toBe(0);
 });
 
-it("tells about faster loading and fixes in risovalka", () => {
+it("tells about the fixes across eight games in v13", () => {
   const newest = releases[0]!;
+  expect(newest.version).toBe(13);
+  expect(newest.date).toBe("23.12.2026");
+  const text = newest.items.join(" ");
+  expect(text).toContain("Сколько?");
+  expect(text).toContain("Стройке");
+});
+
+it("tells about faster loading and fixes in risovalka", () => {
+  const newest = releases.find((r) => r.version === 12)!;
   expect(newest.version).toBe(12);
   expect(newest.date).toBe("23.12.2026");
   const text = newest.items.join(" ");

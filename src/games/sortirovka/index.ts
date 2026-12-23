@@ -138,6 +138,11 @@ function play(stage: HTMLElement, level: SortLevel, _index: number, api: PlayApi
     return node;
   });
 
+  // The browser took the touch away mid-drag: clear the basket highlight too.
+  scope.listen(table, "pointercancel", () => {
+    for (const b of baskets.values()) b.classList.remove("is-over");
+  });
+
   function hitBasket(center: { x: number; y: number }, ok?: (basket: string) => boolean): string | null {
     const list = [...baskets.entries()];
     // A basket that takes the thing: anywhere on it; any other basket only on

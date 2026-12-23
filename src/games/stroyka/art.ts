@@ -50,9 +50,12 @@ export function pieceSvg(piece: Pick<Piece, "kind" | "color" | "w" | "h" | "n">,
     case "cone":
       art = `<path d="M6 ${H - 6} C6 ${H * 0.5} ${W * 0.3} ${H * 0.2} ${W / 2} 6 C${W * 0.7} ${H * 0.2} ${W - 6} ${H * 0.5} ${W - 6} ${H - 6} Z" ${body}/>`;
       break;
-    case "wheel":
-      art = `<circle cx="50" cy="50" r="44" ${body}/>${ghost ? "" : `<circle cx="50" cy="50" r="16" fill="#b0b8c0" ${S}/><path d="M50 14 V30 M50 70 V86 M14 50 H30 M70 50 H86" stroke="#6b6b75" stroke-width="6" stroke-linecap="round"/>`}`;
+    case "wheel": {
+      // Wheels are square; a 2×2 wheel (the tractor's big one) fills its place.
+      const k = piece.w;
+      art = `<circle cx="${50 * k}" cy="${50 * k}" r="${44 * k}" ${body}/>${ghost ? "" : `<circle cx="${50 * k}" cy="${50 * k}" r="${16 * k}" fill="#b0b8c0" ${S}/><path d="M${50 * k} ${14 * k} V${30 * k} M${50 * k} ${70 * k} V${86 * k} M${14 * k} ${50 * k} H${30 * k} M${70 * k} ${50 * k} H${86 * k}" stroke="#6b6b75" stroke-width="${6 * k}" stroke-linecap="round"/>`}`;
       break;
+    }
     case "window":
       art = `${ghost ? "" : studs(1, "#f6f4ef")}<rect x="4" y="8" width="92" height="88" rx="12" ${ghost ? body : `fill="#f6f4ef" ${S}`}/>${ghost ? "" : `<rect class="sk-glass" x="20" y="24" width="60" height="58" rx="6" fill="#9fd3ea" ${S}/><path d="M50 24 V82 M20 53 H80" stroke="${INK}" stroke-width="4"/>`}`;
       break;

@@ -186,8 +186,8 @@ function play(stage: HTMLElement, plan: Plan, _index: number, api: PlayApi): () 
   const fitTray = (): void => {
     tray.style.removeProperty("--cell");
     site.style.removeProperty("height");
-    // Measure a block still in the tray (placed ones live on the board).
-    const first = blockNodes.find((b) => b.node.parentElement === tray);
+    // Measure a block still in the tray (used-up piles stay there, hidden).
+    const first = blockNodes.find((b) => b.node.parentElement === tray && !b.node.classList.contains("is-placed"));
     if (!first || first.node.offsetHeight === 0) return;
     let cell = first.node.offsetHeight / first.block.h;
     // The tray's own box may grow past the screen, so check both.

@@ -119,6 +119,7 @@ function playCount(stage: HTMLElement, level: CountLevel, api: PlayApi): () => v
     for (const node of nodes)
       node.addEventListener("pointerdown", () => {
         audio.unlock();
+        if (busy) return;
         count.tap(node);
       });
     buttons = round.options.map((v, i) => {
@@ -146,8 +147,11 @@ function playCount(stage: HTMLElement, level: CountLevel, api: PlayApi): () => v
       busy = true;
       count.reset();
       count.all(later);
-      later(() => (busy = false), 300 + round.n * 750);
-      if (autoHint.recordMiss()) showHint();
+      const hintDue = autoHint.recordMiss();
+      later(() => {
+        busy = false;
+        if (hintDue) showHint();
+      }, 300 + round.n * 750);
       return;
     }
     busy = true;
@@ -226,13 +230,14 @@ function playMore(stage: HTMLElement, level: MoreLevel, api: PlayApi): () => voi
       const [a, b] = sides;
       a!.count.all(later, 450);
       later(() => b!.count.all(later, 450), 300 + round.left * 450);
+      const hintDue = autoHint.recordMiss();
       later(() => {
         a!.count.reset();
         b!.count.reset();
         busy = false;
         bar.say(level.ask);
+        if (hintDue) showHint();
       }, 900 + (round.left + round.right) * 450 + 900);
-      if (autoHint.recordMiss()) showHint();
       return;
     }
     busy = true;
