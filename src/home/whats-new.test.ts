@@ -89,8 +89,20 @@ it("stays usable without localStorage", () => {
   expect(view.childElementCount).toBe(0);
 });
 
-it("tells about the new «Повтори мелодию» game and icons", () => {
+it("tells about the new «Лопни пузырики» game", () => {
   const newest = releases[0]!;
+  expect(newest.version).toBe(9);
+  expect(newest.date).toBe("23.12.2026");
+  const text = newest.items.join(" ");
+  expect(text).toContain("Лопни пузырики");
+  expect(text).toContain("Облачко пузырей");
+  expect(text).toContain("Поймай цвет");
+  expect(text).toContain("Считай по порядку");
+  expect(text).toContain("Рыжиком");
+});
+
+it("tells about the new «Повтори мелодию» game and icons", () => {
+  const newest = releases.find((r) => r.version === 8)!;
   expect(newest.version).toBe(8);
   expect(newest.date).toBe("23.12.2026");
   const text = newest.items.join(" ");

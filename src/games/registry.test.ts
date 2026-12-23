@@ -27,11 +27,12 @@ describe("registry storage keys", () => {
       tapni: ["ryzhik-igry:tapni:found"],
       "kto-govorit": ["ryzhik-igry:kto-govorit:progress"],
       "povtori-melodiyu": ["ryzhik-igry:povtori-melodiyu:progress"],
+      "lopni-puzyriki": ["ryzhik-igry:lopni-puzyriki:progress"],
       stikery: ["ryzhik-igry:stikery:picture"],
     });
   });
 
-  it("has 22 games with unique ids", () => {
-    expect(new Set(games.map((g) => g.id)).size).toBe(22);
+  it("has 23 games with unique ids", () => {
+    expect(new Set(games.map((g) => g.id)).size).toBe(23);
   });
 });

@@ -1,0 +1,278 @@
+import { audio } from "../../shared/audio";
+import { centre, showTap } from "../../shared/guide";
+import { el, replayClass } from "../../shared/dom";
+import { createScope } from "../../shared/lifecycle";
+import { mountLevelGame, type PlayApi } from "../../shared/levelgame";
+import { reducedMotion, useStyles } from "../../shared/style";
+import { createAutoHint } from "../../shared/autoHint";
+import { hint, praiseWord } from "../../shared/ui";
+import { rate } from "../../shared/stars";
+import baseCss from "../../shared/base.css?inline";
+import css from "./style.css?inline";
+import {
+  COLORS,
+  LEVELS,
+  WORLDS,
+  colorById,
+  nextTask,
+  playPop,
+  respawn,
+  startLayout,
+  targetOf,
+  taskText,
+  type BubbleLevel,
+  type BubbleSpec,
+} from "./bubbles";
+
+/** «Лопни пузырики»: a calm soap-bubble field — pop, catch a colour, count in order. */
+export function mount(root: HTMLElement): () => void {
+  useStyles(baseCss, css);
+  return mountLevelGame(
+    {
+      id: "lopni-puzyriki",
+      title: "Лопни пузырики",
+      subtitle: "Лопай мыльные пузырики и лови нужный цвет",
+      levels: LEVELS,
+      worlds: WORLDS,
+      thumb: (level) => {
+        const ids =
+          level.mode === "color"
+            ? [COLORS.find((c) => c.id !== level.targetColor)!.id, level.targetColor!, COLORS.find((c) => c.id !== level.targetColor)!.id]
+            : ["red", "blue", "yellow"];
+        return el(
+          "span",
+          { class: "bp-thumb", attrs: { "aria-hidden": "true" } },
+          ids.map((id, i) =>
+            el("i", { style: { "--b": colorById(id).color }, text: level.mode === "order" ? String(i + 1) : "" }),
+          ),
+        );
+      },
+      caption: (level) =>
+        level.mode === "order" ? `Цифры 1…${level.max}` : level.mode === "color" ? `${level.goal} нужных пузырьков` : `${level.goal} пузырьков`,
+      play,
+    },
+    root,
+  );
+}
+
+type Bubble = {
+  spec: BubbleSpec;
+  el: HTMLButtonElement;
+  /** Horizontal base (%) and vertical position (%) of the field. */
+  x: number;
+  y: number;
+  /** Rise speed, % of field height per second. */
+  vy: number;
+  phase: number;
+  popped: boolean;
+};
+
+function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayApi): () => void {
+  const scope = createScope();
+  const calm = reducedMotion();
+  const target = targetOf(level);
+  const autoHint = createAutoHint();
+  const bubbles: Bubble[] = [];
+  let misses = 0;
+  let hints = 0;
+  let popped = 0;
+  let next = 1;
+  let won = false;
+  let raf = 0;
+  let last = 0;
+
+  const taskLine = el("span", { class: "bp-task__text", text: taskText(level) });
+  const badge = target
+    ? el("span", { class: "bp-badge", style: { "--b": target.color, "--b-soft": target.soft }, attrs: { "aria-hidden": "true" }, text: target.mark })
+    : null;
+  const dots = el(
+    "div",
+    { class: "bp-dots", attrs: { "aria-hidden": "true" } },
+    Array.from({ length: level.goal }, () => el("i")),
+  );
+  const field = el("div", { class: "bp-field" });
+  stage.append(el("div", { class: "bp-top" }, [el("p", { class: "bp-task" }, [taskLine, badge]), dots]), field);
+
+  /** A calm grid spot for the i-th bubble (reduced motion, or the starting spread). */
+  const spot = (i: number): { x: number; y: number } => ({ x: 16 + (i % 3) * 30 + (i % 2) * 6, y: 16 + Math.floor(i / 3) * 30 });
+
+  function place(b: Bubble, t: number): void {
+    // jsdom has no layout: fall back to a phone-sized field so the game still works.
+    const w = field.clientWidth || 360;
+    const h = field.clientHeight || 480;
+    const size = b.el.offsetWidth || 72;
+    const sway = calm ? 0 : Math.sin(t / 900 + b.phase) * Math.min(14, w * 0.03);
+    const px = Math.max(0, Math.min(w - size, (b.x / 100) * w - size / 2 + sway));
+    const py = (b.y / 100) * h - size / 2;
+    b.el.style.transform = `translate3d(${px}px, ${py}px, 0)`;
+  }
+
+  function makeBubble(spec: BubbleSpec, x: number, y: number): Bubble {
+    const c = colorById(spec.color);
+    const node = el(
+      "button",
+      {
+        class: "bp-bubble",
+        attrs: {
+          type: "button",
+          "data-color": spec.color,
+          "data-num": spec.num !== undefined ? String(spec.num) : null,
+          "aria-label": spec.num !== undefined ? `Пузырик ${spec.num}` : `Пузырик: ${c.name}`,
+        },
+        style: { "--b": c.color, "--b-soft": c.soft },
+      },
+      [el("span", { class: "bp-bubble__mark", attrs: { "aria-hidden": "true" }, text: spec.num !== undefined ? String(spec.num) : c.mark })],
+    );
+    const b: Bubble = { spec, el: node, x, y, vy: 5 + Math.random() * 4, phase: Math.random() * Math.PI * 2, popped: false };
+    node.addEventListener("pointerdown", () => {
+      audio.unlock();
+      attempt(b);
+    });
+    // Keyboard Enter/Space fires click; the popped flag keeps pointerdown+click from counting twice.
+    node.addEventListener("click", () => attempt(b));
+    field.append(node);
+    bubbles.push(b);
+    place(b, 0);
+    return b;
+  }
+
+  function removeBubble(b: Bubble): void {
+    b.el.remove();
+    const i = bubbles.indexOf(b);
+    if (i >= 0) bubbles.splice(i, 1);
+  }
+
+  function sparkle(b: Bubble): void {
+    const burst = el(
+      "span",
+      { class: "bp-sparkle", attrs: { "aria-hidden": "true" }, style: { transform: b.el.style.transform } },
+      Array.from({ length: 6 }, (_, i) => el("i", { style: { "--a": `${i * 60}deg` } })),
+    );
+    field.append(burst);
+    scope.later(() => burst.remove(), 700);
+  }
+
+  function candidate(): Bubble | undefined {
+    const live = bubbles.filter((b) => !b.popped);
+    if (level.mode === "color") return live.find((b) => b.spec.color === target!.id);
+    if (level.mode === "order") return live.find((b) => b.spec.num === next);
+    return live[0];
+  }
+
+  function showHint(): void {
+    if (won) return;
+    const b = candidate();
+    if (!b) return;
+    if (autoHint.recordShown(b.el)) hints++;
+    replayClass(b.el, "is-hinted");
+  }
+
+  function miss(b: Bubble, text: string): void {
+    misses++;
+    replayClass(b.el, "is-wobble");
+    audio.play("boing");
+    hint(stage, text);
+    if (autoHint.recordMiss()) showHint();
+  }
+
+  function win(): void {
+    won = true;
+    cancelAnimationFrame(raf);
+    audio.play("sparkle");
+    hint(stage, `${praiseWord()} Получилось!`, 1300);
+    scope.later(() => api.win(rate(misses, hints)), 900);
+  }
+
+  function pop(b: Bubble): void {
+    b.popped = true;
+    b.el.classList.add("is-popped");
+    b.el.disabled = true;
+    playPop();
+    if (!calm) sparkle(b);
+    popped++;
+    dots.children[popped - 1]?.classList.add("is-done");
+    autoHint.reset();
+    const rest = bubbles.filter((o) => !o.popped).map((o) => o.spec);
+    const spec = respawn(level, b.spec, rest);
+    scope.later(() => {
+      removeBubble(b);
+      if (won || !spec) return;
+      if (calm) {
+        const slots = Array.from({ length: 9 }, (_, i) => spot(i));
+        const free = slots.filter(
+          (pt) =>
+            Math.hypot(pt.x - b.x, pt.y - b.y) > 4 &&
+            bubbles.every((o) => Math.hypot(o.x - pt.x, o.y - pt.y) > 12),
+        );
+        const pick = free.length
+          ? free[Math.floor(Math.random() * free.length)]!
+          : slots.find((pt) => Math.hypot(pt.x - b.x, pt.y - b.y) > 4) ?? slots[0]!;
+        makeBubble(spec, pick.x, pick.y);
+      } else {
+        makeBubble(spec, 10 + Math.random() * 80, 108);
+      }
+    }, 450);
+    if (level.mode === "order") {
+      next++;
+      if (popped < level.goal) taskLine.textContent = nextTask(next);
+    }
+    if (popped >= level.goal) win();
+  }
+
+  function attempt(b: Bubble): void {
+    if (won || b.popped) return;
+    if (level.mode === "color" && b.spec.color !== target!.id) {
+      miss(b, `Это другой цвет. Лопни ${target!.name}!`);
+      return;
+    }
+    if (level.mode === "order" && b.spec.num !== next) {
+      miss(b, `Сначала лопни ${next}!`);
+      return;
+    }
+    pop(b);
+  }
+
+  function tick(t: number): void {
+    if (scope.disposed || won || !field.isConnected) return;
+    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0;
+    last = t;
+    for (const b of bubbles) {
+      if (b.popped) continue;
+      b.y -= b.vy * dt;
+      // A bubble that floated away comes back from the bottom: the field is never empty.
+      if (b.y < -12) {
+        b.y = 110;
+        b.x = 10 + Math.random() * 80;
+      }
+      place(b, t);
+    }
+    raf = requestAnimationFrame(tick);
+  }
+
+  startLayout(level).forEach((spec, i) => {
+    const p = spot(i);
+    makeBubble(spec, calm ? p.x : p.x + Math.random() * 8 - 4, calm ? p.y : 8 + Math.random() * 88);
+  });
+  if (!calm) raf = requestAnimationFrame(tick);
+  scope.add(() => cancelAnimationFrame(raf));
+
+  if (level.mode === "order") {
+    scope.listen(window, "keydown", (event) => {
+      const k = (event as KeyboardEvent).key;
+      if (k < "1" || k > "9") return;
+      const b = bubbles.find((o) => !o.popped && o.spec.num === Number(k));
+      if (b) {
+        audio.unlock();
+        attempt(b);
+      }
+    });
+  }
+
+  api.setHint(showHint);
+  api.setDemo(() => {
+    const b = candidate();
+    if (!won && b) showTap(centre(b.el), stage);
+  });
+
+  return scope.dispose;
+}

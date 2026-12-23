@@ -50,6 +50,7 @@ describe("one star rule (v12: a hint never drops straight to one star)", () => {
 const CODE: Record<string, (m: number, h: number, size: number) => number> = {
   teni: (m, h) => teni(m, h).stars,
   "povtori-melodiyu": (m, h) => rate(m, h).stars, // povtori-melodiyu/index.ts calls rate(misses, hints)
+  "lopni-puzyriki": (m, h) => rate(m, h).stars, // lopni-puzyriki/index.ts calls rate(misses, hints)
   odezhda: (m, h) => odezhda(m, h).stars,
   tochki: (m, h) => tochki(m, h).stars,
   professii: (m, h) => professii(m, h).stars,

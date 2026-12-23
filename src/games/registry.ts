@@ -146,6 +146,16 @@ export const games: GameEntry[] = [
     fresh: { since: "v32", text: "Новое" },
   },
   {
+    id: "lopni-puzyriki",
+    title: "Лопни пузырики",
+    note: "Лопай мыльные пузырики и лови нужный цвет",
+    color: "#7ec4cf",
+    art: { src: tileIcon("lopni-puzyriki"), figure: true },
+    load: () => import("./lopni-puzyriki"),
+    ...levelStars("lopni-puzyriki"),
+    fresh: { since: "v33", text: "Новое" },
+  },
+  {
     id: "risovalka",
     title: "Обведи картинку",
     note: "Обведи — и рисунок оживёт",
