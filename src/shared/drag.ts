@@ -178,8 +178,9 @@ export function draggable(node: HTMLElement, options: DragOptions): () => void {
     if (event.pointerId !== pointer) return;
     pointer = null;
     node.classList.remove("is-dragging");
-    // Placed meanwhile (the lamp flew it home): nothing to drop.
-    if (node.classList.contains("is-placed")) {
+    // Placed meanwhile (the lamp flew it home) or the browser took the touch
+    // away (pointercancel): nothing to drop, the piece just goes back.
+    if (event.type === "pointercancel" || node.classList.contains("is-placed")) {
       node.style.transition = "none";
       node.style.transform = "";
       return;
@@ -203,6 +204,12 @@ export function draggable(node: HTMLElement, options: DragOptions): () => void {
   node.addEventListener("pointercancel", up);
   return () => {
     if (picked?.node === node) unpick();
+    if (pointer !== null) {
+      pointer = null;
+      node.classList.remove("is-dragging");
+      node.style.transition = "none";
+      node.style.transform = "";
+    }
     node.removeEventListener("pointerdown", down);
     node.removeEventListener("pointermove", move);
     node.removeEventListener("pointerup", up);
@@ -318,6 +325,10 @@ export function freeDrag(node: HTMLElement, options: FreeDragOptions): () => voi
     pointer = null;
     node.classList.remove("is-dragging");
     node.style.transform = "";
+    if (event.type === "pointercancel") {
+      dragging = false;
+      return;
+    }
     if (!dragging) {
       options.onTap?.();
       return;
@@ -332,6 +343,12 @@ export function freeDrag(node: HTMLElement, options: FreeDragOptions): () => voi
   node.addEventListener("pointerup", up);
   node.addEventListener("pointercancel", up);
   return () => {
+    if (pointer !== null) {
+      pointer = null;
+      dragging = false;
+      node.classList.remove("is-dragging");
+      node.style.transform = "";
+    }
     node.removeEventListener("pointerdown", down);
     node.removeEventListener("pointermove", move);
     node.removeEventListener("pointerup", up);

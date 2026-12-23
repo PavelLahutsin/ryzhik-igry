@@ -89,8 +89,20 @@ it("stays usable without localStorage", () => {
   expect(view.childElementCount).toBe(0);
 });
 
-it("tells that the dressed fox stays until Продолжить and pictures load first", () => {
+it("tells about the touch fix and the «?» button of the previous game", () => {
   const newest = releases[0]!;
+  expect(newest.version).toBe(6);
+  expect(newest.date).toBe("23.12.2026");
+  const text = newest.items.join(" ");
+  expect(text).toMatch(/касание/);
+  expect(text).toMatch(/«\?»/);
+  for (const word of ["молодец", "умница", "мастер", "сыщик", "сынок"]) {
+    expect(text.toLowerCase()).not.toContain(word);
+  }
+});
+
+it("tells that the dressed fox stays until Продолжить and pictures load first", () => {
+  const newest = releases.find((r) => r.version === 5)!;
   expect(newest.version).toBe(5);
   expect(newest.date).toBe("18.12.2026");
   const text = newest.items.join(" ");
