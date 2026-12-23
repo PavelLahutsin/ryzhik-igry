@@ -128,6 +128,35 @@ export function labelRegions(barrier: Uint8Array, w: number, h: number): Uint32A
   return labels;
 }
 
+export type RegionRect = { x: number; y: number; w: number; h: number };
+
+/** Bounding box of every region, one pass. Lets a fill touch only its rect. */
+export function regionBounds(labels: Uint32Array, w: number, h: number): Map<number, RegionRect> {
+  const bounds = new Map<number, RegionRect>();
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    for (let x = 0; x < w; x++) {
+      const id = labels[row + x];
+      if (!id) continue;
+      const box = bounds.get(id);
+      if (!box) {
+        bounds.set(id, { x, y, w: 1, h: 1 });
+        continue;
+      }
+      const right = Math.max(box.x + box.w, x + 1);
+      box.x = Math.min(box.x, x);
+      box.w = right - box.x;
+      box.h = y - box.y + 1;
+    }
+  }
+  return bounds;
+}
+
+/**
+ * Paints one region. With `rect`, `data` holds only that rectangle of the
+ * sheet (`stride` is the full sheet width), so a tap never copies the whole
+ * canvas. Without `rect`, `data` is the full sheet.
+ */
 export function paintLabel(
   labels: Uint32Array,
   id: number,
@@ -135,9 +164,28 @@ export function paintLabel(
   r: number,
   g: number,
   b: number,
+  rect?: RegionRect & { stride: number },
 ): number {
   if (!id) return 0;
   let changed = 0;
+  if (rect) {
+    for (let y = rect.y; y < rect.y + rect.h; y++) {
+      const row = y * rect.stride;
+      const dataRow = (y - rect.y) * rect.w;
+      for (let x = rect.x; x < rect.x + rect.w; x++) {
+        if (labels[row + x] !== id) continue;
+        const p = (dataRow + x - rect.x) * 4;
+        if (data[p] !== r || data[p + 1] !== g || data[p + 2] !== b || data[p + 3] !== 255) {
+          data[p] = r;
+          data[p + 1] = g;
+          data[p + 2] = b;
+          data[p + 3] = 255;
+          changed++;
+        }
+      }
+    }
+    return changed;
+  }
   for (let i = 0; i < labels.length; i++) {
     if (labels[i] !== id) continue;
     const p = i * 4;

@@ -101,28 +101,47 @@ export const DEFAULT_SETTINGS: Settings = {
   lullabyMinutes: 20,
 };
 
-const EMPTY_PROGRESS: Progress = { stars: 0, pictures: {} };
-
 async function read<T>(key: string, fallback: T): Promise<T> {
   const value = await platform.storage.get<T>(key);
   return value ?? fallback;
 }
 
+/** One lane per key: read-modify-write saves run in order, so two quick
+ *  taps (or a star awarded during an autosave) cannot lose each other's write. */
+const writeLanes = new Map<string, Promise<unknown>>();
+function serialize<T>(key: string, task: () => Promise<T>): Promise<T> {
+  const lane = writeLanes.get(key) ?? Promise.resolve();
+  const run = lane.then(task, task);
+  writeLanes.set(key, run.then(() => undefined, () => undefined));
+  return run;
+}
+
 export const store = {
   async settings(): Promise<Settings> {
     const saved = await read<Partial<Settings>>(SETTINGS_KEY, {});
-    return { ...DEFAULT_SETTINGS, ...saved };
+    // A corrupt store may hold an array or a primitive; only a plain object
+    // may override the defaults.
+    const base = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+    return { ...DEFAULT_SETTINGS, ...base };
   },
 
   async saveSettings(patch: Partial<Settings>): Promise<Settings> {
-    const next = { ...(await this.settings()), ...patch };
-    await platform.storage.set(SETTINGS_KEY, next);
-    return next;
+    return serialize(SETTINGS_KEY, async () => {
+      const next = { ...(await this.settings()), ...patch };
+      await platform.storage.set(SETTINGS_KEY, next);
+      return next;
+    });
   },
 
   async progress(): Promise<Progress> {
-    const saved = await read<Progress>(PROGRESS_KEY, EMPTY_PROGRESS);
-    return { stars: saved.stars ?? 0, pictures: saved.pictures ?? {} };
+    const saved = await read<Partial<Progress>>(PROGRESS_KEY, {});
+    const stars = typeof saved.stars === "number" && Number.isFinite(saved.stars) ? saved.stars : 0;
+    // An array would stringify without the picture keys, silently losing saves.
+    const pictures =
+      saved.pictures && typeof saved.pictures === "object" && !Array.isArray(saved.pictures)
+        ? saved.pictures
+        : {};
+    return { stars, pictures };
   },
 
   async pictureState(pictureId: string): Promise<PictureState | null> {
@@ -130,23 +149,27 @@ export const store = {
   },
 
   async savePictureState(pictureId: string, patch: Partial<PictureState>): Promise<Progress> {
-    const progress = await this.progress();
-    const previous = progress.pictures[pictureId] ?? {
-      ratio: 0,
-      status: "new" as const,
-      updatedAt: 0,
-    };
-    progress.pictures[pictureId] = { ...previous, ...patch, updatedAt: Date.now() };
-    await platform.storage.set(PROGRESS_KEY, progress);
-    return progress;
+    return serialize(PROGRESS_KEY, async () => {
+      const progress = await this.progress();
+      const previous = progress.pictures[pictureId] ?? {
+        ratio: 0,
+        status: "new" as const,
+        updatedAt: 0,
+      };
+      progress.pictures[pictureId] = { ...previous, ...patch, updatedAt: Date.now() };
+      await platform.storage.set(PROGRESS_KEY, progress);
+      return progress;
+    });
   },
 
   /** One star per finished picture, exactly like the design document. */
   async awardStar(): Promise<Progress> {
-    const progress = await this.progress();
-    progress.stars += 1;
-    await platform.storage.set(PROGRESS_KEY, progress);
-    return progress;
+    return serialize(PROGRESS_KEY, async () => {
+      const progress = await this.progress();
+      progress.stars += 1;
+      await platform.storage.set(PROGRESS_KEY, progress);
+      return progress;
+    });
   },
 
   /** Album dots: how many pictures of the album are finished. */

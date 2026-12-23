@@ -52,11 +52,14 @@ export function renderSound(root: HTMLElement): () => void {
             on: {
               click: async () => {
                 const next = !settings?.[row.key];
+                // Flip at once: a second quick tap must invert this one, not
+                // repeat it from a stale read while the save is in flight.
+                if (settings) settings[row.key] = next;
                 settings = await store.saveSettings({ [row.key]: next });
                 sound.configure(settings);
                 sound.unlock();
                 sound.play("tap");
-                paint();
+                if (!disposed) paint();
               },
             },
           },

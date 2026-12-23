@@ -47,6 +47,8 @@ export function renderDrawings(root: HTMLElement): () => void {
 
   let disposed = false;
   let drawings: Drawing[] = [];
+  /** Pending delete-hold: must not fire after the screen is gone. */
+  let deleteTimer = 0;
 
   const overlay = el("div", { class: "viewer", attrs: { hidden: true, role: "dialog", "aria-label": "Рисунок" } });
   document.body.append(overlay);
@@ -63,19 +65,21 @@ export function renderDrawings(root: HTMLElement): () => void {
       [icon("clear", 22), el("span", { class: "btn__label", text: "Удалить" })],
     );
     // Delete needs a hold, same rule as clearing the canvas.
-    let timer = 0;
     const start = (): void => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(async () => {
+      window.clearTimeout(deleteTimer);
+      deleteTimer = window.setTimeout(async () => {
+        if (disposed) return;
         await store.removeDrawing(drawing.id);
+        if (disposed) return;
         drawings = drawings.filter((item) => item.id !== drawing.id);
         paintGrid();
         closeViewer();
       }, 1200);
     };
-    const stop = (): void => window.clearTimeout(timer);
+    const stop = (): void => window.clearTimeout(deleteTimer);
     removeBtn.addEventListener("pointerdown", start);
     removeBtn.addEventListener("pointerup", stop);
+    removeBtn.addEventListener("pointercancel", stop);
     removeBtn.addEventListener("pointerleave", stop);
 
     overlay.replaceChildren(
@@ -183,6 +187,7 @@ export function renderDrawings(root: HTMLElement): () => void {
 
   return () => {
     disposed = true;
+    window.clearTimeout(deleteTimer);
     window.removeEventListener("ryzhik:back", onBack);
     overlay.remove();
   };

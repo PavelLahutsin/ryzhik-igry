@@ -48,6 +48,11 @@ export function holdButton(options: HoldOptions): HTMLButtonElement {
   };
 
   const tick = (): void => {
+    // The screen may unmount mid-hold: never fire the action on a detached button.
+    if (!button.isConnected) {
+      stop();
+      return;
+    }
     const elapsed = performance.now() - startedAt;
     const ratio = Math.min(1, elapsed / duration);
     if (value) value.style.strokeDashoffset = String(RING * (1 - ratio));
