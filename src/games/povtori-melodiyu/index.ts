@@ -99,7 +99,10 @@ function play(stage: HTMLElement, level: MelodyLevel, _index: number, api: PlayA
   stage.append(el("div", { class: "pm-top" }, [listenBtn, roundLabel]), note, dots, xylo);
 
   scope.listen(window, "keydown", (event) => {
-    const k = (event as KeyboardEvent).key;
+    const e = event as KeyboardEvent;
+    // A held key auto-repeats: only a fresh press plays a plate.
+    if (e.repeat) return;
+    const k = e.key;
     if (k >= "1" && k <= "7") press(Number(k) - 1);
   });
 

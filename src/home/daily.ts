@@ -1,9 +1,17 @@
-import { artImg } from "../shared/art";
 import { audio } from "../shared/audio";
 import { el } from "../shared/dom";
-import { OBJECTS, type ObjectId } from "../shared/objects";
+import type { ObjectId } from "../shared/objects";
 import { platform } from "../shared/platform";
-import { svgNode } from "../shared/svg";
+import { imgArt, svgNode } from "../shared/svg";
+import giftboxPic from "../shared/assets/art/giftbox.webp";
+
+// Only the gift pictures load here — not the whole shared art table — so the
+// home menu chunk stays small. Each id matches a picture in shared/assets/art.
+const GIFT_PICS = import.meta.glob<string>(
+  "../shared/assets/art/{apple,ball,balloon,boat,cherry,cup,drop,flower,kite,leaf,mushroom,star,sun,umbrella}.webp",
+  { eager: true, import: "default" },
+);
+const giftPic = (id: ObjectId): string => GIFT_PICS[`../shared/assets/art/${id}.webp`]!;
 
 /**
  * «Подарок дня»: once a day a gift box on the home screen. Inside: a drawn
@@ -60,7 +68,7 @@ export function giftFor(d: Date): { obj: ObjectId; text: string; season: Season 
 
 const KEY = "daily";
 
-const BOX = artImg("giftbox");
+const BOX = imgArt(giftboxPic);
 
 /** A gift button for the home header; hidden once today's gift is opened. */
 export function dailyButton(onOpen: (overlay: HTMLElement) => void): HTMLElement {
@@ -86,7 +94,7 @@ function giftOverlay(gift: { obj: ObjectId; text: string; season: Season }): HTM
   const overlay = el("div", { class: `gift gift--${gift.season}`, attrs: { role: "dialog", "aria-label": "Подарок дня" } }, [
     el("div", { class: "gift__card" }, [
       el("p", { class: "gift__title", text: "Подарок дня" }),
-      svgNode(OBJECTS[gift.obj].svg, "gift__art"),
+      svgNode(imgArt(giftPic(gift.obj)), "gift__art"),
       el("p", { class: "gift__text", text: gift.text }),
       el("button", { class: "btn btn--play", attrs: { type: "button" }, on: { click: close } }, [el("span", { text: "Спасибо!" })]),
     ]),

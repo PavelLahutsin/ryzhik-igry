@@ -176,8 +176,8 @@ function doctorZones(): string {
   return [
     zone("mouth", `<ellipse cx="620" cy="384" rx="62" ry="48"/>`),
     zone("forehead", `<ellipse cx="620" cy="270" rx="90" ry="50"/>`),
-    zone("neck", `<rect x="520" y="430" width="200" height="56" rx="20"/>`),
-    zone("paw", `<circle cx="764" cy="482" r="66"/>`),
+    zone("neck", `<rect x="520" y="434" width="170" height="48" rx="20"/>`),
+    zone("paw", `<circle cx="776" cy="466" r="48"/>`),
     zone("body", `<ellipse cx="620" cy="584" rx="170" ry="100"/>`),
   ].join("");
 }
@@ -271,7 +271,7 @@ export function catTreeScene(): string {
     <g class="pr-kitten is-sad"><g transform="translate(780 236)">${kitten()}</g></g>
     ${fx("milk", `<g transform="translate(470 700)"><path d="M-50 -10 H50 C48 16 30 26 0 26 C-30 26 -48 16 -50 -10 Z" fill="#6db3d4" ${O}/><ellipse cx="0" cy="-10" rx="50" ry="10" fill="#fff" ${o}/></g>`)}
     ${fx("hearts", `${heart(540, 520, 1.2)}${heart(620, 480, 1)}${heart(460, 470, 0.9)}`, true)}
-    ${zone("tree", `<rect x="560" y="260" width="160" height="440" rx="40"/>`)}
+    ${zone("tree", `<rect x="560" y="260" width="140" height="440" rx="40"/>`)}
     <g class="pr-kitten-zone">${zone("cat", `<circle cx="780" cy="236" r="78"/>`)}</g>`,
     "0 0 1000 800",
   );
@@ -291,7 +291,7 @@ export function forestFireScene(): string {
     ${camp}${flame("fire-a", 600, 600, 1.05)}${flame("fire-b", 840, 690, 0.75)}
     ${fx("splash", `${sparkle(150, 640, 1.4, "#fff")}${sparkle(230, 660, 1, "#fff")}${sparkle(200, 620, 0.8, "#fff")}`, true)}
     ${fx("hearts", `${heart(520, 300, 1.2)}${heart(640, 260, 1)}${heart(760, 300, 1.2)}`, true)}
-    ${zone("pond", `<ellipse cx="190" cy="690" rx="180" ry="80"/>`)}${zone("embers", `<ellipse cx="600" cy="610" rx="100" ry="50"/>`)}${zone("fire-a", `<circle cx="600" cy="520" r="90"/>`)}${zone("fire-b", `<circle cx="840" cy="640" r="70"/>`)}`,
+    ${zone("pond", `<ellipse cx="190" cy="690" rx="180" ry="80"/>`)}${zone("embers", `<ellipse cx="600" cy="620" rx="100" ry="38"/>`)}${zone("fire-a", `<circle cx="600" cy="505" r="75"/>`)}${zone("fire-b", `<circle cx="840" cy="640" r="70"/>`)}`,
     "0 0 1000 800",
   );
 }
@@ -351,7 +351,7 @@ export function roomScene(): string {
   const windowOpen = `<rect x="560" y="70" width="230" height="250" rx="10" fill="#bfe6f5" ${O}/><path d="M790 70 L880 100 V350 L790 320 Z" fill="#dff3fa" ${O}/><path d="M550 330 H800" ${O} stroke-width="12"/>
     <ellipse cx="640" cy="160" rx="34" ry="14" fill="#fff"/><ellipse cx="720" cy="230" rx="30" ry="12" fill="#fff"/>`;
   const teddy = `<g transform="translate(200 690)"><circle cx="-28" cy="-74" r="16" fill="#b98252" ${o}/><circle cx="28" cy="-74" r="16" fill="#b98252" ${o}/><ellipse cx="0" cy="-10" rx="44" ry="40" fill="#b98252" ${O}/><circle cx="0" cy="-60" r="36" fill="#b98252" ${O}/><circle cx="-12" cy="-64" r="5" fill="${INK}"/><circle cx="12" cy="-64" r="5" fill="${INK}"/><ellipse cx="0" cy="-50" rx="12" ry="9" fill="#e8c9a3"/></g>`;
-  const books = `<g transform="translate(830 500)"><rect x="-10" y="-46" width="26" height="46" fill="#7cc46a" ${o}/><rect x="16" y="-56" width="26" height="56" fill="#ffb23f" ${o}/><rect x="42" y="-40" width="26" height="40" fill="#6db3d4" ${o}/></g>`;
+  const books = `<g transform="translate(866 500)"><rect x="-10" y="-46" width="26" height="46" fill="#7cc46a" ${o}/><rect x="16" y="-56" width="26" height="56" fill="#ffb23f" ${o}/><rect x="42" y="-40" width="26" height="40" fill="#6db3d4" ${o}/></g>`;
   const ball = `<g transform="translate(380 720)"><circle r="34" fill="#fff" ${O}/><path d="M0 -34 C-20 -10 -20 10 0 34 C-10 10 -10 -10 0 -34 Z" fill="#e8463a"/><path d="M-34 -4 C-10 6 10 6 34 -4 C12 14 -12 14 -34 -4 Z" fill="#3a8fd4"/><circle r="34" fill="none" ${O}/></g>`;
   const lamp = `<path d="M60 120 H180 L150 60 H90 Z" fill="#ffd54a" ${O}/><path d="M120 120 V180" ${O}/><ellipse cx="120" cy="200" rx="60" ry="16" fill="#fff4a8" opacity=".6"/>`;
   return svg(
@@ -359,10 +359,10 @@ export function roomScene(): string {
     ${thing("rozetka", socket, `<rect x="96" y="456" width="118" height="118"/>`)}
     ${thing("utyug", iron, `<rect x="320" y="340" width="180" height="126"/>`)}
     ${thing("nozhnicy", scissors, `<rect x="560" y="660" width="140" height="100"/>`)}
-    ${thing("tabletki", pills, `<rect x="730" y="430" width="126" height="76"/>`)}
+    ${thing("tabletki", pills, `<rect x="728" y="428" width="124" height="80"/>`)}
     ${thing("okno", windowOpen, `<rect x="550" y="60" width="340" height="290"/>`)}
     ${thing("mishka", teddy, `<rect x="140" y="580" width="120" height="160"/>`)}
-    ${thing("knigi", books, `<rect x="816" y="440" width="96" height="62"/>`)}
+    ${thing("knigi", books, `<rect x="854" y="432" width="86" height="72"/>`)}
     ${thing("myach", ball, `<circle cx="380" cy="720" r="44"/>`)}
     ${thing("lampa", lamp, `<rect x="50" y="50" width="140" height="160"/>`)}`,
     "0 0 1000 800",

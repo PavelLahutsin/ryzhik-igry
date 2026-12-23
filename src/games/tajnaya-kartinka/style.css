@@ -677,6 +677,7 @@ img.star:not(.is-on) {
   .stars--big .star.is-on,
   .game__note.is-flash,
   .game__stage.is-won,
+  .heart.is-lost,
   .win__art {
     animation: none;
   }
@@ -701,6 +702,7 @@ img.star:not(.is-on) {
 [data-motion="reduced"] .stars--big .star.is-on,
 [data-motion="reduced"] .game__note.is-flash,
 [data-motion="reduced"] .game__stage.is-won,
+[data-motion="reduced"] .heart.is-lost,
 [data-motion="reduced"] .win__art {
   animation: none;
 }
@@ -1007,6 +1009,7 @@ img.star:not(.is-on) {
   .stars--big .star.is-on,
   .game__note.is-flash,
   .game__stage.is-won,
+  .heart.is-lost,
   .win__art {
     animation: none;
   }
@@ -1034,6 +1037,7 @@ img.star:not(.is-on) {
 [data-motion="reduced"] .stars--big .star.is-on,
 [data-motion="reduced"] .game__note.is-flash,
 [data-motion="reduced"] .game__stage.is-won,
+[data-motion="reduced"] .heart.is-lost,
 [data-motion="reduced"] .win__art {
   animation: none;
 }

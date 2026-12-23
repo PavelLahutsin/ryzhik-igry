@@ -89,8 +89,17 @@ it("stays usable without localStorage", () => {
   expect(view.childElementCount).toBe(0);
 });
 
-it("tells about shared hardening, zveri and seven small games in v14", () => {
+it("tells about faster startup and fixes in five games and professii in v15", () => {
   const newest = releases[0]!;
+  expect(newest.version).toBe(15);
+  expect(newest.date).toBe("23.12.2026");
+  const text = newest.items.join(" ");
+  expect(text).toContain("Тайной картинке");
+  expect(text).toContain("Профессиях");
+});
+
+it("tells about shared hardening, zveri and seven small games in v14", () => {
+  const newest = releases.find((r) => r.version === 14)!;
   expect(newest.version).toBe(14);
   expect(newest.date).toBe("23.12.2026");
   const text = newest.items.join(" ");

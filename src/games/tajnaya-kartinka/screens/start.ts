@@ -7,9 +7,10 @@ import { loadProgress } from "../storage";
 import { el } from "../ui/dom";
 
 export function renderStart(root: HTMLElement): () => void {
+  let cancelled = false;
   const score = el("p", { class: "start__score", attrs: { hidden: true } });
   void loadProgress().then((progress) => {
-    if (progress.completed.length === 0) return;
+    if (cancelled || progress.completed.length === 0) return;
     const ids = levels.map((level) => level.id);
     const opened = progress.completed.filter((id) => ids.includes(id)).length;
     score.textContent = `Картинок: ${opened} из ${ids.length} · ★ ${totalStars(progress.stars, ids)}`;
@@ -57,5 +58,8 @@ export function renderStart(root: HTMLElement): () => void {
     ]),
   ]);
   root.append(view);
-  return () => view.remove();
+  return () => {
+    cancelled = true;
+    view.remove();
+  };
 }

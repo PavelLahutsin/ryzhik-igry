@@ -363,6 +363,91 @@ describe("«Лопни пузырики» — игра на уровне", () =>
     expect(doneDots()).toBe(5);
   });
 
+  it("bp9: зажатая клавиша (auto-repeat) не лопает пузыри и не даёт ошибок", async () => {
+    await openLevel(9);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "1" }));
+    expect(doneDots()).toBe(1);
+    vi.mocked(audio.tone).mockClear();
+    vi.mocked(audio.play).mockClear();
+    // Holding «2» must not pop the next bubble by itself…
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", repeat: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", repeat: true }));
+    // …and holding a wrong number must not count a miss.
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "3", repeat: true }));
+    expect(doneDots()).toBe(1);
+    expect(byNum(2).classList.contains("is-popped")).toBe(false);
+    expect(root.querySelector(".bp-bubble.is-wobble")).toBeNull();
+    expect(root.querySelector(".hint")).toBeNull();
+    expect(audio.tone).not.toHaveBeenCalled();
+    expect(audio.play).not.toHaveBeenCalled();
+    // Fresh presses still finish the level.
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "2" }));
+    await vi.advanceTimersByTimeAsync(450);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "3" }));
+    await winCard();
+    expect(root.querySelector(".praise__card")).not.toBeNull();
+    expect(doneDots()).toBe(3);
+    expect(root.querySelectorAll(".praise__stars .star.is-on")).toHaveLength(3);
+  });
+
+  it("bp5: pointerdown и уход пальца (pointerleave) не съедают клавиатурный Enter", async () => {
+    await openLevel(5);
+    const wrong = live().find((b) => b.getAttribute("data-color") !== "red")!;
+    wrong.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(doneDots()).toBe(0);
+    // The finger left the bubble without a click: the stale skip flag must clear.
+    wrong.dispatchEvent(new Event("pointerleave", { bubbles: true }));
+    vi.mocked(audio.play).mockClear();
+    // Keyboard Enter (click with detail 0) on the same bubble counts as a second miss.
+    wrong.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }));
+    expect(audio.play).toHaveBeenCalledWith("boing");
+    // Two misses auto-hint a red bubble — proof the Enter was not swallowed.
+    expect(root.querySelector(".bp-bubble.is-hinted")?.getAttribute("data-color")).toBe("red");
+    for (let i = 0; i < 4; i++) {
+      tap(reds()[0]!);
+      await vi.advanceTimersByTimeAsync(450);
+    }
+    await winCard();
+    expect(root.querySelector(".praise__card")).not.toBeNull();
+    expect(root.querySelectorAll(".praise__stars .star.is-on")).toHaveLength(2);
+  });
+
+  it("calm: resize переставляет пузыри по полю, после dispose слушатель снят", async () => {
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true })));
+    await openLevel(1);
+    const field = root.querySelector<HTMLElement>(".bp-field")!;
+    const nodes = bubbles();
+    const before = nodes.map((b) => b.style.transform);
+    Object.defineProperty(field, "clientWidth", { value: 720, configurable: true });
+    Object.defineProperty(field, "clientHeight", { value: 960, configurable: true });
+    window.dispatchEvent(new Event("resize"));
+    const after = nodes.map((b) => b.style.transform);
+    expect(after).not.toEqual(before);
+    // Every bubble stays inside the bigger field.
+    for (const t of after) {
+      const [, px, py] = /translate3d\(([-\d.]+)px, ([-\d.]+)px/.exec(t)!.map(Number);
+      expect(px!).toBeGreaterThanOrEqual(0);
+      expect(px!).toBeLessThanOrEqual(720 - 72);
+      expect(py!).toBeGreaterThanOrEqual(-36);
+      expect(py!).toBeLessThanOrEqual(960 - 72);
+    }
+    stop!();
+    stop = undefined;
+    Object.defineProperty(field, "clientWidth", { value: 1080, configurable: true });
+    window.dispatchEvent(new Event("resize"));
+    expect(nodes.map((b) => b.style.transform)).toEqual(after);
+  });
+
+  it("в обычном режиме resize не телепортирует пузыри (движение только покадровое)", async () => {
+    await openLevel(1);
+    const field = root.querySelector<HTMLElement>(".bp-field")!;
+    const before = bubbles().map((b) => b.style.transform);
+    Object.defineProperty(field, "clientWidth", { value: 720, configurable: true });
+    Object.defineProperty(field, "clientHeight", { value: 960, configurable: true });
+    window.dispatchEvent(new Event("resize"));
+    expect(bubbles().map((b) => b.style.transform)).toEqual(before);
+  });
+
   it("без AudioContext и с выключенным звуком игра не бросает ошибок (реальный audio)", async () => {
     vi.resetModules();
     vi.doUnmock("../../shared/audio");

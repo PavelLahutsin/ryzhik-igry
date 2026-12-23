@@ -154,6 +154,9 @@ function play(stage: HTMLElement, level: KgLevel, _index: number, api: PlayApi):
     if (answered) return;
     const card = cards.get(target.id);
     if (!card) return;
+    // The hint sounds the target now: cancel the replay a miss scheduled,
+    // so the animal voice is not cut off and restarted mid-sound.
+    replayGen++;
     if (autoHint.recordShown(target.id)) hints++;
     replayClass(card, "is-hinted");
     sayTarget();

@@ -4,6 +4,8 @@
  * id (the same id the old SVG had in SHAPES, OBJECTS or EXTRA). All files are
  * bundled by Vite, so nothing comes from the network.
  */
+import { imgArt } from "./svg";
+
 const files = import.meta.glob<string>("./assets/art/*.webp", { eager: true, import: "default" });
 
 export const ART: Record<string, string> = {};
@@ -34,7 +36,7 @@ export function artUrl(id: string): string {
 
 /** `<img>` markup that goes where the old SVG markup went (svgNode, innerHTML). */
 export function artImg(id: string): string {
-  return `<img class="art-img" src="${artUrl(id)}" alt="" draggable="false" decoding="async">`;
+  return imgArt(artUrl(id));
 }
 
 /** Replaces the `svg` of every entry that has a picture; the others keep their SVG. */
