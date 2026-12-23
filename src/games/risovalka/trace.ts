@@ -245,6 +245,12 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
     drawing = false;
   };
   scope.add(pointerTrack(svg, { down, move, up }));
+  // Focus lost mid-line (app switch, a system gesture): the finger counts as
+  // lifted, so a stray move afterwards never continues the stroke.
+  scope.listen(window, "blur", up);
+  scope.listen(document, "visibilitychange", () => {
+    if (document.hidden) up();
+  });
 
   // Hint: a dot runs along the rest of the line once.
   // The hand runs a little way along the line from the marker.
@@ -262,13 +268,17 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
     };
     showDrag(pt(s[index]!), pt(s[Math.min(s.length - 1, index + 24)]!));
   });
+  let hintRun = 0;
   api.setHint(() => {
     if (finished) return;
     hints++;
+    // A second tap restarts the finger instead of running two dots at once.
+    const run = ++hintRun;
     const s = strokes[current]!.samples;
     let i = index;
     finger.style.display = "block";
     const tick = (): void => {
+      if (run !== hintRun) return;
       if (finished || i >= s.length) {
         finger.style.display = "none";
         return;
@@ -339,7 +349,7 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
         say.textContent = `Буква «${lesson.letterName(level.letter)}»`;
         lesson.sayName(level.letter);
       }
-      svg.classList.add("is-alive");
+      if (!reducedMotion()) svg.classList.add("is-alive");
       audio.play("sparkle");
     }, 500);
     later(() => api.win(starsFor(countedSlips(level.world, slips), hints), level.done, level.art ? svgNode(level.art, "praise__word") : undefined), 2500);
@@ -377,7 +387,7 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
     }
     later(() => {
       say.textContent = level.done;
-      svg.classList.add("is-alive");
+      if (!reducedMotion()) svg.classList.add("is-alive");
       showContinue();
     }, 300 + n * beat);
   }
@@ -390,7 +400,7 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
         say.textContent = "Ноль — ничего нет!";
         if (audio.hasVoice("words/count-0")) audio.say("words/count-0");
         else audio.readLocal(say.textContent);
-        svg.classList.add("is-alive");
+        if (!reducedMotion()) svg.classList.add("is-alive");
       }, 400);
       later(() => api.win(starsFor(countedSlips(level.world, slips), hints), "Ноль — ничего нет!"), 2500);
       return;
@@ -419,7 +429,7 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
     }
     later(() => {
       say.textContent = thing.text;
-      svg.classList.add("is-alive");
+      if (!reducedMotion()) svg.classList.add("is-alive");
       const phrase = `words/count-${n}`;
       audio.say(audio.hasVoice(phrase) ? phrase : thing.voice, { after: true });
     }, 300 + n * beat);

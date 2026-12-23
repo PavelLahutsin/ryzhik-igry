@@ -19,6 +19,7 @@ import { clearTips } from "../../shared/tips";
 import { resetSeen } from "../../shared/seen";
 import { play } from "./trace";
 import { curriculum } from "./pictures";
+import { loadPicture } from "./load";
 
 it("keeps the finished picture until Продолжить, then calls win", async () => {
   localStorage.clear();
@@ -40,7 +41,7 @@ it("keeps the finished picture until Продолжить, then calls win", asyn
     return pt as unknown as SVGPoint;
   };
 
-  const level = { ...curriculum[0]!, strokes: ["M 0 100 L 100 100"] };
+  const level = { ...(await loadPicture(curriculum[0]!.id)), strokes: ["M 0 100 L 100 100"] };
   const stage = document.body.appendChild(document.createElement("div"));
   const win = vi.fn();
   const stop = play(stage, level, 0, { win, setHint: vi.fn(), setDemo: vi.fn(), setTool: vi.fn() });

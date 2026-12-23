@@ -221,6 +221,26 @@ export function freeRoute(root: HTMLElement): () => void {
     canvas.removeEventListener("pointerup", up);
     canvas.removeEventListener("pointercancel", up);
   });
+  // Focus lost mid-stroke (app switch, a system gesture): the finger counts
+  // as lifted, so the next touch starts a fresh line instead of being ignored.
+  const interrupt = (): void => {
+    if (pointer === null) return;
+    pointer = null;
+    last = null;
+    ink = copy();
+  };
+  scope.listen(window, "blur", interrupt);
+  scope.listen(document, "visibilitychange", () => {
+    if (document.hidden) interrupt();
+  });
+  // Let the backing stores go as soon as the sheet closes, not when the
+  // garbage collector happens to notice the detached canvases.
+  scope.add(() => {
+    saved = null;
+    ink = null;
+    canvas.width = 0;
+    canvas.height = 0;
+  });
 
   paint();
   return scope.dispose;
