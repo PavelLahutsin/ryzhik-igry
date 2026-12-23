@@ -130,11 +130,20 @@ export const games: GameEntry[] = [
     title: "Кто так говорит?",
     note: "Слушай звук и найди, кто так говорит",
     color: "#f2a65a",
-    // No own icon yet: the tile borrows the «Мир звуков» picture.
-    art: { src: tileIcon("tapni"), figure: true },
+    art: { src: tileIcon("kto-govorit"), figure: true },
     load: () => import("./kto-govorit"),
     ...levelStars("kto-govorit"),
     fresh: { since: "v31", text: "Новое" },
+  },
+  {
+    id: "povtori-melodiyu",
+    title: "Повтори мелодию",
+    note: "Послушай мелодию и сыграй её на ксилофоне",
+    color: "#8ecae6",
+    art: { src: tileIcon("povtori-melodiyu"), figure: true },
+    load: () => import("./povtori-melodiyu"),
+    ...levelStars("povtori-melodiyu"),
+    fresh: { since: "v32", text: "Новое" },
   },
   {
     id: "risovalka",

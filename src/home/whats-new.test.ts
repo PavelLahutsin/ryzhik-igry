@@ -89,8 +89,21 @@ it("stays usable without localStorage", () => {
   expect(view.childElementCount).toBe(0);
 });
 
-it("tells about the new «Кто так говорит?» game", () => {
+it("tells about the new «Повтори мелодию» game and icons", () => {
   const newest = releases[0]!;
+  expect(newest.version).toBe(8);
+  expect(newest.date).toBe("23.12.2026");
+  const text = newest.items.join(" ");
+  expect(text).toMatch(/Повтори мелодию/);
+  expect(text).toMatch(/Послушать ещё/);
+  expect(text).toMatch(/картинки/);
+  for (const word of ["молодец", "умница", "мастер", "сыщик", "сынок"]) {
+    expect(text.toLowerCase()).not.toContain(word);
+  }
+});
+
+it("tells about the new «Кто так говорит?» game", () => {
+  const newest = releases.find((r) => r.version === 7)!;
   expect(newest.version).toBe(7);
   expect(newest.date).toBe("23.12.2026");
   const text = newest.items.join(" ");
