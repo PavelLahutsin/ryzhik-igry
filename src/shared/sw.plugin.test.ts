@@ -1,0 +1,341 @@
+import { describe, expect, it, vi } from "vitest";
+import { runInNewContext } from "node:vm";
+import { fileURLToPath } from "node:url";
+import type { Rollup } from "vite";
+import { cacheVersion, collectPrecache, renderSw, sw } from "../../sw.plugin";
+
+const publicDir = fileURLToPath(new URL("../../public/", import.meta.url));
+
+const chunk = (fileName: string, code: string, isEntry = false, imports: string[] = []): Rollup.OutputChunk =>
+  ({ type: "chunk", fileName, code, isEntry, imports }) as unknown as Rollup.OutputChunk;
+const asset = (fileName: string, source: string, originalFileName: string | null = null): Rollup.OutputAsset =>
+  ({ type: "asset", fileName, source, originalFileName, names: [], needsCodeReference: false }) as unknown as Rollup.OutputAsset;
+
+function makeBundle(): Rollup.OutputBundle {
+  return {
+    "index.html": asset("index.html", "<html>оболочка</html>"),
+    "assets/index-abc.js": chunk("assets/index-abc.js", "entry()", true, ["assets/shared-x.js"]),
+    "assets/shared-x.js": chunk("assets/shared-x.js", "shared()"),
+    "assets/game-y.js": chunk("assets/game-y.js", "game()"),
+    "assets/index.css": asset("assets/index.css", "body{}"),
+    "assets/font.woff2": asset("assets/font.woff2", "FONT"),
+    "assets/tapni-icon.webp": asset("assets/tapni-icon.webp", "WEBP", "/repo/src/home/icons/tapni.webp"),
+    "assets/scene.webp": asset("assets/scene.webp", "WEBP", "/repo/src/shared/assets/levels/scene.webp"),
+    "audio/voice/v01.mp3": asset("audio/voice/v01.mp3", "MP3"),
+  } as unknown as Rollup.OutputBundle;
+}
+
+describe("collectPrecache", () => {
+  it("берёт оболочку, entry со статическими импортами, CSS, шрифты и иконки игр", () => {
+    const urls = collectPrecache(makeBundle(), publicDir).map((f) => f.url);
+    for (const url of [
+      "./",
+      "index.html",
+      "manifest.webmanifest",
+      "favicon.svg",
+      "assets/index-abc.js",
+      "assets/shared-x.js",
+      "assets/index.css",
+      "assets/font.woff2",
+      "assets/tapni-icon.webp",
+    ]) {
+      expect(urls, url).toContain(url);
+    }
+  });
+
+  it("не берёт audio/, ленивые игры и картинки уровней", () => {
+    const urls = collectPrecache(makeBundle(), publicDir).map((f) => f.url);
+    expect(urls).not.toContain("audio/voice/v01.mp3");
+    expect(urls).not.toContain("assets/game-y.js");
+    expect(urls).not.toContain("assets/scene.webp");
+    expect(urls.some((u) => u.startsWith("audio/"))).toBe(false);
+  });
+});
+
+describe("cacheVersion", () => {
+  it("детерминирован и не зависит от порядка файлов", () => {
+    const files = collectPrecache(makeBundle(), publicDir);
+    expect(cacheVersion(files)).toBe(cacheVersion(files));
+    expect(cacheVersion([...files].reverse())).toBe(cacheVersion(files));
+    expect(cacheVersion(files)).toMatch(/^[0-9a-f]{12}$/);
+  });
+
+  it("меняется, когда меняется содержимое файла", () => {
+    const a = cacheVersion([{ url: "index.html", content: "<html>1</html>" }]);
+    const b = cacheVersion([{ url: "index.html", content: "<html>2</html>" }]);
+    expect(a).not.toBe(b);
+  });
+});
+
+describe("sw plugin", () => {
+  const configure = (mode: string): { plugin: ReturnType<typeof sw>; emitFile: ReturnType<typeof vi.fn> } => {
+    const plugin = sw();
+    (plugin.configResolved as (config: { publicDir: string; mode: string }) => void)({ publicDir, mode });
+    return { plugin, emitFile: vi.fn() };
+  };
+  const generate = (plugin: ReturnType<typeof sw>, emitFile: ReturnType<typeof vi.fn>, bundle: Rollup.OutputBundle): void => {
+    (plugin.generateBundle as (this: { emitFile: unknown }, options: unknown, bundle: Rollup.OutputBundle) => void).call(
+      { emitFile },
+      {},
+      bundle,
+    );
+  };
+
+  it("работает только на сборке (не в dev)", () => {
+    expect(sw().apply).toBe("build");
+  });
+
+  it("не выпускает sw.js в режиме android", () => {
+    const { plugin, emitFile } = configure("android");
+    generate(plugin, emitFile, {} as Rollup.OutputBundle);
+    expect(emitFile).not.toHaveBeenCalled();
+  });
+
+  it("выпускает sw.js с версией кэша и без audio в prekache", () => {
+    const { plugin, emitFile } = configure("production");
+    generate(plugin, emitFile, makeBundle());
+    expect(emitFile).toHaveBeenCalledTimes(1);
+    const emitted = emitFile.mock.calls[0][0] as { type: string; fileName: string; source: string };
+    expect(emitted.type).toBe("asset");
+    expect(emitted.fileName).toBe("sw.js");
+    expect(emitted.source).toContain("ryzhik-igry-shell-");
+    expect(emitted.source).toContain("assets/index-abc.js");
+    const precache = JSON.parse(emitted.source.match(/const PRECACHE = (\[.*\]);/)![1]) as string[];
+    expect(precache).toContain("assets/index-abc.js");
+    expect(precache.some((url) => url.startsWith("audio/"))).toBe(false);
+    const version = cacheVersion(collectPrecache(makeBundle(), publicDir));
+    expect(emitted.source).toContain(JSON.stringify(version));
+  });
+});
+
+/** Исполняет сгенерированный sw.js в песочнице с поддельными caches/fetch. */
+function runSw(source: string, opts: { online?: boolean; failUrls?: string[] } = {}) {
+  const handlers = new Map<string, Array<(event: never) => void>>();
+  const stores = new Map<string, Map<string, unknown>>();
+  const calls = { fetch: [] as string[], reload: 0, skipWaiting: 0, claim: 0 };
+  let online = opts.online ?? true;
+
+  class FakeResponse {
+    body: string;
+    status: number;
+    statusText: string;
+    ok: boolean;
+    constructor(body = "", init: { status?: number; statusText?: string } = {}) {
+      this.body = body;
+      this.status = init.status ?? 200;
+      this.statusText = init.statusText ?? "";
+      this.ok = this.status >= 200 && this.status < 300;
+    }
+    clone(): FakeResponse {
+      return new FakeResponse(this.body, { status: this.status, statusText: this.statusText });
+    }
+  }
+
+  const keyOf = (req: unknown): string => (typeof req === "string" ? req : (req as { url: string }).url);
+  const cacheFor = (name: string) => {
+    let store = stores.get(name);
+    if (!store) {
+      store = new Map();
+      stores.set(name, store);
+    }
+    const map = store;
+    return {
+      put: async (req: unknown, res: unknown): Promise<void> => void map.set(keyOf(req), res),
+      match: async (req: unknown): Promise<unknown> => map.get(keyOf(req)),
+      keys: async (): Promise<Array<{ url: string }>> => [...map.keys()].map((url) => ({ url })),
+      delete: async (req: unknown): Promise<boolean> => map.delete(keyOf(req)),
+    };
+  };
+  const caches = {
+    open: async (name: string) => cacheFor(name),
+    keys: async (): Promise<string[]> => [...stores.keys()],
+    delete: async (name: string): Promise<boolean> => stores.delete(name),
+  };
+  const fetchMock = async (input: unknown, init?: { cache?: string }): Promise<FakeResponse> => {
+    const url = keyOf(input);
+    calls.fetch.push(url);
+    if (init?.cache === "reload") calls.reload++;
+    if (!online || opts.failUrls?.includes(url)) throw new TypeError("Failed to fetch");
+    return new FakeResponse(`body:${url}`);
+  };
+  const self = {
+    location: { href: "https://ryzhik.test/app/sw.js", origin: "https://ryzhik.test" },
+    registration: { scope: "https://ryzhik.test/app/" },
+    addEventListener: (type: string, fn: (event: never) => void): void => {
+      const list = handlers.get(type) ?? [];
+      list.push(fn);
+      handlers.set(type, list);
+    },
+    skipWaiting: async (): Promise<void> => void calls.skipWaiting++,
+    clients: { claim: async (): Promise<void> => void calls.claim++ },
+  };
+  runInNewContext(source, { self, caches, fetch: fetchMock, Response: FakeResponse, URL, console });
+
+  const fire = (type: string, event: unknown): void => {
+    for (const fn of handlers.get(type) ?? []) (fn as (e: unknown) => void)(event);
+  };
+  const lifecycle = async (type: string): Promise<void> => {
+    let pending: Promise<unknown> | undefined;
+    fire(type, { waitUntil: (p: Promise<unknown>): void => void (pending = p) });
+    await pending;
+  };
+  const fetchEvent = (request: unknown): { handled: boolean; response?: Promise<unknown> } => {
+    let pending: Promise<unknown> | undefined;
+    fire("fetch", { request, respondWith: (p: Promise<unknown>): void => void (pending = p) });
+    return { handled: pending !== undefined, response: pending };
+  };
+  const request = (url: string, extra: { method?: string; mode?: string; range?: boolean } = {}) => ({
+    url,
+    method: extra.method ?? "GET",
+    mode: extra.mode ?? "cors",
+    headers: { has: (name: string): boolean => (extra.range ?? false) && name === "range" },
+  });
+  const abs = (path: string): string => new URL(path, "https://ryzhik.test/app/").href;
+
+  return {
+    calls,
+    caches,
+    stores,
+    abs,
+    request,
+    fetchEvent,
+    install: () => lifecycle("install"),
+    activate: () => lifecycle("activate"),
+    setOnline: (value: boolean): void => void (online = value),
+    FakeResponse,
+  };
+}
+
+const SOURCE = renderSw("testversion", ["./", "index.html", "assets/a.js"]);
+const SHELL = "ryzhik-igry-shell-testversion";
+const AUDIO = "ryzhik-igry-audio-v1";
+
+describe("sw.js install", () => {
+  it("кэширует оболочку c cache: reload и переживает отказ одного файла", async () => {
+    const s = runSw(SOURCE, { failUrls: ["https://ryzhik.test/app/index.html"] });
+    await s.install();
+    expect(s.calls.skipWaiting).toBe(1);
+    expect(s.calls.reload).toBe(3);
+    const shell = s.stores.get(SHELL)!;
+    expect(shell.has(s.abs("./"))).toBe(true);
+    expect(shell.has(s.abs("assets/a.js"))).toBe(true);
+    expect(shell.has(s.abs("index.html"))).toBe(false);
+  });
+});
+
+describe("sw.js activate", () => {
+  it("удаляет устаревшие ryzhik-igry-* кэши, сохраняет текущие и чужие", async () => {
+    const s = runSw(SOURCE);
+    await s.caches.open("ryzhik-igry-shell-old");
+    await s.caches.open(AUDIO);
+    await s.caches.open("unrelated-cache");
+    await s.activate();
+    expect(s.calls.claim).toBe(1);
+    expect([...s.stores.keys()].sort()).toEqual([AUDIO, "unrelated-cache"].sort());
+  });
+});
+
+describe("sw.js fetch", () => {
+  it("игнорирует не-GET, чужой origin и Range-запросы (iOS audio)", () => {
+    const s = runSw(SOURCE);
+    expect(s.fetchEvent(s.request(s.abs("assets/a.js"), { method: "POST" })).handled).toBe(false);
+    expect(s.fetchEvent(s.request("https://other.test/app/assets/a.js")).handled).toBe(false);
+    expect(s.fetchEvent(s.request(s.abs("audio/voice/v01.mp3"), { range: true })).handled).toBe(false);
+    expect(s.calls.fetch).toHaveLength(0);
+  });
+
+  it("навигация: сеть-first, offline отдаёт кэшированный index.html", async () => {
+    const s = runSw(SOURCE);
+    await s.install();
+    const online = s.fetchEvent(s.request(s.abs("./"), { mode: "navigate" }));
+    expect(online.handled).toBe(true);
+    expect(((await online.response) as { body: string }).body).toContain("body:");
+
+    s.setOnline(false);
+    const offline = s.fetchEvent(s.request(s.abs("./"), { mode: "navigate" }));
+    const res = (await offline.response) as { body: string; status: number };
+    expect(res.status).toBe(200);
+    expect(res.body).toContain(s.abs("index.html"));
+  });
+
+  it("навигация offline без кэша отдаёт чистый 503", async () => {
+    const s = runSw(SOURCE, { online: false });
+    const event = s.fetchEvent(s.request(s.abs("./"), { mode: "navigate" }));
+    const res = (await event.response) as { status: number };
+    expect(res.status).toBe(503);
+  });
+
+  it("assets: cache-first, докэширует новое и переживает offline", async () => {
+    const s = runSw(SOURCE);
+    const url = s.abs("assets/new.js");
+    const first = s.fetchEvent(s.request(url));
+    expect(first.handled).toBe(true);
+    await first.response;
+    expect(s.calls.fetch).toEqual([url]);
+    expect(s.stores.get(SHELL)!.has(url)).toBe(true);
+
+    const second = s.fetchEvent(s.request(url));
+    await second.response;
+    expect(s.calls.fetch).toEqual([url]); // из кэша, без сети
+
+    s.setOnline(false);
+    const miss = s.fetchEvent(s.request(s.abs("assets/missing.js")));
+    const res = (await miss.response) as { status: number };
+    expect(res.status).toBe(503);
+  });
+
+  it("audio: cache-first с FIFO на 60 записей", async () => {
+    const s = runSw(SOURCE);
+    const audioCache = await s.caches.open(AUDIO);
+    for (let i = 0; i < 60; i++) await audioCache.put(s.abs(`audio/voice/v${i}.mp3`), new s.FakeResponse(`old${i}`));
+    const fresh = s.abs("audio/voice/v99.mp3");
+    const event = s.fetchEvent(s.request(fresh));
+    expect(event.handled).toBe(true);
+    await event.response;
+    const keys = (await audioCache.keys()).map((k) => k.url);
+    expect(keys).toHaveLength(60);
+    expect(keys).not.toContain(s.abs("audio/voice/v0.mp3"));
+    expect(keys).toContain(fresh);
+
+    // Повторный запрос — из кэша, без сети.
+    const before = s.calls.fetch.length;
+    const hit = s.fetchEvent(s.request(fresh));
+    await hit.response;
+    expect(s.calls.fetch.length).toBe(before);
+  });
+
+  it("audio offline без кэша отдаёт 503 без необработанных отказов", async () => {
+    const s = runSw(SOURCE, { online: false });
+    const event = s.fetchEvent(s.request(s.abs("audio/music/m01.mp3")));
+    expect(event.handled).toBe(true);
+    const res = (await event.response) as { status: number };
+    expect(res.status).toBe(503);
+  });
+
+  it("не трогает запросы вне assets/ и audio/", () => {
+    const s = runSw(SOURCE);
+    expect(s.fetchEvent(s.request(s.abs("other.txt"))).handled).toBe(false);
+  });
+
+  it("отдаёт precached favicon.svg и manifest.webmanifest offline и не ломается при отказе cache.put", async () => {
+    const s = runSw(renderSw("testversion", ["./", "index.html", "favicon.svg", "manifest.webmanifest"]));
+    await s.install();
+    s.setOnline(false);
+    const fav = (await s.fetchEvent(s.request(s.abs("favicon.svg"))).response) as { status: number; body: string };
+    const man = (await s.fetchEvent(s.request(s.abs("manifest.webmanifest"))).response) as { status: number; body: string };
+    expect(fav.status).toBe(200);
+    expect(fav.body).toContain("favicon.svg");
+    expect(man.status).toBe(200);
+    expect(man.body).toContain("manifest.webmanifest");
+
+    // QuotaExceededError в cache.put не должен превращать успешный сетевой ответ в 503.
+    s.setOnline(true);
+    const audioCache = await s.caches.open(AUDIO);
+    audioCache.put = async () => {
+      throw new Error("QuotaExceededError");
+    };
+    const res = (await s.fetchEvent(s.request(s.abs("audio/voice/v77.mp3"))).response) as { status: number; body: string };
+    expect(res.status).toBe(200);
+    expect(res.body).toContain("v77.mp3");
+  });
+});

@@ -41,11 +41,7 @@ export function starRow(filled: number, className = "stars"): HTMLElement {
 }
 
 /** Inline SVG markup -> element (all art strings are ours, never user input). */
-export function svgNode(markup: string, className = ""): HTMLElement {
-  const wrap = el("span", { class: `svg-art ${className}`.trim(), attrs: { "aria-hidden": "true" } });
-  wrap.innerHTML = markup;
-  return wrap;
-}
+export { svgNode } from "./svg";
 
 const PRAISE = ["Ура!", "Здорово!", "Красота!", "Отлично!", "Получилось!"];
 

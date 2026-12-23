@@ -3,7 +3,7 @@ import { audio } from "../shared/audio";
 import { el } from "../shared/dom";
 import { OBJECTS, type ObjectId } from "../shared/objects";
 import { platform } from "../shared/platform";
-import { svgNode } from "../shared/ui";
+import { svgNode } from "../shared/svg";
 
 /**
  * «Подарок дня»: once a day a gift box on the home screen. Inside: a drawn

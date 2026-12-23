@@ -331,6 +331,24 @@ describe("«Лопни пузырики» — игра на уровне", () =>
     expect(root.querySelector(".bp-bubble")).toBeNull();
   });
 
+  it("неверный пузырик: pointerdown+click считаются как одна ошибка, не две", async () => {
+    await openLevel(5);
+    const wrong = live().find((b) => b.getAttribute("data-color") !== "red")!;
+    // One tap on a wrong bubble (pointerdown followed by synthetic click) must still leave 3 stars (1 free miss) and no auto-hint.
+    tap(wrong);
+    wrong.click();
+    expect(root.querySelector(".bp-bubble.is-hinted")).toBeNull();
+    // A subsequent pointer-detail click without pointerdown is also ignored; keyboard click (detail=0) still works.
+    wrong.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    expect(root.querySelector(".bp-bubble.is-hinted")).toBeNull();
+    for (let i = 0; i < 4; i++) {
+      tap(reds()[0]!);
+      await vi.advanceTimersByTimeAsync(450);
+    }
+    await winCard();
+    expect(root.querySelectorAll(".praise__stars .star.is-on")).toHaveLength(3);
+  });
+
   it("после победы нажатия больше не считаются", async () => {
     await openLevel(1);
     for (let i = 0; i < 5; i++) tap(live()[0]!);
