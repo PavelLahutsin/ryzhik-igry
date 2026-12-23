@@ -6,6 +6,8 @@ import "@fontsource/nunito/cyrillic-800.css";
 import "@fontsource/nunito/latin-400.css";
 import "@fontsource/nunito/latin-700.css";
 import "@fontsource/nunito/latin-800.css";
+// Always on screen (tips, «Как играть»): Vite emits it into index-*.css.
+import "./shared/overlays.css";
 
 import { findGame, freshKey, type GameEntry } from "./games/registry";
 import { markOpened } from "./shared/played";
@@ -14,15 +16,16 @@ import { firstOpenGift } from "./shared/gift";
 import { renderHome } from "./home/home";
 import { platform } from "./shared/platform";
 import { gameOf } from "./shared/router";
-import { reducedMotion, useStyles } from "./shared/style";
+import { reducedMotion, useStyleUrls } from "./shared/style";
 import { el } from "./shared/dom";
 import { audio } from "./shared/audio";
 import { dragFeedback } from "./shared/drag";
 import { clearTips } from "./shared/tips";
 import { registerSw } from "./shared/sw";
-import baseCss from "./shared/base.css?inline";
-import overlaysCss from "./shared/overlays.css?inline";
-import homeCss from "./home/home.css?inline";
+// Shell stylesheets are real files, not strings inside the startup chunk.
+// Games keep their own `?inline` copies and call useStyles() unchanged.
+import baseCssUrl from "./shared/base.css?url";
+import homeCssUrl from "./home/home.css?url";
 
 dragFeedback.none = () => audio.play("drop");
 
@@ -36,7 +39,10 @@ async function opened(game: GameEntry): Promise<void> {
 const node = document.getElementById("app");
 if (!node) throw new Error("Нет #app");
 const root: HTMLElement = node;
-document.head.append(el("style", { attrs: { id: "overlay-style" }, text: overlaysCss }));
+// Warm the shell stylesheets right away, so a later switch to the menu is instant.
+for (const url of [baseCssUrl, homeCssUrl]) {
+  document.head.append(el("link", { attrs: { rel: "preload", as: "style", href: url } }));
+}
 
 let current: { id: string | null; cleanup: (() => void) | null } | null = null;
 let token = 0;
@@ -71,7 +77,7 @@ function onHash(): void {
   audio.setTheme(id ?? "home");
 
   if (id === "roditelyam") {
-    useStyles(baseCss, homeCss);
+    useStyleUrls(baseCssUrl, homeCssUrl);
     document.body.dataset.route = "parents";
     root.append(el("p", { class: "loading", text: "Загружаем…" }));
     void import("./home/parents")
@@ -87,7 +93,7 @@ function onHash(): void {
   }
 
   if (id === "albom") {
-    useStyles(baseCss, homeCss);
+    useStyleUrls(baseCssUrl, homeCssUrl);
     document.body.dataset.route = "album";
     root.append(el("p", { class: "loading", text: "Загружаем…" }));
     void import("./home/album")
@@ -106,13 +112,15 @@ function onHash(): void {
     if (gameOf(window.location.hash)) {
       window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#/`);
     }
-    useStyles(baseCss, homeCss);
+    useStyleUrls(baseCssUrl, homeCssUrl);
     document.body.dataset.route = "home";
     current.cleanup = renderHome(root);
     return;
   }
 
-  useStyles(baseCss);
+  // The game's own useStyles(baseCss, …) disables this link when it mounts;
+  // раскраска calls useStyles(css) and so sees no base.css rules at all.
+  useStyleUrls(baseCssUrl);
   root.append(el("p", { class: "loading", text: "Загружаем…" }));
   Promise.all([game.load(), loadHowTo()])
     .then(([module, howto]) => {

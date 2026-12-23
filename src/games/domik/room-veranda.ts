@@ -1,5 +1,5 @@
 /** v23 (Astra): «Веранда» — the scene with its own drawn back and props. */
-import type { SceneDef } from "./scenes";
+import type { SceneDef } from "./meta";
 
 export const VERANDA: SceneDef = {
     id: "veranda",
@@ -152,3 +152,26 @@ export const VERANDA: SceneDef = {
       { id: "ezhik", x: 420, y: 950 },
     ],
   };
+
+// ---- lazy room payload: the painted pictures replace the svg where present.
+import type { PropState, RoomArt } from "./meta";
+import { pic } from "./pics";
+
+const painted = (id: string, s: PropState): string | null => {
+  switch (id) {
+    case "gardenwindow": return pic(s.on ? (s.night ? "window-night" : "window-day") : "window");
+    case "postlight": return pic("postlamp", { pos: "top", css: s.on ? "" : "filter:brightness(.62) saturate(.5);" });
+    case "breezebells": return pic("windchime", { pos: "top" });
+    case "leafbasket": return pic("hangbasket", { pos: "top" });
+    case "seedtray": return pic("feeder-birds");
+    case "porchteapot": return pic("teatable");
+    default: return null;
+  }
+};
+
+export const ROOM: RoomArt = {
+  back: VERANDA.back,
+  props: Object.fromEntries(
+    VERANDA.props.map((p) => [p.id, { x: p.x, y: p.y, w: p.w, h: p.h, z: p.z, art: (s: PropState) => painted(p.id, s) ?? p.art(s) }] as const),
+  ),
+};

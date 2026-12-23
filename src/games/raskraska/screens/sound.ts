@@ -38,6 +38,8 @@ export function renderSound(root: HTMLElement): () => void {
 
   let disposed = false;
   let settings: Settings | null = null;
+  /** Bumped on every local flip: a save that lands late must not undo a newer tap. */
+  let revision = 0;
 
   const paint = (): void => {
     if (!settings) return;
@@ -50,16 +52,24 @@ export function renderSound(root: HTMLElement): () => void {
             class: `switch-row${on ? " is-on" : ""}`,
             attrs: { type: "button", role: "switch", "aria-checked": String(on) },
             on: {
-              click: async () => {
-                const next = !settings?.[row.key];
+              click: () => {
+                if (!settings) return;
+                const next = !settings[row.key];
                 // Flip at once: a second quick tap must invert this one, not
                 // repeat it from a stale read while the save is in flight.
-                if (settings) settings[row.key] = next;
-                settings = await store.saveSettings({ [row.key]: next });
+                settings[row.key] = next;
+                const rev = ++revision;
                 sound.configure(settings);
                 sound.unlock();
                 sound.play("tap");
-                if (!disposed) paint();
+                paint();
+                void store.saveSettings({ [row.key]: next }).then((saved) => {
+                  // A newer tap already owns the local state; its own save is
+                  // queued after this one, so dropping this result loses nothing.
+                  if (disposed || rev !== revision) return;
+                  settings = saved;
+                  paint();
+                });
               },
             },
           },

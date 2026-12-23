@@ -1,5 +1,5 @@
 /** v23 (Astra): «Чердак» — the scene with its own drawn back and props. */
-import type { SceneDef } from "./scenes";
+import type { SceneDef } from "./meta";
 
 export const CHERDAK: SceneDef = {
     id: "cherdak",
@@ -188,3 +188,27 @@ export const CHERDAK: SceneDef = {
       { id: "belka", x: 790, y: 951 },
     ],
   };
+
+// ---- lazy room payload: the painted pictures replace the svg where present.
+import type { PropState, RoomArt } from "./meta";
+import { pic } from "./pics";
+
+const painted = (id: string, s: PropState): string | null => {
+  switch (id) {
+    case "atticCase": return pic("suitcase");
+    case "atticSpinner": return pic("papersp");
+    case "atticLamp": return pic(s.on ? "hanglamp-on" : "hanglamp-off", { pos: "top" });
+    case "atticMap": return pic("map");
+    case "atticBells": return pic("bells", { pos: "top" });
+    case "atticBlocks": return pic("blocksbox");
+    case "atticScope": return pic("spyglass");
+    default: return null;
+  }
+};
+
+export const ROOM: RoomArt = {
+  back: CHERDAK.back,
+  props: Object.fromEntries(
+    CHERDAK.props.map((p) => [p.id, { x: p.x, y: p.y, w: p.w, h: p.h, z: p.z, art: (s: PropState) => painted(p.id, s) ?? p.art(s) }] as const),
+  ),
+};

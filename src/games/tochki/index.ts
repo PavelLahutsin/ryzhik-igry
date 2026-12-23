@@ -9,8 +9,47 @@ import { centre, showDrag, showTap } from "../../shared/guide";
 import baseCss from "../../shared/base.css?inline";
 import css from "./style.css?inline";
 import { allJoined, labelOf, labelSpots, startDots, starsFor, touch, type Pt } from "./logic";
-import { levels, worlds, type DotPicture } from "./levels";
+import { LEVEL_META, worlds, type DotPicture, type LevelMeta } from "./meta";
 import { introSeen, MODES, modeOf, NEEDS_INTRO, showIntro } from "./intro";
+
+/**
+ * The dot coordinates and SVG details of each world live in their own chunk
+ * and load only when a card or a level needs them; the entry carries just the
+ * lightweight meta. Once a world arrived it stays in memory for the session.
+ */
+const WORLD_LOADERS: Record<string, () => Promise<DotPicture[]>> = {
+  ten: () => import("./levels-ten").then((m) => m.TEN),
+  more: () => import("./levels-more").then((m) => m.MORE),
+  fun: () => import("./levels-fun").then((m) => m.FUN),
+  down: () => import("./levels-down").then((m) => m.DOWN),
+  skip: () => import("./levels-skip").then((m) => m.SKIP),
+  abc: () => import("./levels-abc").then((m) => m.ABC),
+  big: () => import("./levels-big").then((m) => m.BIG),
+};
+const worldCache = new Map<string, DotPicture[]>();
+const worldPending = new Map<string, Promise<DotPicture[]>>();
+
+function loadWorld(world: string): Promise<DotPicture[]> {
+  const hit = worldCache.get(world);
+  if (hit) return Promise.resolve(hit);
+  let pending = worldPending.get(world);
+  if (!pending) {
+    const loader = WORLD_LOADERS[world];
+    pending = (loader ? loader() : Promise.reject(new Error(`Нет мира ${world}`)))
+      .then((pics) => {
+        worldCache.set(world, pics);
+        worldPending.delete(world);
+        return pics;
+      })
+      .catch((err: unknown) => {
+        // A failed chunk must not poison the cache: «Ещё раз» tries again.
+        worldPending.delete(world);
+        throw err;
+      });
+    worldPending.set(world, pending);
+  }
+  return pending;
+}
 
 /** «По точкам»: join the numbered dots in order, and the picture appears. */
 export function mount(root: HTMLElement): () => void {
@@ -20,9 +59,9 @@ export function mount(root: HTMLElement): () => void {
       id: "tochki",
       title: "Рисуем по точкам",
       subtitle: "Соедини точки по порядку — и увидишь, что получится",
-      levels,
+      levels: LEVEL_META,
       worlds,
-      thumb: (level) => svgNode(thumbArt(level), "td-thumb"),
+      thumb,
       caption: (level) => `${level.title} · ${range(level)}`,
       play,
     },
@@ -31,13 +70,83 @@ export function mount(root: HTMLElement): () => void {
 }
 
 /** «1–10», «10→1», «2, 4…20», «А–К». */
-function range(l: DotPicture): string {
-  const n = l.dots.length;
+function range(l: LevelMeta): string {
+  const n = l.n;
   const first = labelOf(l.count, 0, n);
   const last = labelOf(l.count, n - 1, n);
   if (l.count === "down") return `${first}→${last}`;
   if (typeof l.count === "number") return `${first}, ${labelOf(l.count, 1, n)}…${last}`;
   return `${first}–${last}`;
+}
+
+/** Card picture: drawn at once when the world is here, otherwise when it arrives. */
+function thumb(meta: LevelMeta): HTMLElement {
+  const world = meta.world ?? "";
+  const cached = worldCache.get(world)?.find((p) => p.id === meta.id);
+  if (cached) return svgNode(thumbArt(cached), "td-thumb");
+  const holder = svgNode("", "td-thumb");
+  void loadWorld(world)
+    .then((pics) => {
+      const pic = pics.find((p) => p.id === meta.id);
+      if (pic && holder.isConnected) holder.innerHTML = thumbArt(pic);
+    })
+    .catch(() => {});
+  return holder;
+}
+
+/**
+ * Loads the level's world, then plays it. A quick switch or unmount while the
+ * chunk is on its way drops the result (`cancelled`); a failed load offers
+ * «Ещё раз» instead of an empty screen.
+ */
+function play(stage: HTMLElement, meta: LevelMeta, index: number, api: PlayApi): () => void {
+  let cancelled = false;
+  let inner: (() => void) | null = null;
+  const waiting = el("div", { class: "td-load", attrs: { role: "status", "aria-live": "polite" } }, [
+    el("p", { class: "boot__text", text: "Секундочку…" }),
+  ]);
+  const failed = (): void => {
+    stage.replaceChildren(
+      el("div", { class: "td-load", attrs: { role: "alert" } }, [
+        el("p", { class: "td-load__text", text: "Картинка не загрузилась. Попробуй ещё раз." }),
+        el("button", {
+          class: "btn btn--play",
+          attrs: { type: "button" },
+          text: "Ещё раз",
+          on: {
+            click: () => {
+              audio.unlock();
+              audio.play("tap");
+              attempt();
+            },
+          },
+        }),
+      ]),
+    );
+  };
+  const attempt = (): void => {
+    stage.replaceChildren(waiting);
+    void loadWorld(meta.world ?? "").then(
+      (pics) => {
+        if (cancelled) return;
+        const picture = pics.find((p) => p.id === meta.id);
+        if (!picture) {
+          failed();
+          return;
+        }
+        stage.replaceChildren();
+        inner = playPicture(stage, picture, index, api);
+      },
+      () => {
+        if (!cancelled) failed();
+      },
+    );
+  };
+  attempt();
+  return () => {
+    cancelled = true;
+    inner?.();
+  };
 }
 
 /** What the child hears/reads before the first dot. */
@@ -84,7 +193,7 @@ function thumbArt(l: DotPicture): string {
   return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><polygon points="${pts(l.dots)}" fill="${l.color}" opacity=".18"/>${nums}</svg>`;
 }
 
-function play(stage: HTMLElement, level: DotPicture, _index: number, api: PlayApi): () => void {
+function playPicture(stage: HTMLElement, level: DotPicture, _index: number, api: PlayApi): () => void {
   const scope = createScope();
   const { later } = scope;
   const dots = level.dots;
@@ -146,6 +255,15 @@ function play(stage: HTMLElement, level: DotPicture, _index: number, api: PlayAp
     return { sample, next: rest.length ? `потом ${rest.join(", ")}…` : MODES[mode].next };
   };
   if (NEEDS_INTRO.includes(mode)) {
+    // One demo at a time: «Как считать?» replaces an open card, and the
+    // automatic intro never stacks a second one on top of it.
+    let introClose: (() => void) | null = null;
+    const openIntro = (): void => {
+      introClose?.();
+      introClose = showIntro(wrap, mode, scope, () => {
+        introClose = null;
+      }, liveDemo());
+    };
     const how = el("button", {
       class: "td-how",
       attrs: { type: "button" },
@@ -153,13 +271,13 @@ function play(stage: HTMLElement, level: DotPicture, _index: number, api: PlayAp
       on: {
         click: () => {
           audio.unlock();
-          showIntro(wrap, mode, scope, () => {}, liveDemo());
+          openIntro();
         },
       },
     });
     sayRow.append(how);
     void introSeen(mode).then((seen) => {
-      if (!seen && !scope.disposed && state.next === 0) showIntro(wrap, mode, scope, () => {}, liveDemo());
+      if (!seen && !scope.disposed && state.next === 0 && !introClose) openIntro();
     });
   }
 
@@ -195,7 +313,9 @@ function play(stage: HTMLElement, level: DotPicture, _index: number, api: PlayAp
   }
 
   const down = (e: PointerEvent): boolean | void => {
-    if (allJoined(dots, state)) return false;
+    // A second finger while one is already drawing must not join a dot or
+    // count a miss: the leading finger keeps the line.
+    if (pressed || allJoined(dots, state)) return false;
     audio.unlock();
     pressed = true;
     at(toLocal(e), true);

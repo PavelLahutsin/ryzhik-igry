@@ -21,6 +21,9 @@ export function firstOpenGift(root: HTMLElement): void {
     pop.append(s);
   }
   root.append(pop);
-  setTimeout(() => audio.play("sparkle"), 350);
+  // A quick route change must not play the sparkle over the next screen.
+  setTimeout(() => {
+    if (pop.isConnected) audio.play("sparkle");
+  }, 350);
   setTimeout(() => pop.remove(), 1500);
 }

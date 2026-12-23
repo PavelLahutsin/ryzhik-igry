@@ -27,7 +27,48 @@ import {
   type CharId,
   type Seat,
 } from "./logic";
-import { allFinds, PHRASES, SCENES, type PropDef, type PropState, type SceneDef } from "./scenes";
+import { allFinds, assembleScene, PHRASES, SCENE_META, type PropDef, type PropState, type RoomArt, type SceneDef } from "./meta";
+
+/**
+ * Each room's SVG art lives in its own chunk and loads only when the child
+ * opens that room; the entry carries just the lightweight meta. A room that
+ * arrived stays in memory for the session.
+ */
+const ROOM_LOADERS: Record<string, () => Promise<RoomArt>> = {
+  dom: () => import("./room-dom").then((m) => m.ROOM),
+  sad: () => import("./room-sad").then((m) => m.ROOM),
+  les: () => import("./room-les").then((m) => m.ROOM),
+  rechka: () => import("./room-rechka").then((m) => m.ROOM),
+  detskaya: () => import("./room-detskaya").then((m) => m.ROOM),
+  plyazh: () => import("./room-plyazh").then((m) => m.ROOM),
+  dvor: () => import("./room-dvor").then((m) => m.ROOM),
+  cherdak: () => import("./room-cherdak").then((m) => m.ROOM),
+  veranda: () => import("./room-veranda").then((m) => m.ROOM),
+};
+const roomCache = new Map<string, RoomArt>();
+const roomPending = new Map<string, Promise<RoomArt>>();
+
+function loadRoom(id: string): Promise<RoomArt> {
+  const hit = roomCache.get(id);
+  if (hit) return Promise.resolve(hit);
+  let pending = roomPending.get(id);
+  if (!pending) {
+    const loader = ROOM_LOADERS[id];
+    pending = (loader ? loader() : Promise.reject(new Error(`Нет комнаты ${id}`)))
+      .then((room) => {
+        roomCache.set(id, room);
+        roomPending.delete(id);
+        return room;
+      })
+      .catch((err: unknown) => {
+        // A failed chunk must not poison the cache: «Ещё раз» tries again.
+        roomPending.delete(id);
+        throw err;
+      });
+    roomPending.set(id, pending);
+  }
+  return pending;
+}
 
 const CARRY_ART: Record<CarryId, string> = {
   apple: OBJECTS.apple.svg,
@@ -79,6 +120,10 @@ export function mount(root: HTMLElement): () => void {
   let night = false;
   let current = -1;
   let stopScene: (() => void) | null = null;
+  // Bumped on every room switch, on leaving to the list and on unmount, so a
+  // room chunk still on its way never paints into a screen that moved on.
+  let sceneGen = 0;
+  let disposed = false;
   const memory = new Map<string, SceneMemory>();
 
   const score = el("span", { class: "list__score dm-score", text: "" });
@@ -108,19 +153,20 @@ export function mount(root: HTMLElement): () => void {
     score.setAttribute("aria-label", `Найдено сюрпризов: ${found} из ${findTotal}`);
   };
   void finds.load().then((list) => {
+    if (disposed) return;
     found = list.filter((id) => allFinds().includes(id)).length;
     paintScore();
   });
   const discover = (id: string): void => {
     void finds.add(id).then((isNew) => {
-      if (!isNew) return;
+      if (!isNew || disposed) return;
       found++;
       paintScore();
       replayClass(score, "is-bump");
     });
   };
 
-  const tabButtons = SCENES.map((scene) =>
+  const tabButtons = SCENE_META.map((scene) =>
     el(
       "button",
       {
@@ -141,10 +187,11 @@ export function mount(root: HTMLElement): () => void {
 
   let repaintNight: (() => void) | null = null;
   nightBtn.addEventListener("click", () => {
+    if (current < 0) return;
     audio.unlock();
     audio.play("magic");
     night = !night;
-    audio.setTheme(`domik-${SCENES[current]!.season}${night ? "-night" : ""}`);
+    audio.setTheme(`domik-${SCENE_META[current]!.season}${night ? "-night" : ""}`);
     paintNightBtn();
     view.classList.toggle("is-night", night);
     repaintNight?.();
@@ -157,21 +204,53 @@ export function mount(root: HTMLElement): () => void {
   function show(i: number): void {
     current = i;
     stopScene?.();
+    stopScene = null;
+    repaintNight = null;
     scroller.replaceChildren();
-    const scene = SCENES[i]!;
+    const meta = SCENE_META[i]!;
     view.className = `screen screen--play game--domik${night ? " is-night" : ""}`;
-    view.replaceChildren(toolbar(scene.title, () => navigateGame("domik", "/"), tools), stage);
-    audio.setTheme(`domik-${scene.season}${night ? "-night" : ""}`);
+    view.replaceChildren(toolbar(meta.title, () => navigateGame("domik", "/"), tools), stage);
+    audio.setTheme(`domik-${meta.season}${night ? "-night" : ""}`);
     const mem =
-      memory.get(scene.id) ??
+      memory.get(meta.id) ??
       ({
-        chars: scene.cast.map((c) => ({ ...c, seat: null })),
-        props: Object.fromEntries(scene.props.map((p) => [p.id, { n: p.n ?? 0, on: p.tap === "curtains" }])),
+        chars: meta.cast.map((c) => ({ ...c, seat: null })),
+        props: Object.fromEntries(meta.props.map((p) => [p.id, { n: p.n ?? 0, on: p.tap === "curtains" }])),
       } satisfies SceneMemory);
-    memory.set(scene.id, mem);
-    const runtime = runScene(scene, mem);
-    stopScene = runtime.stop;
-    repaintNight = runtime.repaintNight;
+    memory.set(meta.id, mem);
+    const gen = ++sceneGen;
+    scroller.append(el("div", { class: "dm-load", attrs: { role: "status", "aria-live": "polite" } }, [
+      el("p", { class: "boot__text", text: "Секундочку…" }),
+    ]));
+    void loadRoom(meta.id).then(
+      (room) => {
+        // A quick switch or unmount while the chunk was loading drops it.
+        if (gen !== sceneGen || disposed) return;
+        const scene = assembleScene(meta, room);
+        scroller.replaceChildren();
+        const runtime = runScene(scene, mem);
+        stopScene = runtime.stop;
+        repaintNight = runtime.repaintNight;
+      },
+      () => {
+        if (gen !== sceneGen || disposed) return;
+        scroller.replaceChildren(el("div", { class: "dm-load", attrs: { role: "alert" } }, [
+          el("p", { class: "dm-load__text", text: "Комната не загрузилась. Попробуй ещё раз." }),
+          el("button", {
+            class: "btn btn--play",
+            attrs: { type: "button" },
+            text: "Ещё раз",
+            on: {
+              click: () => {
+                audio.unlock();
+                audio.play("tap");
+                show(i);
+              },
+            },
+          }),
+        ]));
+      },
+    );
   }
 
   // ---------------------------------------------------------------- scene
@@ -246,6 +325,9 @@ export function mount(root: HTMLElement): () => void {
 
     // ---------------- props
     const propNodes = new Map<string, HTMLElement>();
+    // Latest "open then close again" tap per prop: a quick second tap must not
+    // be closed early by the first tap's timer (toybox lid, birdhouse bird).
+    const propSeq = new Map<string, number>();
     const stateOf = (prop: PropDef): PropState => ({ night, n: mem.props[prop.id]!.n, on: mem.props[prop.id]!.on });
     const paintProp = (prop: PropDef): void => {
       const node = propNodes.get(prop.id)!;
@@ -281,6 +363,8 @@ export function mount(root: HTMLElement): () => void {
         };
         node.addEventListener("click", run);
         node.addEventListener("keydown", (e) => {
+          // Holding the key must not fire the reaction over and over.
+          if (e.repeat) return;
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             run();
@@ -335,7 +419,10 @@ export function mount(root: HTMLElement): () => void {
           const toys: CarryId[] = ["ball", "cube", "car"];
           st.n = cycle(st.n, toys.length);
           spawnCarry(toys[st.n]!, c.x, prop.y + 60, c.x + (Math.random() > 0.5 ? 1 : -1) * (140 + Math.random() * 80), 900);
+          const seq = (propSeq.get(prop.id) ?? 0) + 1;
+          propSeq.set(prop.id, seq);
           later(() => {
+            if (propSeq.get(prop.id) !== seq) return;
             st.on = false;
             paintProp(prop);
           }, 1200);
@@ -418,7 +505,10 @@ export function mount(root: HTMLElement): () => void {
           audio.play("tweet");
           later(() => audio.play("tweet"), 350);
           burst("note", c.x + 30, prop.y + 60, 3, 160);
+          const seq = (propSeq.get(prop.id) ?? 0) + 1;
+          propSeq.set(prop.id, seq);
           later(() => {
+            if (propSeq.get(prop.id) !== seq) return;
             st.on = false;
             paintProp(prop);
           }, 1800);
@@ -676,7 +766,9 @@ export function mount(root: HTMLElement): () => void {
       };
       // The character is a button for the keyboard too (Enter / Space), like the props.
       scope.listen(node, "keydown", (e) => {
-        const k = (e as KeyboardEvent).key;
+        const ke = e as KeyboardEvent;
+        if (ke.repeat) return;
+        const k = ke.key;
         if (k === "Enter" || k === " ") {
           e.preventDefault();
           tapChar();
@@ -908,8 +1000,9 @@ export function mount(root: HTMLElement): () => void {
 
   let introduced = false;
   const stopRoute = listenGame("domik", ([id]) => {
-    const i = SCENES.findIndex(scene => scene.id === id);
+    const i = SCENE_META.findIndex(scene => scene.id === id);
     if (i < 0) {
+      sceneGen++;
       stopScene?.(); stopScene = null; repaintNight = null; current = -1;
       audio.setTheme("domik");
       view.className = "screen screen--list game--domik";
@@ -918,13 +1011,15 @@ export function mount(root: HTMLElement): () => void {
     }
     show(i);
     void finds.load().then(list => {
-      if (introduced || !view.isConnected || current !== i || list.length) return;
+      if (introduced || disposed || !view.isConnected || current !== i || list.length) return;
       introduced = true;
       const tip = "Жми на картинки и перетаскивай героев. Сверху можно сменить день и ночь.";
       hint(view, tip, 4200); speak(tip);
     });
   });
   return () => {
+    disposed = true;
+    sceneGen++;
     stopRoute();
     stopScene?.();
     view.remove();

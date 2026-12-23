@@ -1,6 +1,9 @@
 import { navigate } from "../router";
 import { el } from "../ui/dom";
 import { icon } from "../ui/icons";
+import { unlockParent } from "./gate-state";
+
+export { isParentUnlocked, lockParent } from "./gate-state";
 
 /**
  * S8. Parental gate. Three tries, then a 30 s cooldown that survives a reload
@@ -15,16 +18,6 @@ const STORE_KEY = "ryzhik:gate";
 type GateState = { fails: number; blockedUntil: number };
 
 type Task = { text: string; answer: number };
-
-let unlocked = false;
-
-export function isParentUnlocked(): boolean {
-  return unlocked;
-}
-
-export function lockParent(): void {
-  unlocked = false;
-}
 
 function readState(): GateState {
   try {
@@ -146,7 +139,7 @@ export function renderGate(root: HTMLElement, next: string): () => void {
       input = input.slice(0, -1);
     } else if (key === "ok") {
       if (Number(input) === task.answer) {
-        unlocked = true;
+        unlockParent();
         writeState({ fails: 0, blockedUntil: 0 });
         // Replace the gate so Back does not land on the question again.
         navigate(next.startsWith("/") ? next : `/${next}`, { replace: true });
