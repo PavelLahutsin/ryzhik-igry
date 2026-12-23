@@ -126,6 +126,17 @@ export const games: GameEntry[] = [
     ...foundThings("tapni"),
   },
   {
+    id: "kto-govorit",
+    title: "Кто так говорит?",
+    note: "Слушай звук и найди, кто так говорит",
+    color: "#f2a65a",
+    // No own icon yet: the tile borrows the «Мир звуков» picture.
+    art: { src: tileIcon("tapni"), figure: true },
+    load: () => import("./kto-govorit"),
+    ...levelStars("kto-govorit"),
+    fresh: { since: "v31", text: "Новое" },
+  },
+  {
     id: "risovalka",
     title: "Обведи картинку",
     note: "Обведи — и рисунок оживёт",
