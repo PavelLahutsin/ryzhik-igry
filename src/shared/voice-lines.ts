@@ -660,6 +660,8 @@ export const HOWTO_VOICE: Record<string, string> = {
   sliyanie: "v16",
   "najdi-paru": "v18",
   teni: "v19",
+  // Своей записи пока нет — v60 «Нажми и послушай!».
+  "povtori-melodiyu": "v60",
   odezhda: "v20",
   sortirovka: "v22",
   labirint: "v23",
