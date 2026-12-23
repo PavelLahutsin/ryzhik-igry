@@ -71,6 +71,7 @@ export const STARS = {
   teni: { ...MIST, free: 1, two: 3, unit: ERR },
   "kto-govorit": { ...MIST, free: 1, two: 3, unit: ERR },
   "povtori-melodiyu": { ...MIST, free: 1, two: 3, unit: ERR },
+  "lopni-puzyriki": { ...MIST, free: 1, two: 3, unit: ERR },
   odezhda: { ...MIST, free: 1, two: 3, unit: ERR },
   professii: { ...MIST, free: 1, two: 4, unit: ERR },
   stroyka: { ...MIST, free: 1, two: 4, unit: ERR },
