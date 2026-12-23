@@ -9,7 +9,8 @@ import { STICKERS, albumProgress, stickerArt, type Sticker } from "../../shared/
 import { useStyles } from "../../shared/style";
 import { confirmLeave, svgNode, toolbar } from "../../shared/ui";
 import baseCss from "../../shared/base.css?inline";
-import { SHAPES } from "../teni/shapes";
+import { SHAPE_GROUP } from "../teni/shape-meta";
+import { getShape } from "../teni/shape-registry";
 import css from "./style.css?inline";
 import { BACKGROUNDS, moveTo, normalizePicture, place, takeOff, toPercent, type BgId, type Picture, type Placed } from "./logic";
 
@@ -46,7 +47,13 @@ const CLEAR_ICON = `<svg viewBox="0 0 40 40"><path d="M12 30 L26 10 L33 15 L20 3
 const UNDO_ICON = `<svg viewBox="0 0 40 40"><path d="M14 12 H24 C30 12 33 16 33 21 C33 26 30 30 24 30 H12" fill="none" stroke="#3b2e25" stroke-width="3.5" stroke-linecap="round"/><path d="M19 6 L12 12 L19 18" fill="none" stroke="#3b2e25" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 type Item = { id: string; name: string; art: () => Element };
-const decorItem = (id: string): Item => ({ id: `d:${id}`, name: SHAPES[id]!.name, art: () => svgNode(SHAPES[id]!.svg, "sk-art") });
+/** Names of the always-available «Тени» decor; the pictures are bundled art. */
+export const DECOR_NAMES: Record<string, string> = { cloud: "Тучка", tree: "Дерево", fir: "Ёлочка", snowman: "Снеговик", moon: "Месяц", bird: "Птичка", butterfly: "Бабочка" };
+const decorItem = (id: string): Item => ({
+  id: `d:${id}`,
+  name: DECOR_NAMES[id] ?? getShape(id)?.name ?? "Наклейка",
+  art: () => svgNode(hasArt(id) ? artImg(id) : (getShape(id)?.svg ?? ""), "sk-art"),
+});
 const extraItem = (id: string): Item => ({ id: `d:${id}`, name: EXTRA[id]!.name, art: () => svgNode(EXTRA[id]!.art, "sk-art") });
 const albumItem = (s: Sticker): Item => ({ id: s.id, name: s.name, art: () => stickerArt(s, "sk-art") });
 
@@ -54,7 +61,7 @@ function itemFor(id: string): Item | null {
   if (id.startsWith("d:")) {
     const key = id.slice(2);
     if (EXTRA[key]) return extraItem(key);
-    return SHAPES[key] ? decorItem(key) : null;
+    return SHAPE_GROUP[key] ? decorItem(key) : null;
   }
   const s = STICKERS.find((x) => x.id === id);
   return s ? albumItem(s) : null;
@@ -198,6 +205,7 @@ export function mount(root: HTMLElement): () => void {
   scope.listen<KeyboardEvent>(scene, "keydown", (e) => {
     if (!chosen || (e.key !== "Enter" && e.key !== " ")) return;
     e.preventDefault();
+    if (e.repeat) return;
     stick(chosen, { x: 50, y: 50 });
   });
   bgBtn.addEventListener("click", () => {

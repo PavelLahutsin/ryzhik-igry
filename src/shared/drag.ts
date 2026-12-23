@@ -79,6 +79,10 @@ function watchInterrupt(node: Element, abort: () => void, lost: (event: PointerE
 /** Soft sound for a drop on empty space; main.ts plugs in the audio. */
 export const dragFeedback = { none: (): void => {} };
 
+/** The piece under a finger right now: a second draggable or freeDrag node
+ * ignores pointerdown until this drag ends (drop, cancel, blur, hidden tab, dispose). */
+let activeDrag: HTMLElement | null = null;
+
 /** One removal timer per node: a fresh hit/nope replaces the old one, so an
  * earlier timer never strips the class while a later bounce is still playing. */
 const hitTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
@@ -252,6 +256,7 @@ export function draggable(node: HTMLElement, options: DragOptions): () => void {
     if (pointer === null) return;
     const id = pointer;
     pointer = null;
+    if (activeDrag === node) activeDrag = null;
     detachInterrupt?.();
     detachInterrupt = null;
     releaseCapture(node, id);
@@ -266,6 +271,10 @@ export function draggable(node: HTMLElement, options: DragOptions): () => void {
 
   const down = (event: PointerEvent): void => {
     if (pointer !== null || node.classList.contains("is-placed")) return;
+    // Another piece is already being dragged: this touch waits its turn.
+    // A lock left by a node that left the screen without dispose is stale.
+    if (activeDrag && activeDrag !== node && activeDrag.isConnected) return;
+    activeDrag = node;
     pointer = event.pointerId;
     startX = event.clientX;
     startY = event.clientY;
@@ -300,6 +309,7 @@ export function draggable(node: HTMLElement, options: DragOptions): () => void {
       return;
     }
     pointer = null;
+    if (activeDrag === node) activeDrag = null;
     detachInterrupt?.();
     detachInterrupt = null;
     node.classList.remove("is-dragging");
@@ -421,6 +431,7 @@ export function freeDrag(node: HTMLElement, options: FreeDragOptions): () => voi
     if (pointer === null) return;
     const id = pointer;
     pointer = null;
+    if (activeDrag === node) activeDrag = null;
     dragging = false;
     detachInterrupt?.();
     detachInterrupt = null;
@@ -435,6 +446,10 @@ export function freeDrag(node: HTMLElement, options: FreeDragOptions): () => voi
 
   const down = (event: PointerEvent): void => {
     if (pointer !== null) return;
+    // Another piece is already being dragged: this touch waits its turn.
+    // A lock left by a node that left the screen without dispose is stale.
+    if (activeDrag && activeDrag !== node && activeDrag.isConnected) return;
+    activeDrag = node;
     pointer = event.pointerId;
     startX = event.clientX;
     startY = event.clientY;
@@ -471,6 +486,7 @@ export function freeDrag(node: HTMLElement, options: FreeDragOptions): () => voi
       return;
     }
     pointer = null;
+    if (activeDrag === node) activeDrag = null;
     detachInterrupt?.();
     detachInterrupt = null;
     node.classList.remove("is-dragging");

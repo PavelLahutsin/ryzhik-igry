@@ -43,6 +43,7 @@ export function playFeed(stage: HTMLElement, level: FeedLevel, _index: number, a
     node.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
+      if (event.repeat) return;
       const p = pickedNode();
       if (p && items.some((item) => item === p)) dropSelectedAt(centre(node));
     });
@@ -66,6 +67,7 @@ export function playFeed(stage: HTMLElement, level: FeedLevel, _index: number, a
     node.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
+      if (event.repeat) return;
       audio.unlock();
       if (pickedNode() === node) unpick();
       else if (selectPiece(node)) audio.play("pick");

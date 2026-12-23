@@ -111,20 +111,69 @@ export function playShop(ctx: Ctx, level: ShopLevel): void {
         },
       }),
     );
+
+    // Keyboard play: Enter/Space takes the thing, exactly like a tap on it.
+    ctx.scope.listen(item, "keydown", (e: Event) => {
+      const ke = e as KeyboardEvent;
+      if (ke.repeat) return;
+      if (ke.key !== "Enter" && ke.key !== " ") return;
+      ke.preventDefault();
+      if (cartComplete(level.list, cart) || item.classList.contains("is-taken")) return;
+      audio.unlock();
+      take(id, item);
+    });
   }
 
   function pay(): void {
     guide.say(`В кассу — ${need} ${need === 1 ? "монетку" : need < 5 ? "монетки" : "монеток"}.`);
     guide.dots(0, need);
     const counter = el("b", { class: "pr-till__count", text: "0" });
-    const till = el("div", { class: "pr-till" }, [svgNode(tillArt(), "pr-till__art"), counter]);
+    // tabindex="-1": after the last coin the keyboard lands here, not on <body>.
+    const till = el("div", { class: "pr-till", attrs: { tabindex: "-1", "aria-label": "Касса" } }, [
+      svgNode(tillArt(), "pr-till__art"),
+      counter,
+    ]);
     const cashier = el("img", { class: "pr-cashier", attrs: { src: character("mama"), alt: "", draggable: "false" } });
     const coins = el("div", { class: "pr-coins" });
     const counterArea = el("div", { class: "pr-pay" }, [el("div", { class: "pr-pay__desk" }, [cashier, till]), coins]);
+    // The shelf (and maybe the focused thing on it) goes away: remember the keyboard.
+    const fromShelf = shelf.contains(document.activeElement);
     shelf.replaceWith(counterArea);
     basket.classList.add("is-paying");
+
+    /** One coin into the till — shared by the pointer drop and the keyboard. */
+    const placeCoin = (coin: HTMLElement): void => {
+      paid++;
+      coin.classList.add("is-placed");
+      coin.style.visibility = "hidden";
+      counter.textContent = String(paid);
+      replayClass(till, "is-bump");
+      audio.play("coin");
+      guide.dots(paid, need);
+      guide.say(`${countWord(paid)}!`);
+      if (paid === need) {
+        audio.play("till");
+        later(() => {
+          guide.say("Спасибо за покупки!");
+          audio.play("magic");
+        }, 500);
+        api.setHint(null);
+        later(() => api.win(starsFor(misses, hints), level.done), 1900);
+      }
+    };
+
+    /** Arrow keys walk the coins still lying on the desk. */
+    const focusCoin = (from: HTMLElement, dir: 1 | -1): void => {
+      const left = [...coins.querySelectorAll<HTMLElement>(".pr-coin:not(.is-placed)")];
+      if (left.length === 0) return;
+      const i = Math.max(0, left.indexOf(from));
+      left[(i + dir + left.length) % left.length]?.focus();
+    };
+
     for (let i = 0; i < need + 2; i++) {
-      const coin = el("div", { class: "pr-coin", attrs: { "aria-label": "Монетка" } }, [svgNode(coinArt(), "pr-coin__art")]);
+      const coin = el("div", { class: "pr-coin", attrs: { role: "button", tabindex: "0", "aria-label": "Монетка" } }, [
+        svgNode(coinArt(), "pr-coin__art"),
+      ]);
       coins.append(coin);
       ctx.scope.add(
         draggable(coin, {
@@ -132,28 +181,33 @@ export function playShop(ctx: Ctx, level: ShopLevel): void {
           onDrop: (p) => {
             if (paid >= need) return false;
             if (!inside(p, till)) return "none";
-            paid++;
-            coin.classList.add("is-placed");
-            coin.style.visibility = "hidden";
-            counter.textContent = String(paid);
-            replayClass(till, "is-bump");
-            audio.play("coin");
-            guide.dots(paid, need);
-            guide.say(`${countWord(paid)}!`);
-            if (paid === need) {
-              audio.play("till");
-              later(() => {
-                guide.say("Спасибо за покупки!");
-                audio.play("magic");
-              }, 500);
-              api.setHint(null);
-              later(() => api.win(starsFor(misses, hints), level.done), 1900);
-            }
+            placeCoin(coin);
             return true;
           },
         }),
       );
+
+      // Keyboard play: Enter/Space puts the coin into the till, like a drop there.
+      ctx.scope.listen(coin, "keydown", (e: Event) => {
+        const ke = e as KeyboardEvent;
+        if (ke.repeat) return;
+        const key = ke.key;
+        if (key === "Enter" || key === " ") {
+          ke.preventDefault();
+          if (paid >= need || coin.classList.contains("is-placed")) return;
+          audio.unlock();
+          placeCoin(coin);
+          // This coin just vanished: keep the keyboard on the next one.
+          const next = paid < need ? coins.querySelector<HTMLElement>(".pr-coin:not(.is-placed)") : null;
+          if (next) next.focus();
+          else till.focus();
+        } else if (key === "ArrowRight" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowUp") {
+          ke.preventDefault();
+          focusCoin(coin, key === "ArrowRight" || key === "ArrowDown" ? 1 : -1);
+        }
+      });
     }
+    if (fromShelf) coins.querySelector<HTMLElement>(".pr-coin")?.focus();
     api.setHint(() => {
       hints++;
       const coin = coins.querySelector(".pr-coin:not(.is-placed)");

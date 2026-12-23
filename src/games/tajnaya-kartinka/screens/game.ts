@@ -219,6 +219,36 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
     if (!disposed) resize();
   });
 
+  // Browser zoom or a move to a monitor with another scale changes
+  // devicePixelRatio without resizing the body, which would leave the canvas
+  // blurry. Watch the current ratio and re-arm for the new one on each change.
+  let disarmDpr: (() => void) | null = null;
+  const watchDpr = (): void => {
+    disarmDpr?.();
+    disarmDpr = null;
+    if (disposed || typeof window.matchMedia !== "function") return;
+    let query: MediaQueryList;
+    try {
+      query = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    } catch {
+      return;
+    }
+    const onChange = (): void => {
+      if (disposed) return;
+      resize();
+      watchDpr();
+    };
+    if (typeof query.addEventListener === "function") {
+      query.addEventListener("change", onChange);
+      disarmDpr = () => query.removeEventListener("change", onChange);
+    } else if (typeof query.addListener === "function") {
+      // Older Safari / jsdom: the deprecated listener API is the only option.
+      query.addListener(onChange);
+      disarmDpr = () => query.removeListener(onChange);
+    }
+  };
+  watchDpr();
+
   const paintLives = (lost = false): void => {
     livesHud.setAttribute("aria-label", livesLabel(game.lives, game.maxLives));
     const icons = livesHud.querySelectorAll(".heart");
@@ -386,6 +416,8 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
     cancelAnimationFrame(frame);
     cancelAnimationFrame(resizeFrame);
     resizeObs.disconnect();
+    disarmDpr?.();
+    disarmDpr = null;
     stopWin();
     stopCapture();
     stopRewind();

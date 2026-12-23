@@ -1,6 +1,7 @@
 import { OBJECTS } from "../../shared/objects";
 import { artImg, hasArt } from "../../shared/art";
-import { SHAPES } from "../teni/shapes";
+import { SHAPE_GROUP } from "../teni/shape-meta";
+import { getShape } from "../teni/shape-registry";
 
 /**
  * v13 «Собираемся»: things for the packing levels. Shared objects first,
@@ -36,8 +37,19 @@ for (const [id, pic] of Object.entries({ towel: "towel", soap: "soap", broom: "f
   if (STORY[id] && hasArt(pic)) STORY[id]!.svg = artImg(pic);
 }
 
+/** Names of the «Тени» things used here; the pictures are the bundled art. */
+export const THING_NAMES: Record<string, string> = {
+  hat: "Шапка с помпоном", mitten: "Варежка", boot: "Сапожок", teddy: "Мишка-игрушка",
+  chair: "Стульчик", lamp: "Лампа", teapot: "Чайник", clock: "Будильник", bucket: "Ведёрко",
+  icecream: "Мороженое", watermelon: "Арбуз",
+};
+const shapeThing = (id: string): { name: string; svg: string } => ({
+  name: THING_NAMES[id] ?? getShape(id)?.name ?? id,
+  svg: hasArt(id) ? artImg(id) : (getShape(id)?.svg ?? ""),
+});
+
 export function thingArt(id: string): { name: string; svg: string } {
-  const o = OBJECTS[id as keyof typeof OBJECTS] ?? SHAPES[id] ?? STORY[id];
+  const o = OBJECTS[id as keyof typeof OBJECTS] ?? (SHAPE_GROUP[id] ? shapeThing(id) : undefined) ?? STORY[id];
   if (!o) throw new Error(`no art for ${id}`);
   return o;
 }

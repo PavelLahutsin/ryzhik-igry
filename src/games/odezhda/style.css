@@ -253,6 +253,28 @@
   }
 }
 
+/* Keyboard focus on the tray things and the fox (the shared base only covers .btn). */
+.od-item:focus-visible,
+.od-figure:focus-visible {
+  outline: 4px solid var(--yellow);
+  outline-offset: 3px;
+}
+.od-item:focus:not(:focus-visible),
+.od-figure:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* «Ещё раз» when the dressing chunk could not load. */
+.od-boot-retry {
+  display: block;
+  margin: 24px auto;
+  min-height: var(--tap, 44px);
+  min-width: var(--tap, 44px);
+}
+.od-boot-retry[hidden] {
+  display: none;
+}
+
 .od-item.is-hinted {
   animation: od-glow 1600ms ease;
 }

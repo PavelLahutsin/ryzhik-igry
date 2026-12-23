@@ -256,6 +256,25 @@ describe("sortirovka keyboard", () => {
     expect(basket("red").querySelectorAll(".so-basket__thing")).toHaveLength(1);
   });
 
+  it("a held Enter/Space on a basket does not drop the picked thing; a fresh press does", async () => {
+    await openLevel("c1");
+    place(basket("red"), 0, 0);
+    place(basket("yellow"), 200, 0);
+    const apple = root.querySelector<HTMLElement>('.so-item[data-id="apple"]')!;
+    place(apple, 0, 300, 80, 80);
+    apple.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(apple.classList.contains("is-selected")).toBe(true);
+
+    basket("red").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, repeat: true }));
+    basket("red").dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true, repeat: true }));
+    expect(apple.classList.contains("is-placed")).toBe(false);
+    expect(basket("red").querySelectorAll(".so-basket__thing")).toHaveLength(0);
+
+    basket("red").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(apple.classList.contains("is-placed")).toBe(true);
+    expect(basket("red").querySelectorAll(".so-basket__thing")).toHaveLength(1);
+  });
+
   it("blur mid-drag clears the basket highlight (onCancel)", async () => {
     await openLevel("c1");
     place(basket("red"), 0, 0);

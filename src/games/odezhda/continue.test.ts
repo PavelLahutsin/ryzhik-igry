@@ -11,8 +11,17 @@ import { clearTips } from "../../shared/tips";
 import { resetSeen } from "../../shared/seen";
 import { mount } from "./index";
 
-async function microtasks(): Promise<void> {
-  for (let i = 0; i < 30; i++) await Promise.resolve();
+// Настоящий setTimeout: ленивый чанк игры требует реальных macrotask-уступок,
+// пока таймеры приложения подменены фейковыми.
+const realSetTimeout = globalThis.setTimeout;
+
+async function microtasks(ready?: () => boolean): Promise<void> {
+  const rounds = ready ? 100 : 20;
+  for (let i = 0; i < rounds; i++) {
+    await new Promise<void>((r) => realSetTimeout(r, 5));
+    for (let j = 0; j < 30; j++) await Promise.resolve();
+    if (ready?.()) return;
+  }
 }
 
 /** Tap-tap: pick a thing, then put it on the fox (the figure box is empty in jsdom). */
@@ -33,7 +42,7 @@ it("keeps the dressed fox until Продолжить, then opens the star card",
   const root = document.body.appendChild(document.createElement("div"));
   const stop = mount(root);
   try {
-    await microtasks();
+    await microtasks(() => !!root.querySelector(".od-tray, .od-boot-retry:not([hidden])"));
     const goods = [...root.querySelectorAll<HTMLElement>('.od-item[data-good="1"]')];
     expect(goods.length).toBeGreaterThan(0);
     for (const node of goods) wear(node);

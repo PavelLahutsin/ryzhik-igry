@@ -107,6 +107,210 @@ describe("draggable: pointercancel и мультитач", () => {
   });
 });
 
+describe("draggable: одна фигура за раз (замок между узлами)", () => {
+  it("пока одна фигура в перетаскивании, pointerdown по другой игнорируется", () => {
+    const a = piece();
+    const b = piece();
+    const dropA = vi.fn(() => true);
+    const dropB = vi.fn(() => true);
+    draggable(a, { onDrop: dropA });
+    draggable(b, { onDrop: dropB });
+    a.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    a.dispatchEvent(pe("pointermove", 1, 40, 0));
+    b.dispatchEvent(pe("pointerdown", 2, 10, 10));
+    b.dispatchEvent(pe("pointermove", 2, 60, 60));
+    expect(b.classList.contains("is-dragging")).toBe(false);
+    expect(b.style.transform).toBe("");
+    b.dispatchEvent(pe("pointerup", 2, 60, 60));
+    expect(dropB).not.toHaveBeenCalled();
+    // Чужой палец не сломал перетаскивание первой фигуры.
+    a.dispatchEvent(pe("pointerup", 1, 40, 0));
+    expect(dropA).toHaveBeenCalledTimes(1);
+    // После дропа другая фигура спокойно перетаскивается.
+    b.dispatchEvent(pe("pointerdown", 3, 0, 0));
+    b.dispatchEvent(pe("pointermove", 3, 30, 0));
+    expect(b.classList.contains("is-dragging")).toBe(true);
+    b.dispatchEvent(pe("pointerup", 3, 30, 0));
+    expect(dropB).toHaveBeenCalledTimes(1);
+  });
+
+  it("pointercancel, lostpointercapture, blur и скрытая вкладка освобождают замок", () => {
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    const interruptions: Array<(a: HTMLElement) => void> = [
+      (a) => a.dispatchEvent(pe("pointercancel", 1)),
+      (a) => a.dispatchEvent(pe("lostpointercapture", 1)),
+      () => window.dispatchEvent(new Event("blur")),
+      () => {
+        hidden.mockReturnValue(true);
+        document.dispatchEvent(new Event("visibilitychange"));
+      },
+    ];
+    for (const interrupt of interruptions) {
+      const a = piece();
+      const b = piece();
+      draggable(a, { onDrop: () => true });
+      draggable(b, { onDrop: () => true });
+      a.dispatchEvent(pe("pointerdown", 1, 0, 0));
+      interrupt(a);
+      expect(a.classList.contains("is-dragging")).toBe(false);
+      b.dispatchEvent(pe("pointerdown", 2, 0, 0));
+      expect(b.classList.contains("is-dragging")).toBe(true);
+      b.dispatchEvent(pe("pointercancel", 2));
+    }
+    hidden.mockRestore();
+  });
+
+  it("dispose посреди перетаскивания освобождает замок для других фигур", () => {
+    const a = piece();
+    const b = piece();
+    const disposeA = draggable(a, { onDrop: () => true });
+    draggable(b, { onDrop: () => true });
+    a.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    disposeA();
+    b.dispatchEvent(pe("pointerdown", 2, 0, 0));
+    expect(b.classList.contains("is-dragging")).toBe(true);
+    b.dispatchEvent(pe("pointercancel", 2));
+  });
+
+  it("узел, ушедший с экрана без dispose, не запирает другие фигуры навсегда", () => {
+    const a = piece();
+    const b = piece();
+    draggable(a, { onDrop: () => true });
+    draggable(b, { onDrop: () => true });
+    a.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    a.remove();
+    b.dispatchEvent(pe("pointerdown", 2, 0, 0));
+    expect(b.classList.contains("is-dragging")).toBe(true);
+    b.dispatchEvent(pe("pointercancel", 2));
+  });
+});
+
+describe("freeDrag: одна фигура за раз (общий замок с draggable)", () => {
+  it("пока одна freeDrag-фигура в перетаскивании, pointerdown по другой игнорируется; после дропа другая перетаскивается", () => {
+    const a = piece();
+    const b = piece();
+    const dropA = vi.fn();
+    const dropB = vi.fn();
+    freeDrag(a, { onDrop: dropA });
+    freeDrag(b, { onDrop: dropB });
+    a.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    a.dispatchEvent(pe("pointermove", 1, 40, 0));
+    b.dispatchEvent(pe("pointerdown", 2, 10, 10));
+    b.dispatchEvent(pe("pointermove", 2, 60, 60));
+    expect(b.classList.contains("is-dragging")).toBe(false);
+    expect(b.style.transform).toBe("");
+    b.dispatchEvent(pe("pointerup", 2, 60, 60));
+    expect(dropB).not.toHaveBeenCalled();
+    // Чужой палец не сломал перетаскивание первой фигуры.
+    a.dispatchEvent(pe("pointerup", 1, 40, 0));
+    expect(dropA).toHaveBeenCalledTimes(1);
+    // После дропа другая фигура спокойно перетаскивается.
+    b.dispatchEvent(pe("pointerdown", 3, 0, 0));
+    b.dispatchEvent(pe("pointermove", 3, 30, 0));
+    expect(b.classList.contains("is-dragging")).toBe(true);
+    b.dispatchEvent(pe("pointerup", 3, 30, 0));
+    expect(dropB).toHaveBeenCalledTimes(1);
+  });
+
+  it("pointercancel, lostpointercapture, blur, скрытая вкладка и dispose освобождают замок freeDrag", () => {
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    const interruptions: Array<(a: HTMLElement, dispose: () => void) => void> = [
+      (a) => a.dispatchEvent(pe("pointercancel", 1)),
+      (a) => a.dispatchEvent(pe("lostpointercapture", 1)),
+      () => window.dispatchEvent(new Event("blur")),
+      () => {
+        hidden.mockReturnValue(true);
+        document.dispatchEvent(new Event("visibilitychange"));
+      },
+      (_a, dispose) => dispose(),
+    ];
+    for (const interrupt of interruptions) {
+      const a = piece();
+      const b = piece();
+      const disposeA = freeDrag(a, {});
+      freeDrag(b, {});
+      a.dispatchEvent(pe("pointerdown", 1, 0, 0));
+      a.dispatchEvent(pe("pointermove", 1, 40, 0));
+      interrupt(a, disposeA);
+      expect(a.classList.contains("is-dragging")).toBe(false);
+      b.dispatchEvent(pe("pointerdown", 2, 0, 0));
+      b.dispatchEvent(pe("pointermove", 2, 30, 0));
+      expect(b.classList.contains("is-dragging")).toBe(true);
+      b.dispatchEvent(pe("pointercancel", 2));
+    }
+    hidden.mockRestore();
+  });
+
+  it("нажатие без движения тоже держит замок, а после тапа замок свободен", () => {
+    const a = piece();
+    const b = piece();
+    const tapA = vi.fn();
+    freeDrag(a, { onTap: tapA });
+    freeDrag(b, {});
+    a.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    b.dispatchEvent(pe("pointerdown", 2, 0, 0));
+    b.dispatchEvent(pe("pointermove", 2, 30, 0));
+    expect(b.classList.contains("is-dragging")).toBe(false);
+    expect(b.style.transform).toBe("");
+    a.dispatchEvent(pe("pointerup", 1, 0, 0));
+    expect(tapA).toHaveBeenCalledTimes(1);
+    b.dispatchEvent(pe("pointerdown", 3, 0, 0));
+    b.dispatchEvent(pe("pointermove", 3, 30, 0));
+    expect(b.classList.contains("is-dragging")).toBe(true);
+    b.dispatchEvent(pe("pointercancel", 3));
+  });
+
+  it("замок общий: draggable блокирует freeDrag и наоборот", () => {
+    const a = piece();
+    const b = piece();
+    const dropA = vi.fn(() => true);
+    const dropB = vi.fn();
+    draggable(a, { onDrop: dropA });
+    freeDrag(b, { onDrop: dropB });
+    a.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    a.dispatchEvent(pe("pointermove", 1, 40, 0));
+    b.dispatchEvent(pe("pointerdown", 2, 0, 0));
+    b.dispatchEvent(pe("pointermove", 2, 40, 0));
+    expect(b.classList.contains("is-dragging")).toBe(false);
+    expect(dropB).not.toHaveBeenCalled();
+    a.dispatchEvent(pe("pointerup", 1, 40, 0));
+    expect(dropA).toHaveBeenCalledTimes(1);
+    b.dispatchEvent(pe("pointerdown", 3, 0, 0));
+    b.dispatchEvent(pe("pointermove", 3, 30, 0));
+    expect(b.classList.contains("is-dragging")).toBe(true);
+    b.dispatchEvent(pe("pointercancel", 3));
+
+    const c = piece();
+    const d = piece();
+    const dropD = vi.fn(() => true);
+    freeDrag(c, {});
+    draggable(d, { onDrop: dropD });
+    c.dispatchEvent(pe("pointerdown", 4, 0, 0));
+    c.dispatchEvent(pe("pointermove", 4, 40, 0));
+    d.dispatchEvent(pe("pointerdown", 5, 0, 0));
+    expect(d.classList.contains("is-dragging")).toBe(false);
+    expect(dropD).not.toHaveBeenCalled();
+    c.dispatchEvent(pe("pointerup", 4, 40, 0));
+    d.dispatchEvent(pe("pointerdown", 6, 0, 0));
+    expect(d.classList.contains("is-dragging")).toBe(true);
+    d.dispatchEvent(pe("pointercancel", 6));
+  });
+
+  it("freeDrag-узел, ушедший с экрана без dispose, не запирает другие фигуры навсегда", () => {
+    const a = piece();
+    const b = piece();
+    freeDrag(a, {});
+    freeDrag(b, {});
+    a.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    a.dispatchEvent(pe("pointermove", 1, 40, 0));
+    a.remove();
+    b.dispatchEvent(pe("pointerdown", 2, 0, 0));
+    b.dispatchEvent(pe("pointermove", 2, 30, 0));
+    expect(b.classList.contains("is-dragging")).toBe(true);
+    b.dispatchEvent(pe("pointercancel", 2));
+  });
+});
+
 describe("freeDrag: dispose и pointercancel", () => {
   it("dispose посреди движения снимает is-dragging и transform", () => {
     const node = piece();

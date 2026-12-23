@@ -119,16 +119,19 @@ export function bootWhenReady(host: HTMLElement, extra: readonly string[] = [], 
   const urls = unique([...imageUrlsIn(host), ...extra]);
   const mine = ++bootSerial;
   bootToken.set(host, mine);
-  host.querySelectorAll(":scope > .boot").forEach((node) => node.remove());
   let stopped = false;
   let show = 0;
+  // Only the overlay this call created: a game may paint its own `.boot`
+  // inside the host (a lazy chunk wait), and that one belongs to the game.
+  let overlay: HTMLElement | null = null;
   const stop = (): void => {
     if (stopped) return;
     stopped = true;
     window.clearTimeout(show);
     if (bootStop.get(host) === stop) bootStop.delete(host);
     if (bootToken.get(host) !== mine) return;
-    host.querySelectorAll(":scope > .boot").forEach((node) => node.remove());
+    overlay?.remove();
+    overlay = null;
     host.classList.remove("is-booting");
     host.removeAttribute("aria-busy");
   };
@@ -148,9 +151,10 @@ export function bootWhenReady(host: HTMLElement, extra: readonly string[] = [], 
   host.setAttribute("aria-busy", "true");
   show = window.setTimeout(() => {
     if (stopped || bootToken.get(host) !== mine || !host.isConnected) return;
-    host.append(el("div", { class: "boot", attrs: { role: "status", "aria-live": "polite" } }, [
+    overlay = el("div", { class: "boot", attrs: { role: "status", "aria-live": "polite" } }, [
       el("p", { class: "boot__text", text: "Секундочку…" }),
-    ]));
+    ]);
+    host.append(overlay);
   }, BOOT_AFTER_MS);
   return done;
 }

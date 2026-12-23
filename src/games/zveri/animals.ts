@@ -1,7 +1,7 @@
 import { OBJECTS } from "../../shared/objects";
-import { withArt } from "../../shared/art";
+import { artImg, hasArt, withArt } from "../../shared/art";
 import { EXTRA } from "../tapni/scenes";
-import { SHAPES } from "../teni/shapes";
+import { getShape } from "../teni/shape-registry";
 
 /**
  * v23: animals for «Кто что ест?» and «Кто новенький?» — the ones already
@@ -151,27 +151,32 @@ const from = (src: Record<string, { name: string; svg: string } | undefined>, id
   if (!a) throw new Error(`no animal ${id}`);
   return { name: name ?? a.name, svg: a.svg };
 };
+/** A «Тени» animal: its bundled painted picture, with the name given here. */
+const painted = (id: string, name: string): { name: string; svg: string } => ({
+  name,
+  svg: hasArt(id) ? artImg(id) : (getShape(id)?.svg ?? ""),
+});
 
 // v29: the guests that had their own svg get a painted picture (tiger, lion, lamb …).
 withArt(NEW_GUESTS);
 
 export const ANIMALS = {
   squirrel: from(EXTRA, "squirrel", "Белочка"),
-  hare: from(SHAPES, "rabbit", "Зайка"),
-  sheep: from(SHAPES, "sheep", "Овечка"),
-  dog: from(SHAPES, "dog", "Собачка"),
-  cat: from(SHAPES, "cat", "Кошка"),
-  bird: from(SHAPES, "bird", "Птичка"),
+  hare: painted("rabbit", "Зайка"),
+  sheep: painted("sheep", "Овечка"),
+  dog: painted("dog", "Собачка"),
+  cat: painted("cat", "Кошка"),
+  bird: painted("bird", "Птичка"),
   bear: from(EXTRA, "bear", "Мишка"),
   hedgehog: from(EXTRA, "hedgehog", "Ёжик"),
   horse: from(EXTRA, "circusPony", "Лошадка"),
-  mouse: from(SHAPES, "mouse", "Мышка"),
-  chicken: from(SHAPES, "hen", "Курочка"),
-  duck: from(SHAPES, "duck", "Уточка"),
-  frog: from(SHAPES, "frog", "Лягушка"),
-  owl: from(SHAPES, "owl", "Совушка"),
-  turtle: from(SHAPES, "turtle", "Черепашка"),
-  giraffe: from(SHAPES, "giraffe", "Жирафик"),
+  mouse: painted("mouse", "Мышка"),
+  chicken: painted("hen", "Курочка"),
+  duck: painted("duck", "Уточка"),
+  frog: painted("frog", "Лягушка"),
+  owl: painted("owl", "Совушка"),
+  turtle: painted("turtle", "Черепашка"),
+  giraffe: painted("giraffe", "Жирафик"),
   ...NEW_GUESTS,
 };
 export type AnimalId = keyof typeof ANIMALS;

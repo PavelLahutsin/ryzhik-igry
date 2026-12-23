@@ -24,6 +24,18 @@ async function microtasks(): Promise<void> {
   for (let i = 0; i < 40; i++) await Promise.resolve();
 }
 
+const realSetTimeout = globalThis.setTimeout;
+
+/** Poll with real I/O until the condition holds: a lazy screen now loads its
+    CSS chunk too, so cold mounts need more than a few microtasks (as in lazy.test.ts). */
+async function until(fn: () => boolean): Promise<void> {
+  for (let i = 0; i < 500; i++) {
+    if (fn()) return;
+    await new Promise<void>((r) => realSetTimeout(r, 10));
+    await microtasks();
+  }
+}
+
 function seedProgress(completed: string[], stars: Record<string, number>): void {
   localStorage.setItem("ryzhik-kartinka:progress", JSON.stringify({ completed, stars }));
 }
@@ -241,24 +253,24 @@ describe("роутер игры (index.ts)", () => {
     expect(document.body.dataset.route).toBe("start");
 
     go("#/tajnaya-kartinka/levels");
-    await microtasks();
+    await until(() => root.querySelector(".screen--list") !== null);
     expect(root.querySelector(".screen--list")).not.toBeNull();
     expect(root.querySelector(".screen--start")).toBeNull();
     expect(document.body.dataset.route).toBe("levels");
 
     go("#/tajnaya-kartinka/game/ryzhik-zmey");
-    await microtasks();
+    await until(() => root.querySelector("canvas.field") !== null);
     expect(root.querySelector("canvas.field")).not.toBeNull();
     expect(document.body.dataset.route).toBe("game");
 
     go("#/tajnaya-kartinka/collection");
-    await microtasks();
+    await until(() => root.querySelector(".screen--collection") !== null);
     expect(root.querySelector(".screen--collection")).not.toBeNull();
     expect(root.querySelector("canvas.field")).toBeNull();
     expect(document.body.dataset.route).toBe("collection");
 
     go("#/tajnaya-kartinka/win/ryzhik-stoit");
-    await microtasks();
+    await until(() => root.querySelector(".screen--win") !== null);
     expect(root.querySelector(".screen--win")).not.toBeNull();
     expect(document.body.dataset.route).toBe("win");
 
@@ -279,7 +291,7 @@ describe("роутер игры (index.ts)", () => {
     go("#/tajnaya-kartinka/game/ryzhik-zmey");
     go("#/tajnaya-kartinka/levels");
     go("#/tajnaya-kartinka/collection");
-    await microtasks();
+    await until(() => root.querySelector(".screen--collection") !== null);
     expect(root.querySelectorAll(".screen")).toHaveLength(1);
     expect(root.querySelector(".screen--collection")).not.toBeNull();
     expect(vi.getTimerCount()).toBe(0);

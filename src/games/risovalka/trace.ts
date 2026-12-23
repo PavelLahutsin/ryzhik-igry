@@ -21,10 +21,7 @@ type Traceable = Picture & { word?: string; art?: string; letter?: string };
  * Tracing a picture, a digit or a letter: shared by «Рисовалка» and
  * «Цифры и буквы». Trace the dotted line, and the picture comes alive.
  */
-export function thumbArt(p: Picture): string {
-  const lines = p.strokes.map((d) => `<path d="${d}" fill="none" stroke="${p.ink}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
-  return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">${p.fill}${lines}</svg>`;
-}
+export { thumbArt } from "./thumb";
 
 function sample(d: string, step = 3): Pt[] {
   const path = svgEl("path");

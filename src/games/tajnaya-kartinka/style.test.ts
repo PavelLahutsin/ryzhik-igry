@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync(fileURLToPath(new URL("./style.css", import.meta.url)), "utf8");
+/** The entry sheet plus the lazy screen sheets, in the order they are applied. */
+const sheets = ["./style.css", "./levels.css", "./collection.css", "./game.css", "./win.css"];
+const css = sheets.map((f) => readFileSync(fileURLToPath(new URL(f, import.meta.url)), "utf8")).join("\n");
 
 /** Every rule block: selector list + body (the sheet has no nested braces outside @media). */
 function blocks(): Array<{ selectors: string; body: string }> {

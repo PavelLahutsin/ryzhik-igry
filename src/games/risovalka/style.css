@@ -521,3 +521,39 @@
 @media (prefers-reduced-motion: reduce) {
   .rv-continue { animation: none; }
 }
+
+/* «Ещё раз» when a lazy chunk (tracing renderer or free sheet) could not load. */
+.rv-boot-retry {
+  display: block;
+  margin: 24px auto;
+  min-height: var(--tap, 44px);
+  min-width: var(--tap, 44px);
+}
+.rv-boot-retry[hidden] {
+  display: none;
+}
+
+/* Keyboard focus on the custom buttons (the shared base only covers .btn). */
+.rv-freecard:focus-visible,
+.rv-free__color:focus-visible,
+.rv-free__tool:focus-visible,
+.rv-boot-retry:focus-visible {
+  outline: 3px solid var(--orange-deep, #c2410c);
+  outline-offset: 3px;
+}
+.rv-freecard:focus:not(:focus-visible),
+.rv-free__color:focus:not(:focus-visible),
+.rv-free__tool:focus:not(:focus-visible) {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-fill,
+  .rv-order__n.is-done,
+  .rv-retry {
+    transition: none;
+  }
+  .rv-freecard:active {
+    transform: none;
+  }
+}

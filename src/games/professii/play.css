@@ -811,6 +811,28 @@
   stroke-width: 5;
 }
 
+/* Keyboard play: tools, shelf things and coins show a clear focus ring. */
+.pr-tool:focus-visible,
+.pr-shelf__item:focus-visible,
+.pr-coin:focus-visible {
+  outline: 4px solid var(--yellow);
+  outline-offset: 3px;
+}
+
+/* Screen-reader-only live status (pick / cancel); never takes layout space. */
+.pr-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Calm motion: stop the decorative loops and shakes (the scene still works). */
 @media (prefers-reduced-motion: reduce) {
   .pr-tool.is-busy::after,

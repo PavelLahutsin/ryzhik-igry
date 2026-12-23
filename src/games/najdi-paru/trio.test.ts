@@ -8,8 +8,17 @@ vi.mock("../../shared/audio", () => ({
 import { levels } from "./all";
 import { mount } from "./index";
 
-async function microtasks(): Promise<void> {
-  for (let i = 0; i < 30; i++) await Promise.resolve();
+// Настоящий setTimeout: ленивые чанки игры требуют реальных macrotask-уступок,
+// пока таймеры приложения подменены фейковыми.
+const realSetTimeout = globalThis.setTimeout;
+
+async function microtasks(ready?: () => boolean): Promise<void> {
+  const rounds = ready ? 100 : 20;
+  for (let i = 0; i < rounds; i++) {
+    await new Promise<void>((r) => realSetTimeout(r, 5));
+    for (let j = 0; j < 30; j++) await Promise.resolve();
+    if (ready?.()) return;
+  }
 }
 
 describe("Найди три progress", () => {
@@ -43,7 +52,7 @@ describe("Найди три progress", () => {
     history.replaceState(null, "", `#/najdi-paru/play/${index + 1}`);
     root = document.body.appendChild(document.createElement("div"));
     stop = mount(root);
-    await microtasks();
+    await microtasks(() => !!root.querySelector(".np-grid, .np-boot-retry:not([hidden])"));
   }
 
   function cards(face: string): HTMLButtonElement[] {

@@ -1,0 +1,82 @@
+/* «Тайная картинка»: the collection. Lazy sheet — loaded with
+   screens/collection.ts on top of levels.css (cards, worlds, stars). */
+
+.screen--collection {
+  gap: 18px;
+}
+
+.collection__empty {
+  padding: 22px 18px;
+  border-radius: 26px;
+  background: linear-gradient(180deg, #fffaf3, #fff1d8);
+  color: var(--ink);
+  font-weight: 800;
+  text-align: center;
+  box-shadow:
+    inset 0 0 0 4px #ffd7a2,
+    0 8px 0 rgba(227, 154, 85, 0.18);
+}
+
+.collection__empty::before {
+  content: "🧸  🪁  🧸";
+  display: block;
+  margin-bottom: 10px;
+  font-size: 34px;
+  letter-spacing: 0.08em;
+}
+
+.collection__world {
+  padding: 16px;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--world) 20%, #fffaf4);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--world) 42%, white),
+    0 10px 0 color-mix(in srgb, var(--world) 24%, #ead7bc);
+}
+
+.collection__world .world__head {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--world) 24%, white);
+}
+
+.collection__world .world__stars {
+  background: #fff;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--world) 32%, #f0d8b0);
+}
+
+.collection__world .level-card {
+  background: #fffdf9;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 6px color-mix(in srgb, var(--world) 48%, #ffd7a8),
+    0 8px 0 rgba(163, 73, 13, 0.08);
+}
+
+.collection__world .level-card:active {
+  transform: translateY(3px) scale(0.98);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 6px color-mix(in srgb, var(--world) 48%, #ffd7a8),
+    0 2px 0 rgba(163, 73, 13, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collection__world .level-card {
+    transition: none;
+  }
+  .collection__world .level-card:active {
+    transform: none;
+    filter: brightness(0.97);
+  }
+}
+
+[data-motion="reduced"] .collection__world .level-card {
+  transition: none;
+}
+
+[data-motion="reduced"] .collection__world .level-card:active {
+  transform: none;
+  filter: brightness(0.97);
+}

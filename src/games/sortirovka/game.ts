@@ -66,8 +66,8 @@ function basketNode(basket: Basket, thingArt: ThingArt): HTMLElement {
 
 function play(stage: HTMLElement, level: SortLevel, _index: number, api: PlayApi): () => void {
   const scope = createScope();
-  // The thing pictures (and the big «Тени» shape pack they pull in) are only
-  // needed once a level is open, not on the level list.
+  // The thing pictures (things.ts) are only needed once a level is open, not
+  // on the level list; they resolve to the bundled painted art, no shape pack.
   loadPack(
     stage,
     () => import("./things"),

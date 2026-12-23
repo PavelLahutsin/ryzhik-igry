@@ -84,6 +84,26 @@
   cursor: pointer;
 }
 
+/* Keyboard focus on the cards (the shared base only covers .btn). */
+.np-card:focus-visible {
+  outline: 4px solid var(--yellow);
+  outline-offset: 3px;
+}
+.np-card:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* «Ещё раз» when a lazy chunk (the board or the meadow) could not load. */
+.np-boot-retry {
+  display: block;
+  margin: 24px auto;
+  min-height: var(--tap, 44px);
+  min-width: var(--tap, 44px);
+}
+.np-boot-retry[hidden] {
+  display: none;
+}
+
 .np-card__inner {
   position: relative;
   display: block;

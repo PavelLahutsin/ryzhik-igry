@@ -1,0 +1,315 @@
+/* «Тайная картинка»: the level list (worlds, cards, stars, guides).
+   Lazy sheet — loaded with screens/levels.ts and reused by the collection
+   (collection.css rides on top of it). Base + entry sheets come first. */
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.level-card {
+  appearance: none;
+  border: 0;
+  padding: 0 0 14px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card), 0 0 0 3px var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  cursor: pointer;
+  overflow: hidden;
+  text-align: left;
+  position: relative;
+}
+
+.level-card__art {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--yellow-tint);
+  pointer-events: none;
+}
+
+.level-card__name {
+  padding: 12px 16px 0;
+  font-weight: 800;
+  font-size: 22px;
+}
+
+.level-card__badge,
+.level-card__lock {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 16px;
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.level-card.is-locked {
+  cursor: default;
+  filter: grayscale(0.7);
+}
+
+.level-card.is-locked .level-card__art {
+  opacity: 0.55;
+}
+
+.level-card__lock {
+  background: var(--ink);
+  color: #fff;
+}
+
+.level-card.is-done .level-card__badge {
+  background: var(--emerald);
+  color: #fff;
+}
+
+.worlds {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.world {
+  --world: #ffb23f;
+  padding: 14px;
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--world) 16%, var(--surface));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--world) 45%, transparent);
+}
+
+.world.is-locked {
+  filter: saturate(0.55);
+}
+
+.world__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 2px 6px 12px;
+}
+
+.world__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 6vw, 32px);
+  font-weight: 700;
+}
+
+.world__stars {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  font-weight: 800;
+  font-size: 17px;
+  color: var(--orange-deep);
+  white-space: nowrap;
+}
+
+.world .level-grid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.level-card__frame {
+  position: relative;
+  display: block;
+}
+
+.level-card.is-next .level-card__art {
+  filter: blur(9px) saturate(1.2);
+  transform: scale(1.12);
+}
+
+.level-card.is-next .level-card__frame {
+  overflow: hidden;
+}
+
+.level-card.is-next {
+  box-shadow: var(--shadow-card), 0 0 0 4px var(--orange);
+  animation: next-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes next-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.025);
+  }
+}
+
+.level-card__mystery {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 54px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.9);
+  background: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--world, #ffb23f) 55%, #fff),
+    color-mix(in srgb, var(--world, #ffb23f) 55%, #fff) 14px,
+    color-mix(in srgb, var(--world, #ffb23f) 42%, #fff) 14px,
+    color-mix(in srgb, var(--world, #ffb23f) 42%, #fff) 28px
+  );
+}
+
+.level-card.is-locked {
+  filter: none;
+}
+
+.level-card__num {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--surface);
+  font-weight: 800;
+  font-size: 18px;
+  box-shadow: 0 2px 0 rgba(59, 46, 37, 0.15);
+}
+
+.level-card__play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--orange);
+  box-shadow: 0 6px 14px -6px rgba(163, 73, 13, 0.7);
+}
+
+.level-card__play::after {
+  content: "";
+  position: absolute;
+  left: 22px;
+  top: 16px;
+  border-style: solid;
+  border-width: 12px 0 12px 19px;
+  border-color: transparent transparent transparent #fff;
+}
+
+.level-card__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 0;
+}
+
+.level-card__foot .level-card__name {
+  padding: 0;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.stars {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.star {
+  width: 24px;
+  height: 24px;
+  fill: #eadcc8;
+}
+
+.star.is-on {
+  fill: #ffc12e;
+  stroke: #e08a00;
+  stroke-width: 1.5;
+}
+
+/* v29: the stars are painted pictures; a star not won yet is grey and pale. */
+img.star {
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+img.star:not(.is-on) {
+  filter: grayscale(1) opacity(0.35);
+}
+
+.levels__guide,
+.world__guide,
+.game__note {
+  margin: 0 auto;
+  max-width: 40rem;
+  padding: 8px 14px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fffaf3, #fff1d4);
+  color: var(--ink);
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.3;
+  box-shadow: inset 0 0 0 3px #ffd7a2;
+}
+
+.level-card {
+  border-radius: 22px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.level-card.is-next {
+  animation: next-glow 1.8s ease-in-out infinite;
+}
+
+@keyframes next-glow {
+  0%,
+  100% {
+    box-shadow: var(--shadow-card), 0 0 0 4px var(--orange);
+  }
+  50% {
+    box-shadow: var(--shadow-card), 0 0 0 8px #ffd27a;
+  }
+}
+
+.level-card:not(:disabled):active {
+  transform: translateY(3px) scale(0.98);
+}
+
+.level-card__art {
+  border-radius: 18px 18px 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-card.is-next {
+    animation: none;
+  }
+  .level-card {
+    transition: none;
+  }
+  .level-card:not(:disabled):active {
+    transform: none;
+    filter: brightness(0.97);
+  }
+}
+
+[data-motion="reduced"] .level-card.is-next {
+  animation: none;
+}
+
+[data-motion="reduced"] .level-card {
+  transition: none;
+}
+
+[data-motion="reduced"] .level-card:not(:disabled):active {
+  transform: none;
+  filter: brightness(0.97);
+}

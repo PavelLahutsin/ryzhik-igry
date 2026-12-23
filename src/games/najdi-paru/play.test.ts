@@ -22,8 +22,17 @@ import { resetSeen } from "../../shared/seen";
 import { levels } from "./all";
 import { mount } from "./index";
 
-async function microtasks(): Promise<void> {
-  for (let i = 0; i < 30; i++) await Promise.resolve();
+// Настоящий setTimeout: ленивые чанки игры требуют реальных macrotask-уступок,
+// пока таймеры приложения подменены фейковыми.
+const realSetTimeout = globalThis.setTimeout;
+
+async function microtasks(ready?: () => boolean): Promise<void> {
+  const rounds = ready ? 100 : 20;
+  for (let i = 0; i < rounds; i++) {
+    await new Promise<void>((r) => realSetTimeout(r, 5));
+    for (let j = 0; j < 30; j++) await Promise.resolve();
+    if (ready?.()) return;
+  }
 }
 
 function pointer(type: string): PointerEvent {
@@ -67,7 +76,7 @@ describe("najdi-paru play", () => {
     );
     history.replaceState(null, "", `#/najdi-paru/play/${index + 1}`);
     stop = mount(root);
-    await microtasks();
+    await microtasks(() => !!root.querySelector(".np-grid, .zv-meadow, .np-boot-retry:not([hidden])"));
   }
 
   function cards(face: string): HTMLButtonElement[] {
@@ -224,11 +233,20 @@ describe("najdi-paru play", () => {
     expect(root.querySelector(".praise__card")).not.toBeNull();
   });
 
+  it("holding Enter on a card does not flip it over and over", async () => {
+    await openLevel("p1");
+    const [a] = cards("ryzhik");
+    const e = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, repeat: true });
+    a!.dispatchEvent(e);
+    expect(e.defaultPrevented).toBe(true);
+    expect(a!.classList.contains("is-open")).toBe(false);
+  });
+
   it("corrupt progress storage still opens the first board", async () => {
     localStorage.setItem("ryzhik-igry:najdi-paru:progress", "{oops");
     history.replaceState(null, "", "#/najdi-paru/play/1");
     stop = mount(root);
-    await microtasks();
+    await microtasks(() => !!root.querySelector(".np-grid, .np-boot-retry:not([hidden])"));
     expect(root.querySelectorAll(".np-card")).toHaveLength(4);
     cards("ryzhik")[0]!.click();
     expect(openCount()).toBe(1);
