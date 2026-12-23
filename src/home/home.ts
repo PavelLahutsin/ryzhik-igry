@@ -1,13 +1,13 @@
 import { bootWhenReady } from "../shared/preload";
 import { audio } from "../shared/audio";
-import { character } from "../shared/assets";
+import ryzhikHero from "../shared/assets/characters/ryzhik.webp";
+import starPic from "../shared/assets/art/star.webp";
 import { el } from "../shared/dom";
 import { gameOf, navigate } from "../shared/router";
 import { TITLE_VOICE } from "../shared/voice-lines";
 import { tipOnce } from "../shared/tips";
 import { dailyButton } from "./daily";
-import { svgNode } from "../shared/svg";
-import { OBJECTS } from "../shared/objects";
+import { imgArt, svgNode } from "../shared/svg";
 import { freshKey, games, type GameEntry, type Summary } from "../games/registry";
 import { loadPlayed, pickToday, type Played } from "../shared/played";
 
@@ -56,7 +56,7 @@ export function renderHome(root: HTMLElement): () => void {
     el("header", { class: "home__head" }, [
       el("img", {
         class: "home__hero",
-        attrs: { src: character("ryzhik"), alt: "Лисёнок Рыжик машет лапкой", draggable: "false" },
+        attrs: { src: ryzhikHero, alt: "Лисёнок Рыжик машет лапкой", draggable: "false" },
       }),
       el("div", { class: "home__text" }, [
         el("p", { class: "eyebrow", text: "Лисёнок Рыжик" }),
@@ -73,7 +73,7 @@ export function renderHome(root: HTMLElement): () => void {
       el(
         "button",
         { class: "btn btn--play home__album", attrs: { type: "button" }, on: { click: () => navigate("/albom") } },
-        [svgNode(OBJECTS.star.svg, "home__album-icon"), el("span", { text: "Мои наклейки" })],
+        [svgNode(imgArt(starPic), "home__album-icon"), el("span", { text: "Мои наклейки" })],
       ),
       el("button", {
         class: "btn btn--parent",

@@ -217,4 +217,71 @@ describe("«Кто так говорит?» — игра на уровне", () 
     expect(root.querySelector(".kg-grid")).toBeNull();
     expect(root.querySelector(".praise__card")).toBeNull();
   });
+
+  it("лампочка после ошибки отменяет отложенный повтор: звук цели не обрывается и не начинается заново", async () => {
+    await openLevel(1);
+    await vi.advanceTimersByTimeAsync(500);
+    const target = targetOf(1, 0);
+    const wrongId = [...root.querySelectorAll(".kg-card")]
+      .map((c) => c.getAttribute("data-id"))
+      .find((id) => id !== target.id)!;
+    card(wrongId)!.click();
+    playObject.mockClear();
+    const lamp = root.querySelector<HTMLButtonElement>(".btn--hint")!;
+    expect(lamp.hidden).toBe(false);
+    lamp.click();
+    // The hint sounds the target right away and highlights its card.
+    expect(playObject).toHaveBeenCalledTimes(1);
+    expect(playObject).toHaveBeenCalledWith(target.id, target.sound, "kto");
+    expect(card(target.id)!.classList.contains("is-hinted")).toBe(true);
+    // The replay the miss scheduled must stay silent: one voice, not two.
+    await vi.advanceTimersByTimeAsync(600);
+    expect(playObject).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(playObject).toHaveBeenCalledTimes(1);
+  });
+
+  it("две ошибки подряд: автоподсказка звучит сразу, отложенные повторы молчат", async () => {
+    await openLevel(1);
+    await vi.advanceTimersByTimeAsync(500);
+    const target = targetOf(1, 0);
+    const wrongId = [...root.querySelectorAll(".kg-card")]
+      .map((c) => c.getAttribute("data-id"))
+      .find((id) => id !== target.id)!;
+    const wrong = card(wrongId)!;
+    wrong.click();
+    playObject.mockClear();
+    wrong.click();
+    // The second miss auto-hints: the target sounds once, immediately.
+    expect(card(target.id)!.classList.contains("is-hinted")).toBe(true);
+    expect(playObject).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(600);
+    expect(playObject).toHaveBeenCalledTimes(1);
+  });
+
+  it("лампочка без ошибок стоит одну звезду и не мешает пройти раунд", async () => {
+    await openLevel(1);
+    for (let round = 0; round < 3; round++) {
+      await vi.advanceTimersByTimeAsync(500);
+      if (round === 0) root.querySelector<HTMLButtonElement>(".btn--hint")!.click();
+      card(targetOf(1, round).id)!.click();
+      await vi.advanceTimersByTimeAsync(1800);
+      await microtasks();
+    }
+    await vi.advanceTimersByTimeAsync(700);
+    await microtasks();
+    expect(root.querySelector(".praise__card")).not.toBeNull();
+    expect(root.querySelectorAll(".praise__stars .star.is-on")).toHaveLength(2);
+  });
+
+  it("после верного ответа лампочка не звучит поверх праздничного звука", async () => {
+    await openLevel(1);
+    await vi.advanceTimersByTimeAsync(500);
+    card(targetOf(1, 0).id)!.click();
+    playObject.mockClear();
+    root.querySelector<HTMLButtonElement>(".btn--hint")!.click();
+    expect(playObject).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(350);
+    expect(playObject).toHaveBeenCalledTimes(1);
+  });
 });

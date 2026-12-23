@@ -6,3 +6,9 @@ export function svgNode(markup: string, className = ""): HTMLElement {
   wrap.innerHTML = markup;
   return wrap;
 }
+
+/** `<img>` markup for one bundled picture. The home shell uses it with a direct
+ *  asset import so it never pulls the whole art table (and its pictures) in. */
+export function imgArt(url: string): string {
+  return `<img class="art-img" src="${url}" alt="" draggable="false" decoding="async">`;
+}

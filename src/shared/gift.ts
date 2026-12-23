@@ -1,13 +1,14 @@
-import { artImg } from "./art";
 import { audio } from "./audio";
 import { el, svgEl } from "./dom";
 import { reducedMotion } from "./style";
+import { imgArt } from "./svg";
+import giftboxPic from "./assets/art/giftbox.webp";
 
 /**
  * v13: the first time a game is opened, a small gift box opens over it with
  * a few sparkles — 1.4 s, never blocks a tap (pointer-events: none).
  */
-const BOX = artImg("giftbox");
+const BOX = imgArt(giftboxPic);
 
 export function firstOpenGift(root: HTMLElement): void {
   if (reducedMotion()) return;

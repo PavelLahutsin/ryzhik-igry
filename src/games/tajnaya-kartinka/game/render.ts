@@ -9,10 +9,13 @@ const TRAIL_LINE = "#ff7a32";
 const BOARD = "#fff4e4";
 
 /** True when the page or the system asks for still motion. */
+let motionQuery: MediaQueryList | null = null;
 function calmMotion(): boolean {
   try {
     if (document.documentElement.dataset.motion === "reduced") return true;
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // One live query for every frame: matchMedia() per frame allocates for nothing.
+    motionQuery ??= window.matchMedia("(prefers-reduced-motion: reduce)");
+    return motionQuery.matches;
   } catch {
     return false;
   }

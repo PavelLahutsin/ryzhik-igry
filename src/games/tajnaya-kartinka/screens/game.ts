@@ -331,6 +331,15 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
     pointerId = null;
     game.release();
   };
+  // A lost capture, a blurred window or a hidden tab never delivers keyup /
+  // pointerup: drop the held direction so Ryzhik does not walk on by himself.
+  const dropInput = (): void => {
+    pointerId = null;
+    game.release();
+  };
+  const onVisibility = (): void => {
+    if (document.hidden) dropInput();
+  };
 
   const onKey = (event: KeyboardEvent): void => {
     if (!picturesReady || game.failed || game.paused) return;
@@ -352,8 +361,11 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
   canvas.addEventListener("pointermove", onMove);
   canvas.addEventListener("pointerup", onUp);
   canvas.addEventListener("pointercancel", onUp);
+  canvas.addEventListener("lostpointercapture", onUp);
   window.addEventListener("keydown", onKey);
   window.addEventListener("keyup", onKey);
+  window.addEventListener("blur", dropInput);
+  document.addEventListener("visibilitychange", onVisibility);
 
   return () => {
     disposed = true;
@@ -375,8 +387,11 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
     canvas.removeEventListener("pointermove", onMove);
     canvas.removeEventListener("pointerup", onUp);
     canvas.removeEventListener("pointercancel", onUp);
+    canvas.removeEventListener("lostpointercapture", onUp);
     window.removeEventListener("keydown", onKey);
     window.removeEventListener("keyup", onKey);
+    window.removeEventListener("blur", dropInput);
+    document.removeEventListener("visibilitychange", onVisibility);
     view.remove();
   };
 }

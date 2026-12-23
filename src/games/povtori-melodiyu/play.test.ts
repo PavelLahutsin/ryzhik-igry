@@ -328,6 +328,54 @@ it("playNote ignores indices outside the plates", () => {
   expect(audio.tone).toHaveBeenCalledWith(523.25, 0.45);
 });
 
+it("a held key (auto-repeat) neither plays a plate nor counts a wrong note", async () => {
+  const { root, stop } = await openLevel(1);
+  try {
+    await showDone(2);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "1" }));
+    expect(doneDots(root)).toBe(1);
+
+    // Holding «1» repeats the key: it must not press the plate again (a false miss),
+    // and holding a wrong plate must not count either.
+    vi.mocked(audio.tone).mockClear();
+    vi.mocked(audio.play).mockClear();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", repeat: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", repeat: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "3", repeat: true }));
+    expect(audio.tone).not.toHaveBeenCalled();
+    expect(audio.play).not.toHaveBeenCalled();
+    expect(doneDots(root)).toBe(1);
+    expect(root.querySelector(".hint")).toBeNull();
+    expect(root.querySelector(".pm-key.is-wrong")).toBeNull();
+    expect(root.querySelector(".pm-note")?.textContent).toBe("Теперь повтори!");
+
+    // A fresh press still finishes the melody; its auto-repeat does not skip a round.
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "2" }));
+    vi.mocked(audio.tone).mockClear();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", repeat: true }));
+    expect(audio.tone).not.toHaveBeenCalled();
+    expect(root.querySelector(".pm-round__num")?.textContent).toBe("1");
+    await vi.advanceTimersByTimeAsync(1400);
+    expect(root.querySelector(".pm-round__num")?.textContent).toBe("2");
+  } finally {
+    close(root, stop);
+  }
+});
+
+it("stop() removes the keyboard listener: keys after leaving play nothing", async () => {
+  const { root, stop } = await openLevel(1);
+  await showDone(2);
+  stop();
+  vi.mocked(audio.tone).mockClear();
+  vi.mocked(audio.play).mockClear();
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "1" }));
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "2" }));
+  expect(audio.tone).not.toHaveBeenCalled();
+  expect(audio.play).not.toHaveBeenCalled();
+  expect(root.querySelector(".pm-xylo")).toBeNull();
+  close(root, stop);
+});
+
 it("playNote never throws without AudioContext or with sound off (real audio module)", async () => {
   vi.resetModules();
   vi.doUnmock("../../shared/audio");

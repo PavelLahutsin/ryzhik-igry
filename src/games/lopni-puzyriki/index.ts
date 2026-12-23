@@ -134,6 +134,11 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
     node.addEventListener("pointercancel", () => {
       skipClick = false;
     });
+    // Pressed and dragged away: no click follows, so a later keyboard Enter
+    // on this same bubble must not be swallowed by the stale skip flag.
+    node.addEventListener("pointerleave", () => {
+      skipClick = false;
+    });
     node.addEventListener("blur", () => {
       skipClick = false;
     });
@@ -270,10 +275,18 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
   });
   if (!calm) raf = requestAnimationFrame(tick);
   scope.add(() => cancelAnimationFrame(raf));
+  // With still motion there is no frame loop: keep the calm grid inside the
+  // field after a resize or a phone rotation (positions are pixels).
+  if (calm) scope.listen(window, "resize", () => {
+    for (const b of bubbles) place(b, 0);
+  });
 
   if (level.mode === "order") {
     scope.listen(window, "keydown", (event) => {
-      const k = (event as KeyboardEvent).key;
+      const e = event as KeyboardEvent;
+      // A held key auto-repeats: only a fresh press pops a bubble.
+      if (e.repeat) return;
+      const k = e.key;
       if (k < "1" || k > "9") return;
       const b = bubbles.find((o) => !o.popped && o.spec.num === Number(k));
       if (b) {
