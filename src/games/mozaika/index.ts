@@ -4,7 +4,7 @@ import { el, replayClass } from "../../shared/dom";
 import { draggable } from "../../shared/drag";
 import { createScope } from "../../shared/lifecycle";
 import { mountLevelGame, type PlayApi } from "../../shared/levelgame";
-import { useStyles } from "../../shared/style";
+import { reducedMotion, useStyles } from "../../shared/style";
 import { shuffle } from "../../shared/rng";
 import { hint, svgNode } from "../../shared/ui";
 import { artImg } from "../../shared/art";
@@ -161,7 +161,7 @@ function play(stage: HTMLElement, level: MozaikaLevel, _index: number, api: Play
     node.classList.remove("is-flipped");
     // After the drag code has reset the node's transition.
     scope.later(() => {
-      node.style.transition = "rotate 360ms cubic-bezier(.3,1.4,.5,1)";
+      node.style.transition = reducedMotion() ? "none" : "rotate 360ms cubic-bezier(.3,1.4,.5,1)";
       position(index);
     }, 0);
   }
@@ -319,6 +319,31 @@ function play(stage: HTMLElement, level: MozaikaLevel, _index: number, api: Play
     if (!scope.disposed) relayout();
   });
   scope.add(() => cancelAnimationFrame(relayoutFrame));
+
+  // Alt-tab or an incoming call takes the finger away without a pointerup:
+  // cancel whatever is still held, so no piece stays stuck to the cursor.
+  const held = new Map<Element, number>();
+  const heldNode = (e: Event): Element | null => (e.target as Element).closest?.("[data-drag]") ?? null;
+  scope.listen<PointerEvent>(stage, "pointerdown", (e) => {
+    const node = heldNode(e);
+    if (node && !held.has(node)) held.set(node, e.pointerId);
+  }, true);
+  const forget = (e: Event): void => {
+    const node = heldNode(e);
+    if (node) held.delete(node);
+  };
+  scope.listen(stage, "pointerup", forget, true);
+  scope.listen(stage, "pointercancel", forget, true);
+  const dropHeld = (): void => {
+    for (const [node, pointerId] of held) {
+      if (node.isConnected) node.dispatchEvent(Object.assign(new Event("pointercancel", { bubbles: true }), { pointerId }));
+    }
+    held.clear();
+  };
+  scope.listen(window, "blur", dropHeld);
+  scope.listen(document, "visibilitychange", () => {
+    if (document.hidden) dropHeld();
+  });
 
   return scope.dispose;
 }

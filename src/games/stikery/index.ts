@@ -72,7 +72,7 @@ export function mount(root: HTMLElement): () => void {
   const bgBtn = el("button", { class: "btn btn--back sk-tool", attrs: { type: "button" } });
   const clearBtn = el("button", { class: "btn btn--back sk-tool", attrs: { type: "button" } });
   const tools = el("span", { class: "toolbar__tools sk-tools" }, [bgBtn, clearBtn]);
-  const scene = el("div", { class: "sk-scene", attrs: { role: "group", "aria-label": "Картинка" } });
+  const scene = el("div", { class: "sk-scene", attrs: { role: "group", "aria-label": "Картинка", tabindex: "0" } });
   const tray = el("div", { class: "sk-tray", attrs: { role: "list", "aria-label": "Наклейки" } });
   const note = el("p", { class: "sk-note", text: "" });
   const view = el("div", { class: "screen screen--play game--stikery" }, [toolbar("Картинка", () => confirmLeave(goHome), tools), el("div", { class: "stage sk-stage" }, [scene, el("div", { class: "sk-side" }, [tray, note])])]);
@@ -92,12 +92,18 @@ export function mount(root: HTMLElement): () => void {
     scene.className = `sk-scene sk-bg--${pic.bg}`;
   }
 
+  // One cleanup for the scene: repaints replace the drag handlers instead of piling up.
+  let sceneStops: Array<() => void> = [];
+  scope.add(() => sceneStops.forEach((stop) => stop()));
+
   function paintScene(): void {
+    sceneStops.forEach((stop) => stop());
+    sceneStops = [];
     scene.replaceChildren(
       ...pic.items.map((p, i) => {
         const item = itemFor(p.id);
         const node = el("div", { class: "sk-on", attrs: { role: "img", "aria-label": item?.name ?? "Наклейка" }, style: { left: `${p.x}%`, top: `${p.y}%` } }, item ? [item.art()] : []);
-        scope.add(
+        sceneStops.push(
           freeDrag(node, {
             onTap: () => {
               audio.unlock();
@@ -140,19 +146,34 @@ export function mount(root: HTMLElement): () => void {
     if (last) replayClass(last as HTMLElement, "is-new");
   }
 
+  function choose(id: string): void {
+    audio.unlock();
+    audio.play("tap");
+    chosen = chosen === id ? null : id;
+    tray.querySelectorAll(".sk-pick").forEach((b) => b.classList.toggle("is-chosen", (b as HTMLElement).dataset.id === chosen));
+    note.textContent = chosen ? "Теперь нажми на картинку — наклейка встанет туда" : "";
+  }
+
   function fillTray(items: Item[]): void {
     tray.replaceChildren(
       ...items.map((item) => {
-        const node = el("button", { class: "sk-pick", attrs: { type: "button", role: "listitem", "aria-label": item.name, "data-id": item.id } }, [item.art()]);
+        const node = el(
+          "button",
+          {
+            class: "sk-pick",
+            attrs: { type: "button", role: "listitem", "aria-label": item.name, "data-id": item.id },
+            on: {
+              // Keyboard only (Enter/Space): a pointer tap already chose via freeDrag.
+              click: (e) => {
+                if ((e as MouseEvent).detail === 0) choose(item.id);
+              },
+            },
+          },
+          [item.art()],
+        );
         scope.add(
           freeDrag(node, {
-            onTap: () => {
-              audio.unlock();
-              audio.play("tap");
-              chosen = chosen === item.id ? null : item.id;
-              tray.querySelectorAll(".sk-pick").forEach((b) => b.classList.toggle("is-chosen", (b as HTMLElement).dataset.id === chosen));
-              note.textContent = chosen ? "Теперь нажми на картинку — наклейка встанет туда" : "";
-            },
+            onTap: () => choose(item.id),
             onStart: () => {
               audio.unlock();
               audio.play("pick");
@@ -172,6 +193,12 @@ export function mount(root: HTMLElement): () => void {
     if (!chosen || e.target !== scene) return;
     const at = toPercent({ x: e.clientX, y: e.clientY }, box());
     if (at) stick(chosen, at);
+  });
+  // Keyboard: Enter/Space puts the chosen sticker in the middle of the picture.
+  scope.listen<KeyboardEvent>(scene, "keydown", (e) => {
+    if (!chosen || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    stick(chosen, { x: 50, y: 50 });
   });
   bgBtn.addEventListener("click", () => {
     audio.unlock();
@@ -210,6 +237,31 @@ export function mount(root: HTMLElement): () => void {
     paintAll();
   });
   paintTools();
+
+  // Alt-tab or an incoming call takes the finger away without a pointerup:
+  // cancel whatever is still held, so no sticker stays stuck to the cursor.
+  const held = new Map<Element, number>();
+  const heldNode = (e: Event): Element | null => (e.target as Element).closest?.(".sk-on, .sk-pick") ?? null;
+  scope.listen<PointerEvent>(view, "pointerdown", (e) => {
+    const node = heldNode(e);
+    if (node && !held.has(node)) held.set(node, e.pointerId);
+  }, true);
+  const forget = (e: Event): void => {
+    const node = heldNode(e);
+    if (node) held.delete(node);
+  };
+  scope.listen(view, "pointerup", forget, true);
+  scope.listen(view, "pointercancel", forget, true);
+  const dropHeld = (): void => {
+    for (const [node, pointerId] of held) {
+      if (node.isConnected) node.dispatchEvent(Object.assign(new Event("pointercancel", { bubbles: true }), { pointerId }));
+    }
+    held.clear();
+  };
+  scope.listen(window, "blur", dropHeld);
+  scope.listen(document, "visibilitychange", () => {
+    if (document.hidden) dropHeld();
+  });
 
   return () => {
     scope.dispose();

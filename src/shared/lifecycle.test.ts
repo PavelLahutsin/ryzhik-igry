@@ -63,4 +63,54 @@ describe("createScope", () => {
     s.add(late);
     expect(late).toHaveBeenCalledOnce();
   });
+
+  it("a throwing cleanup does not stop the others, and the error still surfaces", () => {
+    const s = createScope();
+    const after = vi.fn();
+    s.add(() => {
+      throw new Error("boom");
+    });
+    s.add(after);
+    expect(() => s.dispose()).toThrow("boom");
+    expect(after).toHaveBeenCalledOnce();
+    expect(s.disposed).toBe(true);
+  });
+
+  it("several throwing cleanups all run; the first error is the one rethrown", () => {
+    const s = createScope();
+    const order: string[] = [];
+    s.add(() => {
+      order.push("a");
+      throw new Error("first");
+    });
+    s.add(() => {
+      order.push("b");
+      throw new Error("second");
+    });
+    s.add(() => order.push("c"));
+    expect(() => s.dispose()).toThrow("first");
+    expect(order).toEqual(["a", "b", "c"]);
+    expect(() => s.dispose()).not.toThrow();
+  });
+
+  it("timers and listeners are still cleaned when a cleanup throws", () => {
+    const s = createScope();
+    const target = new EventTarget();
+    const heard = vi.fn();
+    const tick = vi.fn();
+    s.listen(target, "ping", heard);
+    s.later(tick, 100);
+    s.every(tick, 100);
+    s.add(() => {
+      throw new Error("boom");
+    });
+    const after = vi.fn();
+    s.add(after);
+    expect(() => s.dispose()).toThrow("boom");
+    expect(after).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(500);
+    expect(tick).not.toHaveBeenCalled();
+    target.dispatchEvent(new Event("ping"));
+    expect(heard).not.toHaveBeenCalled();
+  });
 });

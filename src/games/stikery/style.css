@@ -34,6 +34,12 @@
 .sk-on.is-dragging { z-index: 5; filter: drop-shadow(0 8px 6px rgba(59, 46, 37, 0.3)); }
 .sk-on.is-wobble .sk-art { animation: toy-wobble 0.7s ease-in-out; }
 .sk-on.is-new .sk-art { animation: toy-squash 0.45s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .sk-on.is-wobble .sk-art,
+  .sk-on.is-new .sk-art {
+    animation: none;
+  }
+}
 .sk-art, .sk-art svg { width: 100%; height: 100%; display: block; object-fit: contain; pointer-events: none; }
 .sk-side { display: grid; gap: 4px; }
 .sk-tray {

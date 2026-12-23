@@ -40,7 +40,41 @@ export type DragOptions = {
   onDrop: (center: Point) => DropResult;
   /** A tap on the node. Return true when the game used it (e.g. turned a piece); otherwise the node is picked for tap-tap. */
   onTap?: () => boolean;
+  /**
+   * The touch was interrupted (pointercancel, lost capture, window blur, a
+   * hidden tab, or dispose mid-drag): the piece goes back without a drop.
+   * The game clears its own hover marks here.
+   */
+  onCancel?: () => void;
 };
+
+/** Release the pointer capture without throwing when the pointer is already gone. */
+function releaseCapture(node: Element, id: number): void {
+  try {
+    if (node.hasPointerCapture?.(id)) node.releasePointerCapture?.(id);
+  } catch {
+    // the pointer is already gone
+  }
+}
+
+/**
+ * A touch can end without a pointerup: the browser takes it away, the window
+ * loses focus or the tab hides. `abort` must be idempotent; `lost` filters the
+ * node's own lostpointercapture by pointerId. Returns the detach function.
+ */
+function watchInterrupt(node: Element, abort: () => void, lost: (event: PointerEvent) => void): () => void {
+  const hidden = (): void => {
+    if (document.hidden) abort();
+  };
+  node.addEventListener("lostpointercapture", lost as EventListener);
+  if (typeof window !== "undefined") window.addEventListener("blur", abort);
+  if (typeof document !== "undefined") document.addEventListener("visibilitychange", hidden);
+  return () => {
+    node.removeEventListener("lostpointercapture", lost as EventListener);
+    if (typeof window !== "undefined") window.removeEventListener("blur", abort);
+    if (typeof document !== "undefined") document.removeEventListener("visibilitychange", hidden);
+  };
+}
 
 /** Soft sound for a drop on empty space; main.ts plugs in the audio. */
 export const dragFeedback = { none: (): void => {} };
@@ -99,12 +133,21 @@ function onDocUp(event: PointerEvent): void {
   setTimeout(() => document.removeEventListener("click", eat, true), 400);
   p.drop({ x: event.clientX, y: event.clientY });
 }
+function onPickInterrupt(): void {
+  tapDown = null;
+  unpick();
+}
+function onPickVisibility(): void {
+  if (document.hidden) onPickInterrupt();
+}
 export function unpick(): void {
   if (!picked) return;
   picked.node.classList.remove("is-selected");
   picked = null;
   document.removeEventListener("pointerdown", onDocDown, true);
   document.removeEventListener("pointerup", onDocUp, true);
+  if (typeof window !== "undefined") window.removeEventListener("blur", onPickInterrupt);
+  document.removeEventListener("visibilitychange", onPickVisibility);
 }
 function pick(entry: Picked): void {
   unpick();
@@ -112,6 +155,8 @@ function pick(entry: Picked): void {
   entry.node.classList.add("is-selected");
   document.addEventListener("pointerdown", onDocDown, true);
   document.addEventListener("pointerup", onDocUp, true);
+  if (typeof window !== "undefined") window.addEventListener("blur", onPickInterrupt);
+  document.addEventListener("visibilitychange", onPickVisibility);
 }
 /** The piece picked for tap-tap, if any (for tests and the QA script). */
 export const pickedNode = (): HTMLElement | null => picked?.node ?? null;
@@ -121,6 +166,15 @@ export function selectPiece(node: HTMLElement): boolean {
   const entry = entries.get(node);
   if (!entry || !node.isConnected || node.classList.contains("is-placed")) return false;
   pick(entry);
+  return true;
+}
+
+/** Put the picked piece down at a point (keyboard play): the same drop as tap-tap. False when nothing is picked. */
+export function dropSelectedAt(point: Point): boolean {
+  const p = picked;
+  if (!p) return false;
+  unpick();
+  p.drop(point);
   return true;
 }
 
@@ -136,6 +190,7 @@ export function draggable(node: HTMLElement, options: DragOptions): () => void {
   let base: Point = { x: 0, y: 0 };
   let dx = 0;
   let dy = 0;
+  let detachInterrupt: (() => void) | null = null;
 
   const settle = (result: DropResult): void => {
     if (result === true) {
@@ -151,6 +206,23 @@ export function draggable(node: HTMLElement, options: DragOptions): () => void {
   const entry: Picked = { node, drop: (p) => settle(options.onDrop(p)) };
   entries.set(node, entry);
 
+  /** The touch ended without a drop: put the piece back, idempotently. */
+  const abort = (): void => {
+    if (pointer === null) return;
+    const id = pointer;
+    pointer = null;
+    detachInterrupt?.();
+    detachInterrupt = null;
+    releaseCapture(node, id);
+    node.classList.remove("is-dragging");
+    node.style.transition = "none";
+    node.style.transform = "";
+    options.onCancel?.();
+  };
+  const lost = (event: PointerEvent): void => {
+    if (event.pointerId === pointer) abort();
+  };
+
   const down = (event: PointerEvent): void => {
     if (pointer !== null || node.classList.contains("is-placed")) return;
     pointer = event.pointerId;
@@ -159,7 +231,12 @@ export function draggable(node: HTMLElement, options: DragOptions): () => void {
     dx = 0;
     dy = 0;
     base = centerOf(node);
-    node.setPointerCapture?.(event.pointerId);
+    try {
+      node.setPointerCapture?.(event.pointerId);
+    } catch {
+      // the pointer is already gone: the drag still works without capture
+    }
+    detachInterrupt = watchInterrupt(node, abort, lost);
     node.style.transition = "none";
     node.classList.add("is-dragging");
     options.onStart?.();
@@ -176,11 +253,17 @@ export function draggable(node: HTMLElement, options: DragOptions): () => void {
   };
   const up = (event: PointerEvent): void => {
     if (event.pointerId !== pointer) return;
+    // The browser took the touch away: nothing to drop, the piece just goes back.
+    if (event.type === "pointercancel") {
+      abort();
+      return;
+    }
     pointer = null;
+    detachInterrupt?.();
+    detachInterrupt = null;
     node.classList.remove("is-dragging");
-    // Placed meanwhile (the lamp flew it home) or the browser took the touch
-    // away (pointercancel): nothing to drop, the piece just goes back.
-    if (event.type === "pointercancel" || node.classList.contains("is-placed")) {
+    // Placed meanwhile (the lamp flew it home): nothing to drop.
+    if (node.classList.contains("is-placed")) {
       node.style.transition = "none";
       node.style.transform = "";
       return;
@@ -203,13 +286,8 @@ export function draggable(node: HTMLElement, options: DragOptions): () => void {
   node.addEventListener("pointerup", up);
   node.addEventListener("pointercancel", up);
   return () => {
+    abort();
     if (picked?.node === node) unpick();
-    if (pointer !== null) {
-      pointer = null;
-      node.classList.remove("is-dragging");
-      node.style.transition = "none";
-      node.style.transform = "";
-    }
     node.removeEventListener("pointerdown", down);
     node.removeEventListener("pointermove", move);
     node.removeEventListener("pointerup", up);
@@ -273,6 +351,8 @@ export type FreeDragOptions = {
   onMove?: (center: Point) => void;
   /** Released after moving; the node stays where it was left (`left/top` are updated by the caller). */
   onDrop?: (center: Point, moved: Point) => void;
+  /** The touch was interrupted (cancel, lost capture, blur, a hidden tab, dispose mid-drag): no tap, no drop. */
+  onCancel?: () => void;
 };
 
 /** Below this many pixels a touch is a tap, not a drag. Pure, for tests. */
@@ -293,6 +373,24 @@ export function freeDrag(node: HTMLElement, options: FreeDragOptions): () => voi
   let dx = 0;
   let dy = 0;
   let dragging = false;
+  let detachInterrupt: (() => void) | null = null;
+
+  /** The touch ended without a release: put the node back, idempotently. */
+  const abort = (): void => {
+    if (pointer === null) return;
+    const id = pointer;
+    pointer = null;
+    dragging = false;
+    detachInterrupt?.();
+    detachInterrupt = null;
+    releaseCapture(node, id);
+    node.classList.remove("is-dragging");
+    node.style.transform = "";
+    options.onCancel?.();
+  };
+  const lost = (event: PointerEvent): void => {
+    if (event.pointerId === pointer) abort();
+  };
 
   const down = (event: PointerEvent): void => {
     if (pointer !== null) return;
@@ -303,7 +401,12 @@ export function freeDrag(node: HTMLElement, options: FreeDragOptions): () => voi
     dy = 0;
     dragging = false;
     base = centerOf(node);
-    node.setPointerCapture?.(event.pointerId);
+    try {
+      node.setPointerCapture?.(event.pointerId);
+    } catch {
+      // the pointer is already gone: the drag still works without capture
+    }
+    detachInterrupt = watchInterrupt(node, abort, lost);
     event.preventDefault();
     event.stopPropagation();
   };
@@ -322,13 +425,15 @@ export function freeDrag(node: HTMLElement, options: FreeDragOptions): () => voi
   };
   const up = (event: PointerEvent): void => {
     if (event.pointerId !== pointer) return;
-    pointer = null;
-    node.classList.remove("is-dragging");
-    node.style.transform = "";
     if (event.type === "pointercancel") {
-      dragging = false;
+      abort();
       return;
     }
+    pointer = null;
+    detachInterrupt?.();
+    detachInterrupt = null;
+    node.classList.remove("is-dragging");
+    node.style.transform = "";
     if (!dragging) {
       options.onTap?.();
       return;
@@ -343,12 +448,7 @@ export function freeDrag(node: HTMLElement, options: FreeDragOptions): () => voi
   node.addEventListener("pointerup", up);
   node.addEventListener("pointercancel", up);
   return () => {
-    if (pointer !== null) {
-      pointer = null;
-      dragging = false;
-      node.classList.remove("is-dragging");
-      node.style.transform = "";
-    }
+    abort();
     node.removeEventListener("pointerdown", down);
     node.removeEventListener("pointermove", move);
     node.removeEventListener("pointerup", up);
@@ -373,10 +473,33 @@ export type TrackHandlers = {
  */
 export function pointerTrack(node: HTMLElement | SVGSVGElement, handlers: TrackHandlers): () => void {
   let pointer: number | null = null;
+  let detachInterrupt: (() => void) | null = null;
+  /** The touch was taken away (cancel, lost capture, blur, a hidden tab): end it as a cancel. */
+  const abort = (): void => {
+    if (pointer === null) return;
+    const id = pointer;
+    pointer = null;
+    detachInterrupt?.();
+    detachInterrupt = null;
+    releaseCapture(node, id);
+    const event =
+      typeof PointerEvent === "function"
+        ? new PointerEvent("pointercancel", { pointerId: id })
+        : (Object.assign(new Event("pointercancel"), { pointerId: id }) as PointerEvent);
+    handlers.up?.(event);
+  };
+  const lost = (event: PointerEvent): void => {
+    if (event.pointerId === pointer) abort();
+  };
   const down = (event: PointerEvent): void => {
     if (handlers.down(event) === false) return;
     pointer = event.pointerId;
-    node.setPointerCapture?.(event.pointerId);
+    try {
+      node.setPointerCapture?.(event.pointerId);
+    } catch {
+      // the pointer is already gone: tracking still works without capture
+    }
+    detachInterrupt = watchInterrupt(node, abort, lost);
     event.preventDefault();
   };
   const move = (event: PointerEvent): void => {
@@ -385,6 +508,8 @@ export function pointerTrack(node: HTMLElement | SVGSVGElement, handlers: TrackH
   const up = (event: PointerEvent): void => {
     if (event.pointerId !== pointer) return;
     pointer = null;
+    detachInterrupt?.();
+    detachInterrupt = null;
     handlers.up?.(event);
   };
   const on = [
@@ -396,6 +521,9 @@ export function pointerTrack(node: HTMLElement | SVGSVGElement, handlers: TrackH
   node.style.touchAction = "none";
   for (const [type, fn] of on) node.addEventListener(type, fn as EventListener);
   return () => {
+    pointer = null;
+    detachInterrupt?.();
+    detachInterrupt = null;
     for (const [type, fn] of on) node.removeEventListener(type, fn as EventListener);
   };
 }

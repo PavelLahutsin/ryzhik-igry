@@ -96,6 +96,8 @@ function play(stage: HTMLElement, level: OdezhdaLevel, _index: number, api: Play
           const pad = 30;
           const onFox = center.x > r.left - pad && center.x < r.right + pad && center.y > r.top - pad && center.y < r.bottom + pad;
           if (!onFox) return "none";
+          // Dressed already: playing on must not cost stars before «Продолжить».
+          if (finished) return "none";
           const result = tryWear(id, level.weather, worn);
           if (result === "wear") {
             worn.push(id);
@@ -172,5 +174,31 @@ function play(stage: HTMLElement, level: OdezhdaLevel, _index: number, api: Play
     hints++;
     replayClass(node, "is-hinted");
   });
+
+  // Alt-tab or an incoming call takes the finger away without a pointerup:
+  // cancel whatever is still held, so no thing stays stuck to the cursor.
+  const held = new Map<Element, number>();
+  const heldNode = (e: Event): Element | null => (e.target as Element).closest?.("[data-drag]") ?? null;
+  scope.listen<PointerEvent>(stage, "pointerdown", (e) => {
+    const node = heldNode(e);
+    if (node && !held.has(node)) held.set(node, e.pointerId);
+  }, true);
+  const forget = (e: Event): void => {
+    const node = heldNode(e);
+    if (node) held.delete(node);
+  };
+  scope.listen(stage, "pointerup", forget, true);
+  scope.listen(stage, "pointercancel", forget, true);
+  const dropHeld = (): void => {
+    for (const [node, pointerId] of held) {
+      if (node.isConnected) node.dispatchEvent(Object.assign(new Event("pointercancel", { bubbles: true }), { pointerId }));
+    }
+    held.clear();
+  };
+  scope.listen(window, "blur", dropHeld);
+  scope.listen(document, "visibilitychange", () => {
+    if (document.hidden) dropHeld();
+  });
+
   return scope.dispose;
 }

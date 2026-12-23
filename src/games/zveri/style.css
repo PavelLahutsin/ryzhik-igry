@@ -125,6 +125,11 @@
 .zv-food.is-dragging {
   z-index: 30;
 }
+.zv-food:focus-visible,
+.zv-animal:focus-visible {
+  outline: 4px solid var(--yellow);
+  outline-offset: 3px;
+}
 .zv-food.is-placed {
   display: none;
 }

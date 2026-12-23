@@ -182,7 +182,8 @@ function play(stage: HTMLElement, level: ParaLevel, _index: number, api: PlayApi
         for (const j of done) cards[j]!.classList.add("is-matched");
         audio.play("snap");
         if (solved(state)) api.win(starsFor(state.misses, pairs, peeks));
-        else if (trio) paintTrio(trio, 0);
+        // A fast child may have opened the next card already: keep its progress.
+        else if (trio && state.open.length === 0) paintTrio(trio, 0);
       }, reducedMotion() ? 0 : 320);
     }
     if (result === "miss") {

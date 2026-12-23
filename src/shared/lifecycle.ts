@@ -64,7 +64,21 @@ export function createScope(): Scope {
       intervals.clear();
       const list = cleanups;
       cleanups = [];
-      for (const fn of list) fn();
+      // Every cleanup runs even when one throws: a broken listener removal
+      // must not leave the other timers, listeners or drags behind.
+      let failed = false;
+      let firstError: unknown;
+      for (const fn of list) {
+        try {
+          fn();
+        } catch (error) {
+          if (!failed) {
+            failed = true;
+            firstError = error;
+          }
+        }
+      }
+      if (failed) throw firstError;
     },
   };
 }

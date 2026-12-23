@@ -1,4 +1,5 @@
 import { audio } from "../../shared/audio";
+import { createAutoHint } from "../../shared/autoHint";
 import { el, replayClass } from "../../shared/dom";
 import { centre, showTap } from "../../shared/guide";
 import { type PlayApi } from "../../shared/levelgame";
@@ -31,15 +32,13 @@ export function playGuests(stage: HTMLElement, level: NewLevel, _index: number, 
   let step = 0;
   let misses = 0;
   let hints = 0;
-  let missesNow = 0;
   let newcomer: string | null = null;
   let busy = true;
+  const autoHint = createAutoHint();
   const nodes = new Map<string, HTMLButtonElement>();
-  const timers: number[] = [];
   const later = (fn: () => void, ms: number): void => {
-    timers.push(window.setTimeout(fn, reducedMotion() ? Math.min(ms, 300) : ms));
+    scope.later(fn, reducedMotion() ? Math.min(ms, 300) : ms);
   };
-  scope.add(() => timers.forEach((t) => clearTimeout(t)));
 
   const text = el("p", {
     class: "zv-ask__text",
@@ -78,18 +77,24 @@ export function playGuests(stage: HTMLElement, level: NewLevel, _index: number, 
     guests.replaceChildren(...here.map((id) => nodes.get(id)!));
   }
 
+  /** The lamp (or two fresh misses) shows the newcomer; counted once per target. */
+  function showHint(): void {
+    if (!newcomer) return;
+    if (autoHint.recordShown(newcomer)) hints++;
+    replayClass(nodes.get(newcomer)!, "is-hinted");
+  }
+
   function tap(id: string): void {
     audio.unlock();
     if (busy || !newcomer) return;
     const node = nodes.get(id)!;
     if (id !== newcomer) {
       misses++;
-      missesNow++;
       audio.play("miss");
       replayClass(node, "is-wrong");
       if (audio.hasVoice("v145") && !audio.saidRecently("v145", 6000)) audio.say("v145");
       else hint(stage, "Этот уже был. Кого раньше не было?", 2000);
-      if (missesNow >= 2) replayClass(nodes.get(newcomer)!, "is-hinted");
+      if (autoHint.recordMiss()) showHint();
       return;
     }
     busy = true;
@@ -127,7 +132,7 @@ export function playGuests(stage: HTMLElement, level: NewLevel, _index: number, 
       later(() => {
         curtain.classList.remove("is-closed");
         newcomer = id;
-        missesNow = 0;
+        autoHint.reset();
         busy = false;
         text.textContent = "Кто здесь новенький? Нажми!";
         speak.set("v133");
@@ -145,11 +150,7 @@ export function playGuests(stage: HTMLElement, level: NewLevel, _index: number, 
   api.setDemo(() => {
     if (newcomer) showTap(centre(nodes.get(newcomer)!));
   });
-  api.setHint(() => {
-    if (!newcomer) return;
-    hints++;
-    replayClass(nodes.get(newcomer)!, "is-hinted");
-  });
+  api.setHint(showHint);
   return scope.dispose;
 }
 

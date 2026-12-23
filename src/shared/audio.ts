@@ -172,6 +172,7 @@ let duckUntil = 0;
 let voiceDucks = 0;
 
 /** Music down now, back up after `seconds` (or when the voice ends). */
+let trackDuckTimer = 0;
 function duck(level: number, seconds: number): void {
   const c = ctx;
   const now = c?.currentTime ?? 0;
@@ -186,8 +187,13 @@ function duck(level: number, seconds: number): void {
   if (track && !trackRouted) {
     track.volume = TRACK_VOLUME * Math.min(level, voiceDucks > 0 ? DUCK_VOICE : 1);
     const t = track;
-    setTimeout(() => {
-      if (track === t && voiceDucks === 0) t.volume = TRACK_VOLUME;
+    // One restore timer: a newer duck replaces the older one, so an early
+    // short duck never brings the volume back under a later long one.
+    window.clearTimeout(trackDuckTimer);
+    trackDuckTimer = window.setTimeout(() => {
+      trackDuckTimer = 0;
+      // A routed track keeps volume 1: its gain lives in WebAudio.
+      if (track === t && !trackRouted && voiceDucks === 0) t.volume = TRACK_VOLUME;
     }, seconds * 1000);
   }
 }

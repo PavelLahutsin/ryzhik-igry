@@ -132,7 +132,9 @@ export function bootWhenReady(host: HTMLElement, extra: readonly string[] = [], 
   const done = (
     urls.length === 0 && !also
       ? Promise.resolve()
-      : Promise.all([preloadImages(urls), also ?? Promise.resolve()]).then(() => undefined)
+      : // `also` may fail (a broken extra file): the wait still ends, so the
+        // host never stays hidden and no rejection escapes to the caller.
+        Promise.all([preloadImages(urls), (also ?? Promise.resolve()).catch(() => undefined)]).then(() => undefined)
   ).then(() => {
     if (!stopped) stop();
   }) as Boot;

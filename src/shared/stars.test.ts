@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { allLevelsDone } from "./levelgame";
-import { amount, rate, rateBy, rateHints, starLine, STARS, type StarSpec } from "./stars";
+import { amount, isScore, rate, rateBy, rateHints, starLine, STARS, type StarSpec } from "./stars";
 import { HOWTO } from "./howto-data";
 import { games } from "../games/registry";
 import { starsFor as teni } from "../games/teni/logic";
@@ -43,6 +43,45 @@ describe("one star rule (v12: a hint never drops straight to one star)", () => {
   });
   it("no star text is gendered", () => {
     for (let m = 0; m < 8; m++) for (let h = 0; h < 4; h++) expect(rate(m, h).why).not.toMatch(/\bсам\b|\bсама\b/);
+  });
+});
+
+describe("крайние значения правил", () => {
+  it("отрицательные и дробные ошибки/подсказки округляются вниз и не уходят ниже нуля", () => {
+    expect(rate(-3, -2).stars).toBe(3);
+    expect(rate(1.9, 0).stars).toBe(3);
+    expect(rate(2.9, 0).stars).toBe(2);
+    expect(rateHints(-1).stars).toBe(3);
+    expect(rateHints(2.9).stars).toBe(2);
+    expect(rateHints(3).stars).toBe(1);
+  });
+  it("границы free/free+1 и two/two+1; одна подсказка никогда не роняет до ★", () => {
+    const rule = { free: 2, two: 5 };
+    expect(rate(2, 0, rule).stars).toBe(3);
+    expect(rate(3, 0, rule).stars).toBe(2);
+    expect(rate(5, 9, rule).stars).toBe(2);
+    expect(rate(6, 1, rule).stars).toBe(2);
+    expect(rate(6, 2, rule).stars).toBe(1);
+  });
+  it("amount: доля с минимумом, целые числа как есть", () => {
+    expect(amount({ part: 0.25, min: 1, say: "" }, 2)).toBe(1);
+    expect(amount({ part: 0.5, min: 3, say: "" }, 4)).toBe(3);
+    expect(amount({ part: 0.5, min: 3, say: "" }, 10)).toBe(5);
+    expect(amount(4, 100)).toBe(4);
+    expect(amount({ part: 1, min: 1, say: "" }, 0)).toBe(1);
+  });
+  it("rateBy передаёт размер уровня в долю и знает игры без ошибок", () => {
+    expect(rateBy(STARS.sortirovka, 1, 0, 4).stars).toBe(3);
+    expect(rateBy(STARS.sortirovka, 2, 0, 4).stars).toBe(2);
+    expect(rateBy(STARS.labirint, 99, 2).stars).toBe(2);
+    expect(rateBy(STARS.labirint, 99, 3).stars).toBe(1);
+  });
+  it("isScore узнаёт оценку и отсекает мусор", () => {
+    expect(isScore({ stars: 3, why: "…" })).toBe(true);
+    expect(isScore(null)).toBe(false);
+    expect(isScore(undefined)).toBe(false);
+    expect(isScore({ stars: 3 })).toBe(false);
+    expect(isScore("3")).toBe(false);
   });
 });
 
