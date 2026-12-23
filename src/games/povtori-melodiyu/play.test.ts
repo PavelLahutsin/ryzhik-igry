@@ -5,6 +5,8 @@ vi.mock("../../shared/audio", () => ({
   NOTES: [523, 587, 659, 698, 784, 880, 988, 1046],
   audio: {
     tone: vi.fn(),
+    xyloNote: vi.fn(),
+    xyloChord: vi.fn(),
     play: vi.fn(),
     unlock: vi.fn(),
     say: vi.fn(),
@@ -26,7 +28,14 @@ import { gameProgress } from "../../shared/progress";
 import { KEYS, playNote } from "./melodies";
 import { mount } from "./index";
 
-const STEP = 650;
+/** Must mirror BEAT_MS and the separating pause in index.ts. */
+const BEAT = 560;
+const GAP = 60;
+
+/** The sounding length of a note of `beat` beats, in seconds. */
+const ring = (beat: number): number => Math.max(120, beat * BEAT - GAP) / 1000;
+/** The whole show of a melody: its beats plus the 150 ms tail. */
+const showMs = (beats: number[]): number => beats.reduce((s, b) => s + b * BEAT, 0) + 150;
 
 async function microtasks(): Promise<void> {
   for (let i = 0; i < 30; i++) await Promise.resolve();
@@ -34,6 +43,7 @@ async function microtasks(): Promise<void> {
 
 beforeEach(() => {
   Element.prototype.animate = () => ({ cancel() {}, finish() {} }) as unknown as Animation;
+  Element.prototype.scrollIntoView = () => {};
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
 });
 
@@ -42,8 +52,11 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function openLevel(n: number): Promise<{ root: HTMLElement; stop: () => void }> {
+async function openLevel(n: number, completed: string[] = []): Promise<{ root: HTMLElement; stop: () => void }> {
   localStorage.clear();
+  if (completed.length) {
+    localStorage.setItem("ryzhik-igry:povtori-melodiyu:progress", JSON.stringify({ stars: {}, completed }));
+  }
   await resetSeen();
   clearTips();
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -71,15 +84,15 @@ function playMelody(root: HTMLElement, notes: number[]): void {
   for (const n of notes) key(root, n).click();
 }
 
-function toneFreqs(): number[] {
-  return vi.mocked(audio.tone).mock.calls.map((c) => c[0] as number);
+function xyloFreqs(): number[] {
+  return vi.mocked(audio.xyloNote).mock.calls.map((c) => c[0] as number);
 }
 
 const freqs = (notes: number[]): number[] => notes.map((n) => KEYS[n]!.freq);
 
-/** The whole automatic show of a round: 500 ms pause, notes every 650 ms, +150 ms tail. */
-async function showDone(len: number): Promise<void> {
-  await vi.advanceTimersByTimeAsync(500 + len * STEP + 150);
+/** The whole automatic show of a round: 500 ms pause, the beats, +150 ms tail. */
+async function showDone(beats: number[]): Promise<void> {
+  await vi.advanceTimersByTimeAsync(500 + showMs(beats));
 }
 
 function doneDots(root: HTMLElement): number {
@@ -89,29 +102,30 @@ function doneDots(root: HTMLElement): number {
 it("the melody plays by itself; presses during the show count for nothing", async () => {
   const { root, stop } = await openLevel(1);
   try {
-    expect(audio.tone).not.toHaveBeenCalled();
+    expect(audio.xyloNote).not.toHaveBeenCalled();
     // +10 ms: the first note sits in a nested 0 ms timer right at the 500 ms mark.
     await vi.advanceTimersByTimeAsync(510);
-    expect(toneFreqs()).toEqual([523.25]);
-    expect(key(root, 0).classList.contains("is-playing")).toBe(true);
+    expect(xyloFreqs()).toEqual([659.25]);
+    expect(key(root, 2).classList.contains("is-playing")).toBe(true);
 
     // Both a "correct" and a "wrong" plate during the show are ignored.
-    key(root, 0).click();
+    key(root, 2).click();
     key(root, 3).click();
     expect(doneDots(root)).toBe(0);
     expect(root.querySelector(".hint")).toBeNull();
     expect(key(root, 3).classList.contains("is-wrong")).toBe(false);
 
-    await vi.advanceTimersByTimeAsync(650);
-    expect(toneFreqs()).toEqual([523.25, 587.33]);
-    expect(key(root, 0).classList.contains("is-playing")).toBe(false);
-    expect(key(root, 1).classList.contains("is-playing")).toBe(true);
+    // pm1 round 1: [2,0] with beats [2,2] — the second note starts 1120 ms in.
+    await vi.advanceTimersByTimeAsync(1120);
+    expect(xyloFreqs()).toEqual([659.25, 523.25]);
+    expect(key(root, 2).classList.contains("is-playing")).toBe(false);
+    expect(key(root, 0).classList.contains("is-playing")).toBe(true);
 
-    await vi.advanceTimersByTimeAsync(800);
+    await vi.advanceTimersByTimeAsync(1300);
     expect(root.querySelector(".pm-note")?.textContent).toBe("Теперь повтори!");
     expect(root.querySelector(".pm-xylo")?.classList.contains("is-demo")).toBe(false);
 
-    key(root, 0).click();
+    key(root, 2).click();
     expect(doneDots(root)).toBe(1);
   } finally {
     close(root, stop);
@@ -121,27 +135,27 @@ it("the melody plays by itself; presses during the show count for nothing", asyn
 it("«Послушать ещё» replays from the start; repeated clicks never overlap notes", async () => {
   const { root, stop } = await openLevel(1);
   try {
-    await showDone(2);
-    key(root, 0).click();
+    await showDone([2, 2]);
+    key(root, 2).click();
     expect(doneDots(root)).toBe(1);
 
     const listen = root.querySelector<HTMLButtonElement>(".pm-listen")!;
-    vi.mocked(audio.tone).mockClear();
+    vi.mocked(audio.xyloNote).mockClear();
     listen.click();
     expect(doneDots(root)).toBe(0);
-    await vi.advanceTimersByTimeAsync(300);
-    expect(toneFreqs()).toEqual([523.25]);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(xyloFreqs()).toEqual([659.25]);
 
     // Clicks mid-show and in a row: only the last restart may sound.
     listen.click();
     listen.click();
     listen.click();
-    vi.mocked(audio.tone).mockClear();
-    await vi.advanceTimersByTimeAsync(2 * STEP + 150);
-    expect(toneFreqs()).toEqual(freqs([0, 1]));
+    vi.mocked(audio.xyloNote).mockClear();
+    await vi.advanceTimersByTimeAsync(showMs([2, 2]));
+    expect(xyloFreqs()).toEqual(freqs([2, 0]));
     expect(root.querySelector(".pm-note")?.textContent).toBe("Теперь повтори!");
 
-    key(root, 0).click();
+    key(root, 2).click();
     expect(doneDots(root)).toBe(1);
   } finally {
     close(root, stop);
@@ -151,10 +165,10 @@ it("«Послушать ещё» replays from the start; repeated clicks never 
 it("a wrong note resets progress, shows the hint and replays; a second miss adds no parallel show", async () => {
   const { root, stop } = await openLevel(1);
   try {
-    await showDone(2);
-    key(root, 0).click();
+    await showDone([2, 2]);
     key(root, 2).click();
-    expect(key(root, 2).classList.contains("is-wrong")).toBe(true);
+    key(root, 1).click();
+    expect(key(root, 1).classList.contains("is-wrong")).toBe(true);
     expect(root.querySelector(".hint")?.textContent).toBe("Послушай ещё разок!");
     expect(doneDots(root)).toBe(0);
     expect(root.querySelector(".pm-note")?.textContent).toBe("Слушай ещё раз…");
@@ -163,12 +177,12 @@ it("a wrong note resets progress, shows the hint and replays; a second miss adds
     key(root, 3).click();
     expect(key(root, 3).classList.contains("is-wrong")).toBe(false);
 
-    vi.mocked(audio.tone).mockClear();
-    await vi.advanceTimersByTimeAsync(600 + 2 * STEP + 150);
-    expect(toneFreqs()).toEqual(freqs([0, 1]));
+    vi.mocked(audio.xyloNote).mockClear();
+    await vi.advanceTimersByTimeAsync(600 + showMs([2, 2]));
+    expect(xyloFreqs()).toEqual(freqs([2, 0]));
     expect(root.querySelector(".pm-note")?.textContent).toBe("Теперь повтори!");
 
-    playMelody(root, [0, 1]);
+    playMelody(root, [2, 0]);
     expect(root.querySelector(".pm-round__num")?.textContent).toBe("1");
     await vi.advanceTimersByTimeAsync(1400);
     expect(root.querySelector(".pm-round__num")?.textContent).toBe("2");
@@ -177,26 +191,30 @@ it("a wrong note resets progress, shows the hint and replays; a second miss adds
   }
 });
 
-it("a finished melody moves exactly one round ahead; spam does not skip rounds", async () => {
+it("a finished melody moves exactly one round ahead and rings a warm chord; spam does not skip rounds", async () => {
   const { root, stop } = await openLevel(1);
   try {
-    await showDone(2);
-    playMelody(root, [0, 1]);
-    key(root, 1).click();
+    await showDone([2, 2]);
+    playMelody(root, [2, 0]);
+    expect(audio.xyloChord).toHaveBeenCalledTimes(1);
+    expect(audio.xyloChord).toHaveBeenCalledWith([523.25, 659.25, 783.99], 1.2);
     key(root, 0).click();
+    key(root, 2).click();
     key(root, 1).click();
-    vi.mocked(audio.tone).mockClear();
+    vi.mocked(audio.xyloNote).mockClear();
     expect(root.querySelector(".pm-round__num")?.textContent).toBe("1");
-    expect(audio.tone).not.toHaveBeenCalled();
+    expect(audio.xyloNote).not.toHaveBeenCalled();
+    expect(audio.xyloChord).toHaveBeenCalledTimes(1);
 
     await vi.advanceTimersByTimeAsync(1400);
     expect(root.querySelector(".pm-round__num")?.textContent).toBe("2");
-    await showDone(2);
-    expect(toneFreqs()).toEqual(freqs([1, 0]));
+    await showDone([1, 2]);
+    expect(xyloFreqs()).toEqual(freqs([0, 2]));
 
-    playMelody(root, [1, 0]);
+    playMelody(root, [0, 2]);
+    expect(audio.xyloChord).toHaveBeenCalledTimes(2);
     key(root, 0).click();
-    key(root, 1).click();
+    key(root, 2).click();
     root.querySelector<HTMLButtonElement>(".pm-listen")!.click();
     await vi.advanceTimersByTimeAsync(900 + 700);
     await microtasks();
@@ -207,17 +225,86 @@ it("a finished melody moves exactly one round ahead; spam does not skip rounds",
   }
 });
 
+it("the rhythm is alive: a long note starts later and glows longer than a short one", async () => {
+  const { root, stop } = await openLevel(1);
+  try {
+    await showDone([2, 2]);
+    playMelody(root, [2, 0]);
+    await vi.advanceTimersByTimeAsync(1400);
+    // Round 2: [0,2] with beats [1,2] — a quarter, then a half note.
+    vi.mocked(audio.xyloNote).mockClear();
+    await vi.advanceTimersByTimeAsync(510);
+    expect(vi.mocked(audio.xyloNote).mock.calls).toHaveLength(1);
+    expect(vi.mocked(audio.xyloNote).mock.calls[0]![0]).toBe(523.25);
+    expect(vi.mocked(audio.xyloNote).mock.calls[0]![1] as number).toBeCloseTo(ring(1), 5);
+    expect(key(root, 0).classList.contains("is-playing")).toBe(true);
+
+    // The short note's glow ends after its own 500 ms; the next note waits a full beat.
+    await vi.advanceTimersByTimeAsync(500);
+    expect(key(root, 0).classList.contains("is-playing")).toBe(false);
+    expect(vi.mocked(audio.xyloNote).mock.calls).toHaveLength(1);
+
+    await vi.advanceTimersByTimeAsync(60);
+    expect(vi.mocked(audio.xyloNote).mock.calls).toHaveLength(2);
+    expect(vi.mocked(audio.xyloNote).mock.calls[1]![0]).toBe(659.25);
+    expect(vi.mocked(audio.xyloNote).mock.calls[1]![1] as number).toBeCloseTo(ring(2), 5);
+    expect(key(root, 2).classList.contains("is-playing")).toBe(true);
+
+    // The half note still glows when a quarter would already be dark.
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(key(root, 2).classList.contains("is-playing")).toBe(true);
+    await vi.advanceTimersByTimeAsync(60);
+    expect(key(root, 2).classList.contains("is-playing")).toBe(false);
+  } finally {
+    close(root, stop);
+  }
+});
+
+it("eighth notes run twice as fast as quarters, and the tune's name is shown", async () => {
+  const { root, stop } = await openLevel(7, ["pm1", "pm2", "pm3", "pm4", "pm5", "pm6"]);
+  try {
+    // «Два весёлых гуся»: [3,2,1,0,4,4] with beats [0.5,0.5,0.5,0.5,1,1].
+    expect(root.querySelector(".pm-song")?.textContent).toBe("♪ «Два весёлых гуся»");
+    await vi.advanceTimersByTimeAsync(510);
+    expect(xyloFreqs()).toEqual([698.46]);
+    expect(vi.mocked(audio.xyloNote).mock.calls[0]![1] as number).toBeCloseTo(ring(0.5), 5);
+    for (const f of [659.25, 587.33, 523.25, 783.99]) {
+      await vi.advanceTimersByTimeAsync(BEAT / 2);
+      expect(xyloFreqs().at(-1)).toBe(f);
+    }
+    // The fifth plate sounds for a full beat, then repeats — separated, not merged.
+    expect(vi.mocked(audio.xyloNote).mock.calls[4]![1] as number).toBeCloseTo(ring(1), 5);
+    await vi.advanceTimersByTimeAsync(BEAT);
+    expect(xyloFreqs()).toEqual(freqs([3, 2, 1, 0, 4, 4]));
+    await vi.advanceTimersByTimeAsync(BEAT + 150);
+    expect(root.querySelector(".pm-note")?.textContent).toBe("Теперь повтори!");
+  } finally {
+    close(root, stop);
+  }
+});
+
+it("untitled melodies keep the name line empty without shifting the layout", async () => {
+  const { root, stop } = await openLevel(1);
+  try {
+    const song = root.querySelector(".pm-song");
+    expect(song).not.toBeNull();
+    expect(song!.textContent).toBe("");
+  } finally {
+    close(root, stop);
+  }
+});
+
 it("a perfect level wins 3 stars and saves progress; demo-time presses cost nothing", async () => {
   const { root, stop } = await openLevel(1);
   try {
     await vi.advanceTimersByTimeAsync(500);
-    key(root, 2).click();
+    key(root, 1).click();
     key(root, 3).click();
-    await vi.advanceTimersByTimeAsync(2 * STEP + 150);
-    playMelody(root, [0, 1]);
+    await vi.advanceTimersByTimeAsync(showMs([2, 2]));
+    playMelody(root, [2, 0]);
     await vi.advanceTimersByTimeAsync(1400);
-    await showDone(2);
-    playMelody(root, [1, 0]);
+    await showDone([1, 2]);
+    playMelody(root, [0, 2]);
 
     expect(root.querySelector(".praise__card")).toBeNull();
     await vi.advanceTimersByTimeAsync(900 + 700);
@@ -239,15 +326,15 @@ it("a perfect level wins 3 stars and saves progress; demo-time presses cost noth
 it("two mistakes leave exactly 2 stars", async () => {
   const { root, stop } = await openLevel(1);
   try {
-    await showDone(2);
-    key(root, 2).click();
-    await vi.advanceTimersByTimeAsync(600 + 2 * STEP + 150);
-    playMelody(root, [0, 1]);
+    await showDone([2, 2]);
+    key(root, 1).click();
+    await vi.advanceTimersByTimeAsync(600 + showMs([2, 2]));
+    playMelody(root, [2, 0]);
     await vi.advanceTimersByTimeAsync(1400);
-    await showDone(2);
+    await showDone([1, 2]);
     key(root, 3).click();
-    await vi.advanceTimersByTimeAsync(600 + 2 * STEP + 150);
-    playMelody(root, [1, 0]);
+    await vi.advanceTimersByTimeAsync(600 + showMs([1, 2]));
+    playMelody(root, [0, 2]);
 
     await vi.advanceTimersByTimeAsync(900 + 700);
     await microtasks();
@@ -271,14 +358,14 @@ it("keyboard keys 1–N play the plates; keys beyond the level do nothing", asyn
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "1" }));
     expect(doneDots(root)).toBe(0);
 
-    await vi.advanceTimersByTimeAsync(2 * STEP + 150);
+    await vi.advanceTimersByTimeAsync(showMs([2, 2]));
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "5" }));
     expect(root.querySelector(".hint")).toBeNull();
     expect(doneDots(root)).toBe(0);
 
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "1" }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "3" }));
     expect(doneDots(root)).toBe(1);
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "2" }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "1" }));
     await vi.advanceTimersByTimeAsync(1400);
     expect(root.querySelector(".pm-round__num")?.textContent).toBe("2");
   } finally {
@@ -290,23 +377,26 @@ it("stop() during the show cancels every game timer and sound", async () => {
   const { root, stop } = await openLevel(1);
   await vi.advanceTimersByTimeAsync(700);
   stop();
-  vi.mocked(audio.tone).mockClear();
+  vi.mocked(audio.xyloNote).mockClear();
+  vi.mocked(audio.xyloChord).mockClear();
   vi.mocked(audio.play).mockClear();
   expect(root.querySelector(".pm-xylo")).toBeNull();
   expect(vi.getTimerCount()).toBe(0);
   await vi.advanceTimersByTimeAsync(30_000);
-  expect(audio.tone).not.toHaveBeenCalled();
+  expect(audio.xyloNote).not.toHaveBeenCalled();
+  expect(audio.xyloChord).not.toHaveBeenCalled();
   expect(audio.play).not.toHaveBeenCalled();
   close(root, stop);
 });
 
 it("stop() after a finished melody leaves no notes, hints or confetti behind", async () => {
   const { root, stop } = await openLevel(1);
-  await showDone(2);
-  playMelody(root, [0, 1]);
+  await showDone([2, 2]);
+  playMelody(root, [2, 0]);
   await vi.advanceTimersByTimeAsync(300);
   stop();
-  vi.mocked(audio.tone).mockClear();
+  vi.mocked(audio.xyloNote).mockClear();
+  vi.mocked(audio.xyloChord).mockClear();
   vi.mocked(audio.play).mockClear();
   expect(root.querySelector(".pm-xylo")).toBeNull();
   expect(root.querySelector(".hint")).toBeNull();
@@ -314,35 +404,38 @@ it("stop() after a finished melody leaves no notes, hints or confetti behind", a
   // The hint toast owns one plain timeout; nothing of the game itself remains.
   expect(vi.getTimerCount()).toBeLessThanOrEqual(2);
   await vi.advanceTimersByTimeAsync(30_000);
-  expect(audio.tone).not.toHaveBeenCalled();
+  expect(audio.xyloNote).not.toHaveBeenCalled();
+  expect(audio.xyloChord).not.toHaveBeenCalled();
   expect(audio.play).not.toHaveBeenCalled();
   expect(vi.getTimerCount()).toBe(0);
   close(root, stop);
 });
 
-it("playNote ignores indices outside the plates", () => {
+it("playNote ignores indices outside the plates and passes the ringing length", () => {
   playNote(-1);
   playNote(99);
-  expect(audio.tone).not.toHaveBeenCalled();
+  expect(audio.xyloNote).not.toHaveBeenCalled();
   playNote(0);
-  expect(audio.tone).toHaveBeenCalledWith(523.25, 0.45);
+  expect(audio.xyloNote).toHaveBeenCalledWith(523.25, 0.6);
+  playNote(2, 0.25);
+  expect(audio.xyloNote).toHaveBeenCalledWith(659.25, 0.25);
 });
 
 it("a held key (auto-repeat) neither plays a plate nor counts a wrong note", async () => {
   const { root, stop } = await openLevel(1);
   try {
-    await showDone(2);
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "1" }));
+    await showDone([2, 2]);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "3" }));
     expect(doneDots(root)).toBe(1);
 
-    // Holding «1» repeats the key: it must not press the plate again (a false miss),
+    // Holding «3» repeats the key: it must not press the plate again (a false miss),
     // and holding a wrong plate must not count either.
-    vi.mocked(audio.tone).mockClear();
+    vi.mocked(audio.xyloNote).mockClear();
     vi.mocked(audio.play).mockClear();
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", repeat: true }));
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", repeat: true }));
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "3", repeat: true }));
-    expect(audio.tone).not.toHaveBeenCalled();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "3", repeat: true }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", repeat: true }));
+    expect(audio.xyloNote).not.toHaveBeenCalled();
     expect(audio.play).not.toHaveBeenCalled();
     expect(doneDots(root)).toBe(1);
     expect(root.querySelector(".hint")).toBeNull();
@@ -350,10 +443,10 @@ it("a held key (auto-repeat) neither plays a plate nor counts a wrong note", asy
     expect(root.querySelector(".pm-note")?.textContent).toBe("Теперь повтори!");
 
     // A fresh press still finishes the melody; its auto-repeat does not skip a round.
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "2" }));
-    vi.mocked(audio.tone).mockClear();
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "2", repeat: true }));
-    expect(audio.tone).not.toHaveBeenCalled();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "1" }));
+    vi.mocked(audio.xyloNote).mockClear();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", repeat: true }));
+    expect(audio.xyloNote).not.toHaveBeenCalled();
     expect(root.querySelector(".pm-round__num")?.textContent).toBe("1");
     await vi.advanceTimersByTimeAsync(1400);
     expect(root.querySelector(".pm-round__num")?.textContent).toBe("2");
@@ -364,25 +457,27 @@ it("a held key (auto-repeat) neither plays a plate nor counts a wrong note", asy
 
 it("stop() removes the keyboard listener: keys after leaving play nothing", async () => {
   const { root, stop } = await openLevel(1);
-  await showDone(2);
+  await showDone([2, 2]);
   stop();
-  vi.mocked(audio.tone).mockClear();
+  vi.mocked(audio.xyloNote).mockClear();
   vi.mocked(audio.play).mockClear();
   window.dispatchEvent(new KeyboardEvent("keydown", { key: "1" }));
   window.dispatchEvent(new KeyboardEvent("keydown", { key: "2" }));
-  expect(audio.tone).not.toHaveBeenCalled();
+  expect(audio.xyloNote).not.toHaveBeenCalled();
   expect(audio.play).not.toHaveBeenCalled();
   expect(root.querySelector(".pm-xylo")).toBeNull();
   close(root, stop);
 });
 
-it("playNote never throws without AudioContext or with sound off (real audio module)", async () => {
+it("playNote and the xylophone never throw without AudioContext or with sound off (real audio module)", async () => {
   vi.resetModules();
   vi.doUnmock("../../shared/audio");
   const real = await import("./melodies");
   const { audio: realAudio } = await import("../../shared/audio");
   expect(typeof window.AudioContext).toBe("undefined");
   expect(() => real.playNote(0)).not.toThrow();
+  expect(() => realAudio.xyloNote(523.25, 0.5)).not.toThrow();
+  expect(() => realAudio.xyloChord([523.25, 659.25, 783.99])).not.toThrow();
   realAudio.setEnabled(false);
   expect(() => real.playNote(6)).not.toThrow();
   expect(() => {

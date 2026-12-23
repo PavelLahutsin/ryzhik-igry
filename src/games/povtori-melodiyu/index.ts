@@ -9,11 +9,10 @@ import { confetti, hint, praiseWord } from "../../shared/ui";
 import { rate } from "../../shared/stars";
 import baseCss from "../../shared/base.css?inline";
 import css from "./style.css?inline";
-import { KEYS, LEVELS, WORLDS, playNote, type MelodyLevel } from "./melodies";
+import { BEAT_MS, KEYS, LEVELS, WORLDS, playNote, type Melody, type MelodyLevel } from "./melodies";
 
-/** Pause between demo notes, and the note's own glow time. */
-const STEP = 650;
-const GLOW = 430;
+/** A small clear pause so repeated plates (До–До, Ми–Ми–Ми) sound separate. */
+const GAP = 60;
 
 /** «Повтори мелодию»: Ryzhik plays a tune on the xylophone, the child repeats it. */
 export function mount(root: HTMLElement): () => void {
@@ -53,7 +52,7 @@ function play(stage: HTMLElement, level: MelodyLevel, _index: number, api: PlayA
   let hints = 0;
   const autoHint = createAutoHint();
   let round = 0;
-  let melody: number[] = level.melodies[0]!;
+  let melody: Melody = level.melodies[0]!;
   let pos = 0;
   let playingDemo = false;
   let transitioning = false;
@@ -77,6 +76,7 @@ function play(stage: HTMLElement, level: MelodyLevel, _index: number, api: PlayA
   const roundNum = el("span", { class: "pm-round__num", text: "1" });
   const roundLabel = el("span", { class: "pm-round" }, [roundNum, el("span", { text: ` из ${level.melodies.length}` })]);
   const note = el("p", { class: "pm-note", text: "Слушай мелодию…" });
+  const song = el("p", { class: "pm-song" });
   const dots = el("div", { class: "pm-dots", attrs: { "aria-hidden": "true" } });
   let dotEls: HTMLElement[] = [];
 
@@ -96,7 +96,7 @@ function play(stage: HTMLElement, level: MelodyLevel, _index: number, api: PlayA
     keyEls.push(key);
     xylo.append(key);
   });
-  stage.append(el("div", { class: "pm-top" }, [listenBtn, roundLabel]), note, dots, xylo);
+  stage.append(el("div", { class: "pm-top" }, [listenBtn, roundLabel]), note, song, dots, xylo);
 
   scope.listen(window, "keydown", (event) => {
     const e = event as KeyboardEvent;
@@ -107,7 +107,7 @@ function play(stage: HTMLElement, level: MelodyLevel, _index: number, api: PlayA
   });
 
   function buildDots(): void {
-    dotEls = melody.map(() => el("i"));
+    dotEls = melody.notes.map(() => el("i"));
     dots.replaceChildren(...dotEls);
   }
 
@@ -125,19 +125,25 @@ function play(stage: HTMLElement, level: MelodyLevel, _index: number, api: PlayA
     clearProgress();
     xylo.classList.add("is-demo");
     note.textContent = "Слушай мелодию…";
-    melody.forEach((n, i) => {
+    // Each note starts after the previous beats have passed; its sound and
+    // glow last the note's own length minus the little separating pause.
+    let at = 0;
+    melody.notes.forEach((n, i) => {
+      const beatMs = melody.beats[i]! * BEAT_MS;
+      const ringMs = Math.max(120, beatMs - GAP);
       demoScope.later(() => {
         const key = keyEls[n]!;
-        playNote(n);
+        playNote(n, ringMs / 1000);
         key.classList.add("is-playing");
-        demoScope.later(() => key.classList.remove("is-playing"), GLOW);
-      }, i * STEP);
+        demoScope.later(() => key.classList.remove("is-playing"), ringMs);
+      }, at);
+      at += beatMs;
     });
     demoScope.later(() => {
       playingDemo = false;
       xylo.classList.remove("is-demo");
       note.textContent = "Теперь повтори!";
-    }, melody.length * STEP + 150);
+    }, at + 150);
   }
 
   function startRound(): void {
@@ -145,6 +151,7 @@ function play(stage: HTMLElement, level: MelodyLevel, _index: number, api: PlayA
     transitioning = false;
     roundNum.textContent = String(round + 1);
     roundLabel.setAttribute("aria-label", `Мелодия ${round + 1} из ${level.melodies.length}`);
+    song.textContent = melody.title ? `♪ «${melody.title}»` : "";
     buildDots();
     demoScope.dispose();
     demoScope = createScope();
@@ -157,6 +164,12 @@ function play(stage: HTMLElement, level: MelodyLevel, _index: number, api: PlayA
   function roundDone(): void {
     transitioning = true;
     audio.play("sparkle");
+    try {
+      // A warm До–Ми–Соль chord on the wooden plates, whatever the level's keys.
+      audio.xyloChord([KEYS[0]!.freq, KEYS[2]!.freq, KEYS[4]!.freq], 1.2);
+    } catch {
+      // no AudioContext — the sparkle alone is fine
+    }
     const burst = confetti(18);
     stage.append(burst);
     roundScope.later(() => burst.remove(), 2600);
@@ -175,12 +188,12 @@ function play(stage: HTMLElement, level: MelodyLevel, _index: number, api: PlayA
     audio.unlock();
     const key = keyEls[i]!;
     playNote(i);
-    if (i === melody[pos]) {
+    if (i === melody.notes[pos]) {
       replayClass(key, "is-hit");
       autoHint.reset();
       dotEls[pos]?.classList.add("is-done");
       pos++;
-      if (pos === melody.length) roundDone();
+      if (pos === melody.notes.length) roundDone();
       return;
     }
     misses++;
@@ -199,7 +212,7 @@ function play(stage: HTMLElement, level: MelodyLevel, _index: number, api: PlayA
 
   function showHint(): void {
     if (playingDemo || transitioning) return;
-    const n = melody[pos];
+    const n = melody.notes[pos];
     if (n === undefined) return;
     const key = keyEls[n]!;
     if (autoHint.recordShown(key)) hints++;

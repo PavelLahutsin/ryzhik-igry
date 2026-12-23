@@ -295,6 +295,29 @@ function softNote(c: AudioContext, out: AudioNode, at: number, freq: number, len
   o.stop(at + len + 0.05);
 }
 
+/**
+ * One wooden xylophone plate (v19): a soft mallet attack (~8 ms, no click),
+ * a warm sine fundamental and quiet overtones that die away faster, so the
+ * tail stays round. Every oscillator stops by its own tail end + 0.05 s.
+ */
+function xyloStrike(c: AudioContext, out: AudioNode, at: number, freq: number, len: number, vol: number): void {
+  const strike = (f: number, wave: OscillatorType, v: number, tail: number): void => {
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = wave;
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(v, at + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + tail);
+    o.connect(g).connect(out);
+    o.start(at);
+    o.stop(at + tail + 0.05);
+  };
+  strike(freq, "sine", vol, len);
+  strike(freq * 2, "sine", vol * 0.25, Math.min(len * 0.5, 0.35));
+  strike(freq * 4, "triangle", vol * 0.12, Math.min(len * 0.25, 0.12));
+}
+
 function stopTrack(): void {
   track?.pause();
   trackNode?.disconnect();
@@ -604,6 +627,19 @@ export const audio = {
     const c = ready();
     if (!c || !fx) return;
     softNote(c, fx, c.currentTime, freq, length, "triangle", 0.12);
+  },
+  /** A warm wooden xylophone plate; `length` is the ringing tail in seconds. */
+  xyloNote(freq: number, length = 0.6): void {
+    const c = ready();
+    if (!c || !fx) return;
+    xyloStrike(c, fx, c.currentTime, freq, length, 0.2);
+  },
+  /** A soft chord, slightly arpeggiated; each plate is quieter than a solo note. */
+  xyloChord(freqs: number[], length = 1.1): void {
+    const c = ready();
+    if (!c || !fx) return;
+    const bus = fx;
+    freqs.forEach((f, i) => xyloStrike(c, bus, c.currentTime + i * 0.05, f, length, 0.14));
   },
   /**
    * Ryzhik says a phrase (public/audio/voice/<id>.mp3) when it is recorded;
