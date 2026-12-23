@@ -61,6 +61,7 @@ const CODE: Record<string, (m: number, h: number, size: number) => number> = {
   "najdi-paru": (m, h, n) => pary(m, n, h).stars,
   sliyanie: (_m, h) => sliyanie(h).stars,
   labirint: (_m, h) => rateBy(STARS.labirint, 0, h).stars, // labirint/index.ts calls rateBy(STARS.labirint, 0, hints)
+  "kto-govorit": (m, h) => rate(m, h).stars, // kto-govorit/index.ts calls rate(misses, hints) with the default rule
 };
 const PART_WORD: Record<number, RegExp> = { 0.25: /четверти/, 0.5: /половины/, 1: /, чем /, 2: /двух на каждую/ };
 

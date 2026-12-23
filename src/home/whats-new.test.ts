@@ -89,8 +89,20 @@ it("stays usable without localStorage", () => {
   expect(view.childElementCount).toBe(0);
 });
 
-it("tells about the touch fix and the «?» button of the previous game", () => {
+it("tells about the new «Кто так говорит?» game", () => {
   const newest = releases[0]!;
+  expect(newest.version).toBe(7);
+  expect(newest.date).toBe("23.12.2026");
+  const text = newest.items.join(" ");
+  expect(text).toMatch(/Кто так говорит\?/);
+  expect(text).toMatch(/Послушать ещё/);
+  for (const word of ["молодец", "умница", "мастер", "сыщик", "сынок"]) {
+    expect(text.toLowerCase()).not.toContain(word);
+  }
+});
+
+it("tells about the touch fix and the «?» button of the previous game", () => {
+  const newest = releases.find((r) => r.version === 6)!;
   expect(newest.version).toBe(6);
   expect(newest.date).toBe("23.12.2026");
   const text = newest.items.join(" ");

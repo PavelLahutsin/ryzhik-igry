@@ -69,6 +69,7 @@ const ERR: [string, string] = ["ошибки", "ошибок"];
 /** The numbers of every level game (by game id). */
 export const STARS = {
   teni: { ...MIST, free: 1, two: 3, unit: ERR },
+  "kto-govorit": { ...MIST, free: 1, two: 3, unit: ERR },
   odezhda: { ...MIST, free: 1, two: 3, unit: ERR },
   professii: { ...MIST, free: 1, two: 4, unit: ERR },
   stroyka: { ...MIST, free: 1, two: 4, unit: ERR },

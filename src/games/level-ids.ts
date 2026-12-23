@@ -603,6 +603,20 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "t56",
     "t33"
   ],
+  "kto-govorit": [
+    "kg1",
+    "kg2",
+    "kg3",
+    "kg4",
+    "kg5",
+    "kg6",
+    "kg7",
+    "kg8",
+    "kg9",
+    "kg10",
+    "kg11",
+    "kg12"
+  ],
   "odezhda": [
     "o1",
     "o2",

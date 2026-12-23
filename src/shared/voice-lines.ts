@@ -672,6 +672,8 @@ export const HOWTO_VOICE: Record<string, string> = {
   stroyka: "v34",
   formy: "v36",
   tapni: "v166",
+  // No own recording yet: Ryzhik's «Нажми и послушай!» fits the sound game.
+  "kto-govorit": "v60",
   stikery: "v64",
   zima: "v65",
 };
