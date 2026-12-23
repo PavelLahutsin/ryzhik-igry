@@ -32,3 +32,28 @@ describe("спокойное движение гасит анимацию пот
     expect(css.match(/@media \(prefers-reduced-motion: reduce\)/g)?.length).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe("удобные касания", () => {
+  it("поле не скроллит страницу пальцем (touch-action: none)", () => {
+    const field = blocks().find((b) => b.selectors === ".field");
+    expect(field?.body).toMatch(/touch-action:\s*none/);
+  });
+
+  it("кнопки карточки победы не ниже 44px (в том числе на боку)", () => {
+    const btns = blocks().filter((b) => b.selectors.includes(".win__card .btn") && /min-height:/.test(b.body));
+    expect(btns.length).toBeGreaterThanOrEqual(1);
+    for (const b of btns) {
+      const m = b.body.match(/min-height:\s*(\d+)px/);
+      expect(m).not.toBeNull();
+      expect(Number(m![1])).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  it("сердечки в HUD — крупная мишень (≥44px)", () => {
+    const heart = blocks().find((b) => b.selectors === ".heart");
+    const w = heart?.body.match(/width:\s*(\d+)px/);
+    const h = heart?.body.match(/height:\s*(\d+)px/);
+    expect(Number(w![1])).toBeGreaterThanOrEqual(44);
+    expect(Number(h![1])).toBeGreaterThanOrEqual(44);
+  });
+});

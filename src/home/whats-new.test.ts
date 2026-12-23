@@ -89,8 +89,20 @@ it("stays usable without localStorage", () => {
   expect(view.childElementCount).toBe(0);
 });
 
-it("tells about faster chunk loading, landscape raskraska and fixes in v16", () => {
+it("tells about faster loading of six games, keyboard play and reliable sound in v17", () => {
   const newest = releases[0]!;
+  expect(newest.version).toBe(17);
+  expect(newest.date).toBe("23.12.2026");
+  const text = newest.items.join(" ");
+  expect(text).toContain("Профессии");
+  expect(text).toContain("Тайной картинке");
+  expect(text).toContain("Стройке");
+  expect(text).toContain("клавиатуры");
+  expect(text).toContain("Ещё раз");
+});
+
+it("tells about faster chunk loading, landscape raskraska and fixes in v16", () => {
+  const newest = releases.find((r) => r.version === 16)!;
   expect(newest.version).toBe(16);
   expect(newest.date).toBe("23.12.2026");
   const text = newest.items.join(" ");

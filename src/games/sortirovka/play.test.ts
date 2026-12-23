@@ -95,9 +95,10 @@ async function openLevel(id: string, seed = 1): Promise<void> {
   history.replaceState(null, "", `#/sortirovka/play/${n}`);
   root = document.body.appendChild(document.createElement("div"));
   stop = mount(root);
-  await microtasks();
-  await vi.advanceTimersByTimeAsync(0);
-  await microtasks();
+  // The thing pictures load lazily (see play): wait until the stage is built.
+  await vi.waitFor(() => {
+    if (!root.querySelector(".so-ask, .zv-animal")) throw new Error("stage not built yet");
+  });
 }
 
 const basket = (id: string): HTMLElement => root.querySelector<HTMLElement>(`.so-basket[data-id="${id}"]`)!;
@@ -234,6 +235,39 @@ describe("sortirovka feed mode (Кто что ест?)", () => {
     expect(nut.classList.contains("is-placed")).toBe(true);
     await winCard();
     expect(root.querySelectorAll(".praise__card")).toHaveLength(1);
+  });
+});
+
+describe("sortirovka keyboard", () => {
+  it("Enter picks a thing up, Enter on its basket places it; a held key does not repeat", async () => {
+    await openLevel("c1");
+    place(basket("red"), 0, 0);
+    place(basket("yellow"), 200, 0);
+    const apple = root.querySelector<HTMLElement>('.so-item[data-id="apple"]')!;
+    place(apple, 0, 300, 80, 80);
+
+    apple.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, repeat: true }));
+    expect(apple.classList.contains("is-selected")).toBe(false);
+    apple.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(apple.classList.contains("is-selected")).toBe(true);
+
+    basket("red").dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+    expect(apple.classList.contains("is-placed")).toBe(true);
+    expect(basket("red").querySelectorAll(".so-basket__thing")).toHaveLength(1);
+  });
+
+  it("blur mid-drag clears the basket highlight (onCancel)", async () => {
+    await openLevel("c1");
+    place(basket("red"), 0, 0);
+    place(basket("yellow"), 200, 0);
+    const apple = root.querySelector<HTMLElement>('.so-item[data-id="apple"]')!;
+    place(apple, 0, 300, 80, 80);
+    apple.dispatchEvent(pointer("pointerdown", 40, 340));
+    apple.dispatchEvent(pointer("pointermove", 50, 50));
+    expect(basket("red").classList.contains("is-over")).toBe(true);
+    window.dispatchEvent(new Event("blur"));
+    expect(basket("red").classList.contains("is-over")).toBe(false);
+    expect(apple.style.transform).toBe("");
   });
 });
 

@@ -9,6 +9,10 @@ export type Played = { recent: string[]; opened: string[] };
 const KEY = "played";
 export const RECENT_MAX = 4;
 let cache: Played | null = null;
+/** One shared init: two concurrent loads must not build two diverging caches. */
+let loading: Promise<Played> | null = null;
+/** Writes run one after another (like progress.ts), so two fast opens never overwrite each other. */
+let queue: Promise<unknown> = Promise.resolve();
 
 export function normalizePlayed(value: unknown): Played {
   const v = (value ?? {}) as Partial<Played>;
@@ -22,18 +26,23 @@ export function pushRecent(recent: readonly string[], id: string, max = RECENT_M
 }
 
 export async function loadPlayed(): Promise<Played> {
-  cache ??= normalizePlayed(await platform.storage.get(KEY));
-  return cache;
+  if (cache) return cache;
+  loading ??= platform.storage.get(KEY).then((value) => (cache = normalizePlayed(value)));
+  return loading;
 }
 
 /** A game (or a world, «mozaika/flip») is opened. Returns true the very first time. */
-export async function markOpened(id: string, recent = true): Promise<boolean> {
-  const p = await loadPlayed();
-  const first = !p.opened.includes(id);
-  if (first) p.opened.push(id);
-  if (recent) p.recent = pushRecent(p.recent, id);
-  await platform.storage.set(KEY, p);
-  return first;
+export function markOpened(id: string, recent = true): Promise<boolean> {
+  const job = queue.then(async () => {
+    const p = await loadPlayed();
+    const first = !p.opened.includes(id);
+    if (first) p.opened.push(id);
+    if (recent) p.recent = pushRecent(p.recent, id);
+    await platform.storage.set(KEY, p);
+    return first;
+  });
+  queue = job.catch(() => undefined);
+  return job;
 }
 
 export async function wasOpened(id: string): Promise<boolean> {
@@ -58,7 +67,12 @@ export function pickToday(
   return any.length ? { id: any[day % any.length]!.id, why: "continue" } : null;
 }
 
-export async function resetPlayed(): Promise<void> {
-  cache = { recent: [], opened: [] };
-  await platform.storage.remove(KEY);
+export function resetPlayed(): Promise<void> {
+  const job = queue.then(async () => {
+    cache = { recent: [], opened: [] };
+    loading = null;
+    await platform.storage.remove(KEY);
+  });
+  queue = job.catch(() => undefined);
+  return job;
 }

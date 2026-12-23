@@ -1,7 +1,7 @@
 import { CHARACTER_NAMES, characters } from "../../shared/assets";
 import { OBJECTS, type ObjectId } from "../../shared/objects";
 import type { LevelInfo } from "../../shared/levelgame";
-import { SHAPES } from "./shapes";
+import { getShape } from "./shape-registry";
 import { TENI_V23, TENI_V23_AFTER } from "./levels-v23";
 
 /** Where a shadow hides behind something: a bush, a cloud or a box. */
@@ -249,7 +249,9 @@ export function thing(key: string): Thing {
     if (!src) throw new Error(`Нет героя ${name}`);
     return { id: key, name: (CHARACTER_NAMES[name] ?? name) + tail, small, kind: "img", src };
   }
-  const shape = SHAPES[id] ?? OBJECTS[id as ObjectId];
+  // Art arrives via the lazy pack loader (or the full shapes.ts); the level
+  // list itself never pulls the whole picture set.
+  const shape = getShape(id) ?? OBJECTS[id as ObjectId];
   if (!shape) throw new Error(`Нет предмета ${id}`);
   return { id: key, name: shape.name + tail, small, kind: "svg", svg: shape.svg };
 }

@@ -256,3 +256,131 @@ describe("duck: таймер громкости дорожки вне WebAudio",
     expect(t.volume).toBe(1);
   });
 });
+
+/**
+ * v17: stop/mute must cancel everything that was still waiting — a queued
+ * «after» line, the delayed «v05» cheer after a miss, and the 120 ms
+ * disconnect of a replaced channel gain. A stale timer must never fire on a
+ * graph that was already torn down, and a muted kitchen stays silent.
+ */
+class VoiceAudio {
+  static all: VoiceAudio[] = [];
+  volume = 1;
+  paused = true;
+  handlers: Record<string, (() => void)[]> = {};
+  constructor(public src: string) {
+    VoiceAudio.all.push(this);
+  }
+  setAttribute(): void {}
+  play(): Promise<void> {
+    this.paused = false;
+    return Promise.resolve();
+  }
+  pause(): void {
+    this.paused = true;
+  }
+  addEventListener(type: string, fn: () => void): void {
+    (this.handlers[type] ??= []).push(fn);
+  }
+  fire(type: string): void {
+    for (const fn of this.handlers[type] ?? []) fn();
+  }
+}
+const voiceLines = (): VoiceAudio[] => VoiceAudio.all.filter((a) => a.src.includes("audio/voice"));
+let missClock = 0;
+
+describe("stop/mute cancels waiting voices and disconnects (v17)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    // Each test gets its own «day» so the 15 s miss-cheer gate never blocks it.
+    vi.setSystemTime(new Date(2030, 0, 1, 0, missClock++ * 5, 0));
+    vi.stubGlobal("window", {
+      AudioContext: FakeContext,
+      location: { search: "", hash: "" },
+      setInterval: () => 0,
+      setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
+      clearTimeout: (id: number) => clearTimeout(id),
+    });
+    vi.stubGlobal("document", { hidden: false });
+    vi.stubGlobal("Audio", VoiceAudio);
+    // No fetch: say() takes the media-element path straight away (no WebAudio buffer wait).
+    vi.stubGlobal("fetch", undefined);
+    audio.setEnabled(true);
+    audio.setTheme("teni");
+    audio.unlock();
+    VoiceAudio.all.length = 0;
+  });
+  afterEach(() => {
+    audio.setEnabled(true);
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("a queued «after» line never plays after mute, and a fresh line still does", () => {
+    expect(audio.hasVoice("v03")).toBe(true);
+    expect(audio.hasVoice("v04")).toBe(true);
+    audio.say("v03");
+    expect(voiceLines()).toHaveLength(1);
+    audio.say("v04", { after: true }); // waits for v03
+    expect(voiceLines()).toHaveLength(1);
+    audio.setEnabled(false); // stopVoice drops the queue
+    audio.setEnabled(true);
+    voiceLines()[0]!.fire("ended"); // the old line ends: nothing queued may start
+    expect(voiceLines().map((a) => a.src)).toEqual([expect.stringContaining("v03")]);
+    audio.say("v06");
+    expect(voiceLines()).toHaveLength(2);
+  });
+
+  it("mute silences voice lines too (lullaby semantics intact)", () => {
+    audio.setEnabled(false);
+    audio.say("v03");
+    expect(voiceLines()).toHaveLength(0);
+    const before = made.osc;
+    audio.play("meow", "toy");
+    expect(made.osc).toBe(before);
+    audio.setEnabled(true);
+    audio.say("v03");
+    expect(voiceLines()).toHaveLength(1);
+  });
+
+  it("the delayed «v05» cheer is cancelled by a mute inside its 300 ms wait", () => {
+    audio.play("miss");
+    audio.play("miss");
+    audio.play("miss"); // third miss arms the cheer
+    expect(voiceLines()).toHaveLength(0);
+    audio.setEnabled(false);
+    audio.setEnabled(true); // back on before the timer would fire
+    vi.advanceTimersByTime(300);
+    expect(voiceLines()).toHaveLength(0);
+  });
+
+  it("the «v05» cheer stays silent while the tab is hidden", () => {
+    audio.play("miss");
+    audio.play("miss");
+    audio.play("miss");
+    vi.stubGlobal("document", { hidden: true });
+    vi.advanceTimersByTime(300);
+    expect(voiceLines()).toHaveLength(0);
+  });
+
+  it("mute cancels the pending 120 ms disconnect of a replaced channel", () => {
+    const at = made.gains.length;
+    audio.play("meow", "toy");
+    const prev = made.gains[at]!; // the channel gain is the first one play creates
+    audio.play("woof", "toy"); // replaces the channel: prev fades, disconnect in 120 ms
+    const disconnect = vi.spyOn(prev, "disconnect");
+    audio.setEnabled(false);
+    vi.advanceTimersByTime(120);
+    expect(disconnect).not.toHaveBeenCalled();
+  });
+
+  it("without mute the replaced channel still disconnects after 120 ms", () => {
+    const at = made.gains.length;
+    audio.play("meow", "toy");
+    const prev = made.gains[at]!;
+    audio.play("woof", "toy");
+    const disconnect = vi.spyOn(prev, "disconnect");
+    vi.advanceTimersByTime(120);
+    expect(disconnect).toHaveBeenCalledTimes(1);
+  });
+});

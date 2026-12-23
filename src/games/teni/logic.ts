@@ -1,6 +1,6 @@
 import { rateBy, STARS, type Score } from "../../shared/stars";
 import { roundsOf, specOf, type Round, type TeniLevel } from "./levels";
-import { TWINS } from "./shapes";
+import { TWINS } from "./twins";
 
 /** Shadow matching rules, no DOM. */
 export type DropResult = "placed" | "wrong" | "none";

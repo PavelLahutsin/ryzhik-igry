@@ -1,0 +1,62 @@
+/* Миниатюры плана на карточках уровней и ожидание загрузки мира —
+   эти стили нужны сразу, до ленивых паков миров и gameplay. */
+.sk-thumb {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10%;
+  box-sizing: border-box;
+}
+
+.sk-thumb__in {
+  position: relative;
+  max-width: 100%;
+  max-height: 100%;
+  width: 100%;
+}
+
+.sk-thumb .sk-piece {
+  position: absolute;
+  display: block;
+}
+
+.sk-thumb .sk-piece svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Заглушка, пока пак мира ещё грузится. */
+.sk-thumb__ph {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.sk-thumb__ph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* «Секундочку…» и «Ещё раз» поверх площадки, пока грузится мир.
+   Свой класс (не .boot): bootWhenReady убирает чужие .boot-узлы. */
+.sk-wait {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+}
+
+.sk-load {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}

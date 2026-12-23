@@ -68,6 +68,8 @@ const pe = (type: string, pointerId: number, x = 0, y = 0): PointerEvent =>
     clientY: y,
   }) as unknown as PointerEvent;
 
+const key = (k: string): KeyboardEvent => new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true });
+
 const PROGRESS_KEY = "ryzhik-igry:formy:progress";
 
 describe("«Размер и форма» — игра на уровне", () => {
@@ -87,6 +89,12 @@ describe("«Размер и форма» — игра на уровне", () => 
     await markSeen("tips", "task-navigation");
     for (const d of FORMY_DEMOS) await markSeen("tips", `formy-demo:${d.key}`);
     clearTips();
+    // Warm the lazy chunks on real timers so the in-game dynamic imports resolve
+    // from the module cache (the game loads the mode renderer + CSS lazily).
+    await import("./play-drag");
+    await import("./play-pick");
+    await import("./thumbs");
+    await import("./play.css?inline");
     vi.useFakeTimers({
       toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date", "requestAnimationFrame", "cancelAnimationFrame", "performance"],
     });
@@ -133,7 +141,11 @@ describe("«Размер и форма» — игра на уровне", () => 
     history.replaceState(null, "", `#/formy/play/${index + 1}`);
     root = document.body.appendChild(document.createElement("div"));
     stop = mount(root);
-    await microtasks();
+    // The mode renderer and CSS arrive lazily; let the chunks load.
+    for (let i = 0; i < 400 && !root.querySelector(".fm-layout"); i++) {
+      await vi.advanceTimersByTimeAsync(20);
+      await microtasks();
+    }
     expect(root.querySelector(".fm-layout")).not.toBeNull();
   }
 
@@ -489,5 +501,67 @@ describe("«Размер и форма» — игра на уровне", () => 
     expect(root.querySelector(".praise__card")).not.toBeNull();
     expect(root.querySelectorAll(".confetti i")).toHaveLength(0);
     expect((await gameProgress("formy").load()).stars.f1).toBe(3);
+  });
+
+  it("pick: стрелки водят фокус по ответам и заворачивают по кругу", async () => {
+    await openLevel("m4");
+    const opts = [...root.querySelectorAll<HTMLButtonElement>(".fm-opt")];
+    expect(opts.length).toBe(3);
+    const layout = root.querySelector<HTMLElement>(".fm-layout")!;
+    opts[0]!.focus();
+    const press = (k: string, on: HTMLElement = document.activeElement as HTMLElement): KeyboardEvent => {
+      const ev = key(k);
+      on.dispatchEvent(ev);
+      expect(ev.defaultPrevented).toBe(true);
+      return ev;
+    };
+    press("ArrowRight");
+    expect(document.activeElement).toBe(opts[1]);
+    press("ArrowRight");
+    expect(document.activeElement).toBe(opts[2]);
+    press("ArrowRight"); // заворот к первому
+    expect(document.activeElement).toBe(opts[0]);
+    press("ArrowLeft"); // заворот к последнему
+    expect(document.activeElement).toBe(opts[2]);
+    press("ArrowDown");
+    expect(document.activeElement).toBe(opts[0]);
+    press("ArrowUp");
+    expect(document.activeElement).toBe(opts[2]);
+    // Стрелка с самого layout (фокус не на ответе) ведёт к первому ответу.
+    (document.activeElement as HTMLElement)?.blur();
+    layout.dispatchEvent(key("ArrowRight"));
+    expect(document.activeElement).toBe(opts[0]);
+  });
+
+  it("pick: Home и End прыгают к первому и последнему ответу", async () => {
+    await openLevel("m4");
+    const opts = [...root.querySelectorAll<HTMLButtonElement>(".fm-opt")];
+    opts[1]!.focus();
+    opts[1]!.dispatchEvent(key("Home"));
+    expect(document.activeElement).toBe(opts[0]);
+    opts[0]!.dispatchEvent(key("End"));
+    expect(document.activeElement).toBe(opts[2]);
+  });
+
+  it("pick: стрелки перешагивают погасший (disabled) ответ", async () => {
+    await openLevel("m4");
+    const wrong = root.querySelector<HTMLButtonElement>(".fm-opt:not([data-ok])")!;
+    wrong.click();
+    expect(wrong.disabled).toBe(true);
+    const live = [...root.querySelectorAll<HTMLButtonElement>(".fm-opt")].filter((b) => !b.disabled);
+    expect(live.length).toBe(2);
+    live[0]!.focus();
+    live[0]!.dispatchEvent(key("ArrowRight"));
+    expect(document.activeElement).toBe(live[1]);
+    live[1]!.dispatchEvent(key("ArrowRight")); // заворот, пропуская погасший
+    expect(document.activeElement).toBe(live[0]);
+    live[0]!.dispatchEvent(key("ArrowLeft"));
+    expect(document.activeElement).toBe(live[1]);
+    live[1]!.dispatchEvent(key("Home"));
+    expect(document.activeElement).toBe(live[0]);
+    live[0]!.dispatchEvent(key("End"));
+    expect(document.activeElement).toBe(live[1]);
+    // Погасший ответ не получает фокус от стрелок.
+    expect(document.activeElement).not.toBe(wrong);
   });
 });

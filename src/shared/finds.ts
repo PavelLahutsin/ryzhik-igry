@@ -19,6 +19,12 @@ export function addFind(list: readonly string[], id: string): { list: string[]; 
 export function gameFinds(gameId: string, storage: PlatformStorage = platform.storage) {
   const key = `${gameId}:found`;
   let cache: string[] | null = null;
+  /** One shared first read: two concurrent adds must not fetch two diverging lists. */
+  let loading: Promise<string[]> | null = null;
+  const read = (): Promise<string[]> => {
+    loading ??= storage.get<unknown>(key).then((value) => (cache = normalizeFinds(value)));
+    return loading;
+  };
   return {
     async load(): Promise<string[]> {
       cache = normalizeFinds(await storage.get<unknown>(key));
@@ -26,8 +32,12 @@ export function gameFinds(gameId: string, storage: PlatformStorage = platform.st
     },
     /** Returns true when the find is new. */
     async add(id: string): Promise<boolean> {
-      const base = cache ?? normalizeFinds(await storage.get<unknown>(key));
-      const { list, isNew } = addFind(base, id);
+      // With the list already loaded this stays synchronous up to the write
+      // (callers rely on the find being stored right after the tap). Only the
+      // very first read awaits; afterwards `cache` is re-read so a concurrent
+      // add that already updated it is never overwritten (progress.ts race).
+      if (!cache) await read();
+      const { list, isNew } = addFind(cache!, id);
       cache = list;
       if (isNew) await storage.set(key, list);
       return isNew;

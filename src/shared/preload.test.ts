@@ -25,6 +25,68 @@ describe("loadImage", () => {
     expect(img.src).toContain("/missing.webp");
   });
 
+  it("the timeout detaches onload/onerror and leaves no timer behind", async () => {
+    vi.useFakeTimers();
+    class SlowImage {
+      static last: SlowImage | null = null;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      src = "";
+      complete = false;
+      naturalWidth = 0;
+      constructor() {
+        SlowImage.last = this;
+      }
+      decode(): Promise<void> {
+        return new Promise(() => {}); // never resolves: only the timeout can finish
+      }
+    }
+    vi.stubGlobal("Image", SlowImage);
+    try {
+      const job = loadImage("/slow.webp", 50);
+      const img = SlowImage.last!;
+      expect(img.onload).not.toBeNull();
+      expect(img.onerror).not.toBeNull();
+      await vi.advanceTimersByTimeAsync(50);
+      await job;
+      expect(img.onload).toBeNull();
+      expect(img.onerror).toBeNull();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("a load that finishes detaches its handlers and clears the timeout", async () => {
+    vi.useFakeTimers();
+    class QuickImage {
+      static last: QuickImage | null = null;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      src = "";
+      complete = false;
+      naturalWidth = 0;
+      constructor() {
+        QuickImage.last = this;
+      }
+      decode(): Promise<void> {
+        return Promise.resolve();
+      }
+    }
+    vi.stubGlobal("Image", QuickImage);
+    try {
+      const job = loadImage("/quick.webp", 5000);
+      const img = QuickImage.last!;
+      img.onload!();
+      await job;
+      expect(img.onload).toBeNull();
+      expect(img.onerror).toBeNull();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("decodes each address once", async () => {
     let created = 0;
     const Real = window.Image;
@@ -126,5 +188,29 @@ describe("bootWhenReady", () => {
     await expect(done).resolves.toBeUndefined();
     expect(host.classList.contains("is-booting")).toBe(false);
     expect(host.getAttribute("aria-busy")).toBeNull();
+  });
+
+  it("finish and stop both clear the «show» timer (nothing fires after unmount)", async () => {
+    vi.useFakeTimers();
+    const host = document.body.appendChild(document.createElement("div"));
+    host.innerHTML = '<img src="/fox.webp">';
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const done = bootWhenReady(host, [], gate);
+    expect(vi.getTimerCount()).toBeGreaterThan(0); // the «show» timer is armed
+    release();
+    await done;
+    expect(vi.getTimerCount()).toBe(0);
+
+    const host2 = document.body.appendChild(document.createElement("div"));
+    host2.innerHTML = '<img src="/fox.webp">';
+    const done2 = bootWhenReady(host2, [], new Promise(() => {}));
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    done2.stop();
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(host2.querySelector(".boot")).toBeNull();
   });
 });

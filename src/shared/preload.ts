@@ -65,6 +65,10 @@ export function loadImage(url: string, timeoutMs = PICTURE_WAIT_MS): Promise<HTM
       if (settled) return;
       settled = true;
       window.clearTimeout(timer);
+      // Detach so a late load/error (or a decode resolving after the timeout)
+      // cannot re-enter finish or keep the element alive through its handlers.
+      img.onload = null;
+      img.onerror = null;
       resolve(img);
     };
     const timer = window.setTimeout(finish, timeoutMs);

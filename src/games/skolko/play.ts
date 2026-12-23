@@ -108,20 +108,38 @@ function playCount(stage: HTMLElement, level: CountLevel, api: PlayApi): () => v
   audio.say("v134", { after: true });
   let buttons: HTMLButtonElement[] = [];
   let count: ReturnType<typeof counter>;
+  // Listeners of the things on screen: a new round drops the old ones, and
+  // leaving the level drops them all (a raw addEventListener would pile up).
+  let roundScope = createScope();
+  scope.add(() => roundScope.dispose());
 
   function show(): void {
     const round = rounds[at]!;
     busy = false;
     bar.say(level.ask);
+    roundScope.dispose();
+    roundScope = createScope();
     field.replaceChildren();
     const nodes = fieldOf(field, round.things, round.spots);
     count = counter(nodes);
-    for (const node of nodes)
-      node.addEventListener("pointerdown", () => {
+    for (const node of nodes) {
+      node.setAttribute("role", "button");
+      node.setAttribute("tabindex", "0");
+      node.setAttribute("aria-label", "Посчитать");
+      const tap = (): void => {
         audio.unlock();
         if (busy) return;
         count.tap(node);
+      };
+      roundScope.listen(node, "pointerdown", tap);
+      roundScope.listen(node, "keydown", (e) => {
+        const k = (e as KeyboardEvent).key;
+        if (k !== "Enter" && k !== " ") return;
+        e.preventDefault();
+        if ((e as KeyboardEvent).repeat) return;
+        tap();
       });
+    }
     buttons = round.options.map((v, i) => {
       const b = el("button", { class: "sk-opt", attrs: { type: "button", "aria-label": String(v) }, on: { click: () => choose(i) } }, [svgNode(numberButtonSvg(v), "sk-opt__art")]);
       if (i === round.answer) b.dataset.ok = "";

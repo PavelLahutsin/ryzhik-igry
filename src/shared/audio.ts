@@ -371,6 +371,28 @@ const channels = new Map<string, GainNode>();
 export const CHANNEL_GAIN = 1.6;
 const CHANNEL_DUCK_SECONDS = 1.1;
 
+/**
+ * A replaced channel gain fades out and disconnects 120 ms later. The timer
+ * is tracked so mute (setEnabled(false)) can cancel it: a stale disconnect
+ * must not fire on a graph that was already torn down.
+ */
+const disconnectTimers = new Set<ReturnType<typeof setTimeout>>();
+function fadeOutChannel(prev: GainNode, c: AudioContext): void {
+  prev.gain.setTargetAtTime(0, c.currentTime, 0.015);
+  const timer = setTimeout(() => {
+    disconnectTimers.delete(timer);
+    prev.disconnect();
+  }, 120);
+  disconnectTimers.add(timer);
+}
+function clearDisconnectTimers(): void {
+  for (const timer of disconnectTimers) clearTimeout(timer);
+  disconnectTimers.clear();
+}
+
+/** The delayed «v05» cheer after a miss: cancelled by stopVoice / mute. */
+let missVoiceTimer: ReturnType<typeof setTimeout> | null = null;
+
 let queued: string | null = null;
 let lastSaid = { id: "", at: 0 };
 
@@ -385,6 +407,10 @@ function voiceDone(): void {
 function stopVoice(): void {
   voiceToken++;
   queued = null;
+  if (missVoiceTimer) {
+    clearTimeout(missVoiceTimer);
+    missVoiceTimer = null;
+  }
   const v = voicePlaying;
   voicePlaying = null;
   v?.stop();
@@ -419,7 +445,10 @@ export const audio = {
   setEnabled(value: boolean): void {
     enabled = value;
     void platform.storage.set(KEY, value);
-    if (!value) stopVoice();
+    if (!value) {
+      stopVoice();
+      clearDisconnectTimers();
+    }
     syncMusic();
   },
   get music(): boolean {
@@ -480,10 +509,7 @@ export const audio = {
       // A touched toy or animal is the point of the moment: the music steps back.
       duck(DUCK_FX, CHANNEL_DUCK_SECONDS);
       const prev = channels.get(channel);
-      if (prev) {
-        prev.gain.setTargetAtTime(0, c.currentTime, 0.015);
-        setTimeout(() => prev.disconnect(), 120);
-      }
+      if (prev) fadeOutChannel(prev, c);
       const g = c.createGain();
       // Touched things are a bit louder than the game's clicks (the limiter keeps it soft).
       g.gain.value = channel === "tapni" ? 0.9 : CHANNEL_GAIN;
@@ -497,8 +523,12 @@ export const audio = {
       misses++;
       if (misses % 3 === 0 && Date.now() - lastMissVoice > 15000) {
         lastMissVoice = Date.now();
-        // Not over a hint Ryzhik is already saying.
-        setTimeout(() => !voicePlaying && audio.say("v05"), 300);
+        // Not over a hint Ryzhik is already saying, and never after mute/stop.
+        clearTimeout(missVoiceTimer ?? undefined);
+        missVoiceTimer = setTimeout(() => {
+          missVoiceTimer = null;
+          if (enabled && !voicePlaying && !(typeof document !== "undefined" && document.hidden)) audio.say("v05");
+        }, 300);
       }
     }
     if (kind === "win") {
@@ -542,10 +572,7 @@ export const audio = {
     const url = fileUrl("sfx", id);
     duck(DUCK_FX, CHANNEL_DUCK_SECONDS);
     const prev = channels.get(channel);
-    if (prev) {
-      prev.gain.setTargetAtTime(0, c.currentTime, 0.015);
-      setTimeout(() => prev.disconnect(), 120);
-    }
+    if (prev) fadeOutChannel(prev, c);
     const g = c.createGain();
     g.gain.value = channel === "tapni" ? 0.9 : CHANNEL_GAIN;
     g.connect(fx);

@@ -79,13 +79,26 @@ function watchInterrupt(node: Element, abort: () => void, lost: (event: PointerE
 /** Soft sound for a drop on empty space; main.ts plugs in the audio. */
 export const dragFeedback = { none: (): void => {} };
 
+/** One removal timer per node: a fresh hit/nope replaces the old one, so an
+ * earlier timer never strips the class while a later bounce is still playing. */
+const hitTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+const nopeTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+
 /** v13: a small «got it» bounce on a right drop (only when the game runs no animation of its own). */
 export function hit(node: HTMLElement): void {
   if (reducedMotion()) return;
   requestAnimationFrame(() => {
     if (!node.isConnected || getComputedStyle(node).animationName !== "none") return;
     node.classList.add("hit");
-    setTimeout(() => node.classList.remove("hit"), 260);
+    const prev = hitTimers.get(node);
+    if (prev) clearTimeout(prev);
+    hitTimers.set(
+      node,
+      setTimeout(() => {
+        hitTimers.delete(node);
+        node.classList.remove("hit");
+      }, 260),
+    );
   });
 }
 
@@ -96,7 +109,15 @@ export function nope(node: HTMLElement): void {
   node.classList.remove("is-nope");
   void node.offsetWidth;
   node.classList.add("is-nope");
-  setTimeout(() => node.classList.remove("is-nope"), 450);
+  const prev = nopeTimers.get(node);
+  if (prev) clearTimeout(prev);
+  nopeTimers.set(
+    node,
+    setTimeout(() => {
+      nopeTimers.delete(node);
+      node.classList.remove("is-nope");
+    }, 450),
+  );
 }
 
 /**
@@ -110,6 +131,31 @@ const entries = new WeakMap<HTMLElement, Picked>();
 let picked: Picked | null = null;
 let tapDown: { id: number; x: number; y: number } | null = null;
 const PASS = "button, a, input, [role=button]:not([data-drop]), .ht, .praise, .topbar, [data-drag]";
+
+/** A single click trap: a new tap-drop replaces the previous one, so repeated
+ * drops never pile up capture listeners or leave a stale one eating a later click. */
+let eatListener: ((e: Event) => void) | null = null;
+let eatTimer: ReturnType<typeof setTimeout> | undefined;
+function eatNextClick(): void {
+  if (eatListener) {
+    document.removeEventListener("click", eatListener, true);
+    clearTimeout(eatTimer);
+  }
+  const eat = (e: Event): void => {
+    e.stopPropagation();
+    e.preventDefault();
+    clearTimeout(eatTimer);
+    eatTimer = undefined;
+    eatListener = null;
+  };
+  eatListener = eat;
+  document.addEventListener("click", eat, { capture: true, once: true });
+  eatTimer = setTimeout(() => {
+    document.removeEventListener("click", eat, true);
+    if (eatListener === eat) eatListener = null;
+    eatTimer = undefined;
+  }, 400);
+}
 
 function onDocDown(event: PointerEvent): void {
   tapDown = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -125,12 +171,7 @@ function onDocUp(event: PointerEvent): void {
   if (!p.node.isConnected || p.node.classList.contains("is-placed")) return unpick();
   unpick();
   // This tap was the drop: the click that follows must not press what is there.
-  const eat = (e: Event): void => {
-    e.stopPropagation();
-    e.preventDefault();
-  };
-  document.addEventListener("click", eat, { capture: true, once: true });
-  setTimeout(() => document.removeEventListener("click", eat, true), 400);
+  eatNextClick();
   p.drop({ x: event.clientX, y: event.clientY });
 }
 function onPickInterrupt(): void {

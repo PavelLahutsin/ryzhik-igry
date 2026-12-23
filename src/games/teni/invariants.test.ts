@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { createRng, shuffle } from "../../shared/rng";
 import { CHARACTER_NAMES } from "../../shared/assets";
 import { levels, roundsOf, specOf, thing } from "./levels";
+// thing() reads the art registry; the full picture set fills it (the game
+// itself loads only the packs a level needs, see shape-loader.ts).
+import "./shapes";
 import { TENI_V23, TENI_V23_AFTER } from "./levels-v23";
 import { difficulty, hintTarget, judge, mainMechanic, NEW_IN, noteFor, roundFeatures, rowsOf, shadowsWord } from "./logic";
 

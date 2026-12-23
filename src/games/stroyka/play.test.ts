@@ -18,7 +18,9 @@ vi.mock("../../shared/audio", () => ({
   },
 }));
 
+import { readFileSync } from "node:fs";
 import { audio } from "../../shared/audio";
+import { pickedNode } from "../../shared/drag";
 import { createRng, shuffle } from "../../shared/rng";
 import { resetSeen } from "../../shared/seen";
 import { clearTips } from "../../shared/tips";
@@ -27,6 +29,7 @@ import { levels, type Plan } from "./levels";
 import { toPlace } from "./logic";
 
 const KEY = "ryzhik-igry:stroyka:progress";
+const realSetTimeout = globalThis.setTimeout;
 const keyOf = (p: { kind: string; color: string; w: number; h: number; n?: number }): string => `${p.kind}-${p.color}-${p.w}x${p.h}-${p.n ?? 0}`;
 
 async function microtasks(): Promise<void> {
@@ -101,6 +104,12 @@ async function openLevel(id: string, seed = 1): Promise<Plan> {
   await microtasks();
   await vi.advanceTimersByTimeAsync(0);
   await microtasks();
+  // The world pack and the gameplay arrive by dynamic import (real I/O):
+  // give them real event-loop turns until the board is on screen.
+  for (let i = 0; i < 30 && !root.querySelector(".sk-board"); i++) {
+    await new Promise<void>((r) => realSetTimeout(r, 10));
+    await microtasks();
+  }
   place(root.querySelector(".sk-board")!, 0, 0, plan.cols * 100, plan.rows * 100);
   return plan;
 }
@@ -252,6 +261,162 @@ describe("stroyka fitTray", () => {
     // The remaining tall blocks still need shrinking. A bug that measured the
     // hidden first pile (height 0) bailed out early and left "--cell" unset.
     expect(tray.style.getPropertyValue("--cell")).toBe("64px");
+  });
+});
+
+describe("stroyka keyboard play", () => {
+  const press = (n: HTMLElement, key: string, repeat = false, bubbles = true): KeyboardEvent => {
+    const e = new KeyboardEvent("keydown", { key, repeat, bubbles, cancelable: true });
+    n.dispatchEvent(e);
+    return e;
+  };
+
+  it("Enter/Space берёт кубик и ставит его в место; повтор клавиши не действует", async () => {
+    const plan = await openLevel("s1");
+    const s = plan.pieces[0]!;
+    const node = block(keyOf(s));
+    const ghost = root.querySelector<HTMLElement>(`.sk-ghost[data-key="${keyOf(s)}"]`)!;
+    place(ghost, s.x * 100, s.y * 100, s.w * 100, s.h * 100);
+
+    // Зажатая клавиша не берёт кубик.
+    press(node, "Enter", true);
+    expect(node.classList.contains("is-selected")).toBe(false);
+    expect(pickedNode()).toBeNull();
+
+    // Enter берёт кубик.
+    const pick = press(node, "Enter");
+    expect(pick.defaultPrevented).toBe(true);
+    expect(pickedNode()).toBe(node);
+    expect(node.classList.contains("is-selected")).toBe(true);
+
+    // Зажатая клавиша на месте не ставит кубик.
+    press(ghost, "Enter", true);
+    expect(root.querySelector(".sk-say__count")?.textContent).toBe("0 / 4");
+
+    // Space ставит кубик; заполненное место уходит из фокуса и от читалок.
+    const drop = press(ghost, " ");
+    expect(drop.defaultPrevented).toBe(true);
+    expect(root.querySelector(".sk-say__count")?.textContent).toBe("1 / 4");
+    expect(ghost.classList.contains("is-filled")).toBe(true);
+    expect(ghost.getAttribute("tabindex")).toBe("-1");
+    expect(ghost.getAttribute("aria-hidden")).toBe("true");
+    expect(pickedNode()).toBeNull();
+
+    // Space берёт другой кубик, Enter по нему же кладёт обратно.
+    const node2 = block(keyOf(plan.pieces[1]!));
+    press(node2, " ");
+    expect(pickedNode()).toBe(node2);
+    press(node2, "Enter");
+    expect(pickedNode()).toBeNull();
+    expect(node2.classList.contains("is-selected")).toBe(false);
+  });
+
+  it("образец: Enter/Space открывает и закрывает, Escape закрывает, повтор не действует", async () => {
+    await openLevel("c5");
+    const box = root.querySelector<HTMLElement>(".sk-sample__box")!;
+    expect(box.getAttribute("role")).toBe("button");
+    expect(box.getAttribute("tabindex")).toBe("0");
+    expect(box.getAttribute("aria-expanded")).toBe("false");
+
+    press(box, "Enter", true);
+    expect(box.getAttribute("aria-expanded")).toBe("false");
+
+    const open = press(box, "Enter");
+    expect(open.defaultPrevented).toBe(true);
+    expect(box.getAttribute("aria-expanded")).toBe("true");
+    expect(box.classList.contains("is-open")).toBe(true);
+
+    press(box, " ");
+    expect(box.getAttribute("aria-expanded")).toBe("false");
+    press(box, " ");
+    expect(box.getAttribute("aria-expanded")).toBe("true");
+
+    // Escape на самом образце (без всплытия) закрывает его.
+    press(box, "Escape", false, false);
+    expect(box.getAttribute("aria-expanded")).toBe("false");
+    expect(box.classList.contains("is-open")).toBe(false);
+  });
+
+  it("Escape на уровне кладёт кубик обратно и закрывает образец", async () => {
+    await openLevel("c5");
+    const box = root.querySelector<HTMLElement>(".sk-sample__box")!;
+    box.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(box.getAttribute("aria-expanded")).toBe("true");
+
+    const node = root.querySelector<HTMLElement>(".sk-block")!;
+    press(node, "Enter");
+    expect(pickedNode()).toBe(node);
+
+    const stage = root.querySelector<HTMLElement>(".stage")!;
+    stage.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(pickedNode()).toBeNull();
+    expect(node.classList.contains("is-selected")).toBe(false);
+    expect(box.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("рука-подсказка живёт в stage и уходит вместе с уровнем", async () => {
+    await openLevel("s1");
+    await vi.advanceTimersByTimeAsync(900);
+    const stage = root.querySelector<HTMLElement>(".stage")!;
+    expect(stage.querySelector(".guide-hand")).not.toBeNull();
+    expect(document.querySelectorAll(".guide-hand")).toHaveLength(1);
+    stop!();
+    stop = undefined;
+    expect(document.querySelector(".guide-hand")).toBeNull();
+  });
+});
+
+describe("stroyka fitTray during drag", () => {
+  it("не меняет размер во время перетаскивания и подгоняет после броска", async () => {
+    const plan = await openLevel("s1");
+    const tray = root.querySelector<HTMLElement>(".sk-tray")!;
+    const nodes = [...tray.querySelectorAll<HTMLElement>(".sk-block")];
+    for (const n of nodes) Object.defineProperty(n, "offsetHeight", { configurable: true, value: 200 });
+    Object.defineProperty(tray, "clientHeight", { configurable: true, value: 500 });
+    Object.defineProperty(tray, "scrollHeight", {
+      configurable: true,
+      get() {
+        const raw = tray.style.getPropertyValue("--cell");
+        let cell: number;
+        if (raw) cell = parseFloat(raw);
+        else {
+          const first = nodes.find((n) => !n.classList.contains("is-placed"));
+          cell = first ? first.offsetHeight / Number(first.style.getPropertyValue("--h")) : 0;
+        }
+        return cell > 64 ? 1000 : 0;
+      },
+    });
+
+    // Кубик в перетаскивании: подгонка не трогает размер под пальцем.
+    const node = nodes.find((n) => plan.pieces.some((s) => !s.fixed && keyOf(s) === n.dataset.key))!;
+    place(node, 0, 900, 80, 80);
+    node.dispatchEvent(pointer("pointerdown", 40, 940));
+    node.dispatchEvent(pointer("pointermove", 60, 960));
+    expect(node.classList.contains("is-dragging")).toBe(true);
+    roCallbacks.forEach((cb) => cb());
+    expect(tray.style.getPropertyValue("--cell")).toBe("");
+
+    // Бросок в нужное место: палец поднят, подгонка срабатывает.
+    const slot = plan.pieces.find((s) => !s.fixed && keyOf(s) === node.dataset.key)!;
+    const c = slotCenter(plan, slot);
+    node.dispatchEvent(pointer("pointermove", c.x, c.y));
+    node.dispatchEvent(pointer("pointerup", c.x, c.y));
+    expect(node.classList.contains("is-dragging")).toBe(false);
+    expect(tray.style.getPropertyValue("--cell")).toBe("64px");
+  });
+});
+
+describe("stroyka stylesheet", () => {
+  it("prefers-reduced-motion гасит анимации оживления и переходы", () => {
+    const css = readFileSync("src/games/stroyka/style.css", "utf8");
+    const m = css.match(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/);
+    expect(m).not.toBeNull();
+    const block = m![1]!;
+    for (const sel of [".is-alive .sk-model", ".is-alive .sk-guest", ".sk-piece.is-new", ".sk-say__text.is-new", ".sk-ghost.is-call", ".sk-block.is-call", ".sk-sample__box"]) {
+      expect(block).toContain(sel);
+    }
+    expect(block).toContain("animation: none");
+    expect(block).toContain("transition: none");
   });
 });
 

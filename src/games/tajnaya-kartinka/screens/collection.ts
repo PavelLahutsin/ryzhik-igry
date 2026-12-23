@@ -3,7 +3,7 @@ import { navigate } from "../router";
 import { loadProgress } from "../storage";
 import { el } from "../ui/dom";
 import { starRow } from "../ui/icons";
-import { toolbar } from "./levels";
+import { toolbar } from "../ui/toolbar";
 
 export function renderCollection(root: HTMLElement): () => void {
   const list = el("div", { class: "worlds" });

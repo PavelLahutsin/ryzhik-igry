@@ -19,6 +19,7 @@ vi.mock("../../shared/audio", () => ({
 }));
 
 import { audio } from "../../shared/audio";
+import { unpick } from "../../shared/drag";
 import { createRng } from "../../shared/rng";
 import { resetSeen } from "../../shared/seen";
 import { clearTips } from "../../shared/tips";
@@ -54,6 +55,10 @@ function tap(node: HTMLElement, at?: { x: number; y: number }): void {
   node.dispatchEvent(pointer("pointerup", p.x, p.y));
 }
 
+function key(k: string, repeat = false): KeyboardEvent {
+  return new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, repeat });
+}
+
 let root: HTMLElement;
 let stop: (() => void) | undefined;
 const origAnimate = Element.prototype.animate;
@@ -65,6 +70,11 @@ beforeEach(async () => {
   localStorage.clear();
   await resetSeen();
   clearTips();
+  // Warm the lazy chunks on real timers so the in-game dynamic imports resolve
+  // from the module cache (the game loads pictures + renderer + CSS lazily).
+  await import("./shapes");
+  await import("./play");
+  await import("./play.css?inline");
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date", "requestAnimationFrame", "cancelAnimationFrame", "performance"] });
   vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })));
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
@@ -78,6 +88,7 @@ beforeEach(async () => {
 afterEach(() => {
   stop?.();
   stop = undefined;
+  unpick();
   root?.remove();
   document.body.replaceChildren();
   history.replaceState(null, "", "#/");
@@ -101,7 +112,11 @@ async function openLevel(id: string, seed = 1): Promise<void> {
   history.replaceState(null, "", `#/teni/play/${n}`);
   root = document.body.appendChild(document.createElement("div"));
   stop = mount(root);
-  await microtasks();
+  // The pictures, renderer and CSS arrive lazily; let the chunks load.
+  for (let i = 0; i < 400 && !root.querySelector(".tn-board"); i++) {
+    await vi.advanceTimersByTimeAsync(20);
+    await microtasks();
+  }
   // Let jsdom's own storage-event macrotask run so timer counts stay clean.
   await vi.advanceTimersByTimeAsync(0);
   await microtasks();
@@ -280,5 +295,80 @@ describe("teni cleanup", () => {
     expect(audio.play).not.toHaveBeenCalled();
     expect(audio.say).not.toHaveBeenCalled();
     expect(root.querySelector(".tn-board")).toBeNull();
+  });
+});
+
+describe("teni keyboard play", () => {
+  it("Enter picks a picture and Enter on its own shadow drops it", async () => {
+    await openLevel("t1");
+    place(shadow("apple"), 0, 0, 100, 100);
+    place(shadow("star"), 200, 0, 100, 100);
+    place(item("apple"), 0, 300, 80, 80);
+    const ev = key("Enter");
+    item("apple").dispatchEvent(ev);
+    expect(ev.defaultPrevented).toBe(true);
+    expect(item("apple").classList.contains("is-selected")).toBe(true);
+    expect(audio.unlock).toHaveBeenCalled();
+    shadow("apple").dispatchEvent(key("Enter"));
+    expect(shadow("apple").classList.contains("is-filled")).toBe(true);
+    expect(item("apple").classList.contains("is-placed")).toBe(true);
+    expect(item("apple").parentElement).toBe(shadow("apple"));
+    expect(audio.play).toHaveBeenCalledWith("snap");
+  });
+
+  it("Space picks and drops just like Enter", async () => {
+    await openLevel("t1");
+    place(shadow("apple"), 0, 0, 100, 100);
+    place(item("apple"), 0, 300, 80, 80);
+    item("apple").dispatchEvent(key(" "));
+    expect(item("apple").classList.contains("is-selected")).toBe(true);
+    shadow("apple").dispatchEvent(key(" "));
+    expect(shadow("apple").classList.contains("is-filled")).toBe(true);
+    expect(item("apple").classList.contains("is-placed")).toBe(true);
+  });
+
+  it("Escape puts the picked picture down without placing it", async () => {
+    await openLevel("t1");
+    place(shadow("apple"), 0, 0, 100, 100);
+    place(item("apple"), 0, 300, 80, 80);
+    item("apple").dispatchEvent(key("Enter"));
+    expect(item("apple").classList.contains("is-selected")).toBe(true);
+    item("apple").dispatchEvent(key("Escape"));
+    expect(item("apple").classList.contains("is-selected")).toBe(false);
+    // Nothing is picked now, so a shadow keypress places nothing.
+    shadow("apple").dispatchEvent(key("Enter"));
+    expect(shadow("apple").classList.contains("is-filled")).toBe(false);
+    expect(item("apple").classList.contains("is-placed")).toBe(false);
+  });
+
+  it("a held key (e.repeat) neither picks nor drops", async () => {
+    await openLevel("t1");
+    place(shadow("apple"), 0, 0, 100, 100);
+    place(item("apple"), 0, 300, 80, 80);
+    item("apple").dispatchEvent(key("Enter", true));
+    expect(item("apple").classList.contains("is-selected")).toBe(false);
+    item("apple").dispatchEvent(key(" ", true));
+    expect(item("apple").classList.contains("is-selected")).toBe(false);
+    // A real press picks it; a held press on the shadow does not drop.
+    item("apple").dispatchEvent(key("Enter"));
+    expect(item("apple").classList.contains("is-selected")).toBe(true);
+    shadow("apple").dispatchEvent(key("Enter", true));
+    expect(shadow("apple").classList.contains("is-filled")).toBe(false);
+    expect(item("apple").classList.contains("is-selected")).toBe(true);
+    shadow("apple").dispatchEvent(key("Enter"));
+    expect(shadow("apple").classList.contains("is-filled")).toBe(true);
+  });
+
+  it("Enter on a wrong shadow counts a miss and explains", async () => {
+    await openLevel("t1");
+    place(shadow("apple"), 0, 0, 100, 100);
+    place(shadow("star"), 200, 0, 100, 100);
+    place(item("apple"), 0, 300, 80, 80);
+    item("apple").dispatchEvent(key("Enter"));
+    shadow("star").dispatchEvent(key("Enter"));
+    expect(audio.play).toHaveBeenCalledWith("miss");
+    expect(shadow("star").classList.contains("is-wrong")).toBe(true);
+    expect(item("apple").classList.contains("is-placed")).toBe(false);
+    expect(root.querySelector(".hint")?.textContent).toBe("Это не тень: яблоко. Попробуй другую!");
   });
 });
