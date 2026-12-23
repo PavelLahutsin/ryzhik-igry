@@ -1,6 +1,6 @@
 import { audio } from "../../shared/audio";
 import { el, replayClass } from "../../shared/dom";
-import { draggable } from "../../shared/drag";
+import { draggable, dropSelectedAt, pickedNode, selectPiece, unpick } from "../../shared/drag";
 import { centre, showDrag } from "../../shared/guide";
 import { type PlayApi } from "../../shared/levelgame";
 import { createScope } from "../../shared/lifecycle";
@@ -26,16 +26,26 @@ export function playFeed(stage: HTMLElement, level: FeedLevel, _index: number, a
   const row = el("div", {
     class: `zv-animals zv-animals--${level.animals.length}`,
   });
+  const clearOver = (): void => {
+    for (const a of animals.values()) a.classList.remove("is-over");
+  };
   for (const id of level.animals) {
     const a = animalArt(id);
     const node = el(
       "div",
       {
         class: "zv-animal",
-        attrs: { "data-id": id, role: "group", "aria-label": a.name },
+        attrs: { "data-id": id, role: "button", tabindex: "0", "data-drop": "", "aria-label": a.name },
       },
       [svgNode(a.svg, "zv-animal__art"), el("span", { class: "zv-animal__plate" }), el("span", { class: "zv-animal__name", text: a.name })],
     );
+    // Keyboard: put the picked treat on this animal (the same drop as tap-tap).
+    node.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      const p = pickedNode();
+      if (p && items.some((item) => item === p)) dropSelectedAt(centre(node));
+    });
     animals.set(id, node);
     row.append(node);
   }
@@ -48,10 +58,18 @@ export function playFeed(stage: HTMLElement, level: FeedLevel, _index: number, a
       "div",
       {
         class: "zv-food",
-        attrs: { "data-id": food, role: "img", "aria-label": f.name },
+        attrs: { "data-id": food, role: "button", tabindex: "0", "aria-label": f.name },
       },
       [svgNode(f.svg, "zv-food__art")],
     );
+    // Keyboard: Enter/Space picks the treat up (or puts it down again).
+    node.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      audio.unlock();
+      if (pickedNode() === node) unpick();
+      else if (selectPiece(node)) audio.play("pick");
+    });
     table.append(node);
     scope.add(
       draggable(node, {
@@ -63,8 +81,11 @@ export function playFeed(stage: HTMLElement, level: FeedLevel, _index: number, a
           const hit = hitAnimal(c);
           for (const [id, a] of animals) a.classList.toggle("is-over", id === hit);
         },
+        // An interrupted touch (cancel, blur, a hidden tab, dispose) must not
+        // leave the animal glowing under a treat that went back.
+        onCancel: clearOver,
         onDrop: (c) => {
-          for (const a of animals.values()) a.classList.remove("is-over");
+          clearOver();
           const target = hitAnimal(c);
           if (!target) return "none";
           const animal = animals.get(target)!;

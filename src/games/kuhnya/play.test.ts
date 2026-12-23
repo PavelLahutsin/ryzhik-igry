@@ -1,0 +1,287 @@
+/** @vitest-environment jsdom */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../../shared/audio", () => ({
+  NOTES: [523, 587, 659, 698, 784, 880, 988, 1046],
+  audio: {
+    play: vi.fn(),
+    unlock: vi.fn(),
+    say: vi.fn(),
+    tone: vi.fn(),
+    hasVoice: vi.fn(() => false),
+    saidRecently: vi.fn(() => true),
+    star: vi.fn(),
+    playObject: vi.fn(),
+    setTheme: vi.fn(),
+    theme: "test",
+  },
+}));
+
+import { audio } from "../../shared/audio";
+import { unpick } from "../../shared/drag";
+import { mount } from "./index";
+
+function place(node: Element, x: number, y: number, w = 80, h = 80): void {
+  vi.spyOn(node, "getBoundingClientRect").mockReturnValue(new DOMRect(x, y, w, h));
+}
+
+function pointer(type: string, x: number, y: number): PointerEvent {
+  return Object.assign(new Event(type, { bubbles: true, cancelable: true }), { pointerId: 1, clientX: x, clientY: y }) as PointerEvent;
+}
+
+/** Drop `node` so its centre lands on `to`. The node's box must already be placed. */
+function drag(node: HTMLElement, to: { x: number; y: number }): void {
+  const box = node.getBoundingClientRect();
+  const from = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  node.dispatchEvent(pointer("pointerdown", from.x, from.y));
+  node.dispatchEvent(pointer("pointermove", to.x, to.y));
+  node.dispatchEvent(pointer("pointerup", to.x, to.y));
+}
+
+function setHidden(value: boolean): void {
+  Object.defineProperty(document, "hidden", { value, configurable: true });
+}
+
+describe("kuhnya play", () => {
+  let root: HTMLElement;
+  let stop: (() => void) | undefined;
+
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    Element.prototype.animate = () => ({ cancel() {}, finish() {} }) as unknown as Animation;
+    HTMLElement.prototype.setPointerCapture = () => {};
+    root = document.body.appendChild(document.createElement("div"));
+    stop = mount(root);
+  });
+
+  afterEach(() => {
+    stop?.();
+    stop = undefined;
+    unpick();
+    root.remove();
+    setHidden(false);
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  function food(name: string): HTMLElement {
+    const node = [...root.querySelectorAll<HTMLElement>(".kt-food")].find((n) => n.getAttribute("aria-label") === name);
+    if (!node) throw new Error(`no ${name}`);
+    return node;
+  }
+
+  function tool(op: string): HTMLElement {
+    return root.querySelector<HTMLElement>(`.kt-tool--${op}`)!;
+  }
+
+  function parkTools(): void {
+    for (const n of root.querySelectorAll(".kt-tool, .kt-bin")) place(n, 3000, 3000, 8, 8);
+  }
+
+  function guest(): void {
+    place(root.querySelector(".kt-guest")!, 0, 0, 400, 400);
+  }
+
+  function picks(): number {
+    return vi.mocked(audio.play).mock.calls.filter((c) => c[0] === "pick").length;
+  }
+
+  it("repaints replace dish handlers instead of piling them up, and dispose removes them", async () => {
+    const fry = tool("fry");
+    place(fry, 0, 0, 220, 160);
+    for (const n of root.querySelectorAll(".kt-tool:not(.kt-tool--fry), .kt-bin, .kt-guest")) place(n, 3000, 3000, 8, 8);
+    const apple = food("Яблоко");
+    place(apple, 0, 400, 80, 80);
+    drag(apple, { x: 80, y: 80 });
+    await vi.advanceTimersByTimeAsync(1700);
+    const cooked = fry.querySelector<HTMLElement>(".kt-dish")!;
+    place(root.querySelector(".kt-bin")!, 0, 0, 120, 120);
+    place(fry, 3000, 3000, 8, 8);
+    place(cooked, 0, 400, 60, 60);
+    drag(cooked, { x: 60, y: 60 });
+    expect(fry.querySelector(".kt-dish")).toBeNull();
+
+    const pear = food("Груша");
+    place(fry, 0, 0, 220, 160);
+    place(root.querySelector(".kt-bin")!, 3000, 3000, 8, 8);
+    place(pear, 0, 400, 80, 80);
+    drag(pear, { x: 80, y: 80 });
+    await vi.advanceTimersByTimeAsync(1700);
+    const dish = fry.querySelector<HTMLElement>(".kt-dish")!;
+    place(dish, 0, 400, 60, 60);
+    vi.mocked(audio.play).mockClear();
+    dish.dispatchEvent(pointer("pointerdown", 30, 430));
+    dish.dispatchEvent(pointer("pointercancel", 30, 430));
+    expect(picks()).toBe(1);
+
+    stop!();
+    stop = undefined;
+    vi.mocked(audio.play).mockClear();
+    dish.dispatchEvent(pointer("pointerdown", 30, 430));
+    expect(picks()).toBe(0);
+  });
+
+  it("a new ingredient cancels the busy blender timer instead of cooking early", async () => {
+    const blend = tool("blend");
+    place(blend, 0, 0, 200, 160);
+    for (const n of root.querySelectorAll(".kt-tool:not(.kt-tool--blend), .kt-bin, .kt-guest")) place(n, 3000, 3000, 8, 8);
+    const apple = food("Яблоко");
+    place(apple, 0, 400, 80, 80);
+    drag(apple, { x: 80, y: 80 });
+    blend.click();
+    expect(blend.classList.contains("is-busy")).toBe(true);
+    await vi.advanceTimersByTimeAsync(700);
+
+    const pear = food("Груша");
+    place(pear, 100, 400, 80, 80);
+    drag(pear, { x: 80, y: 80 });
+    expect(blend.classList.contains("is-busy")).toBe(false);
+    // The old 1500 ms timer must not finish the new contents at its own deadline.
+    await vi.advanceTimersByTimeAsync(1000);
+    expect([...blend.querySelectorAll(".kt-dish")].map((n) => n.getAttribute("aria-label"))).toEqual(["Яблоко", "Груша"]);
+    expect(blend.classList.contains("is-busy")).toBe(false);
+
+    blend.click();
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(blend.querySelector(".kt-dish")?.getAttribute("aria-label")).toBe("Коктейль");
+  });
+
+  it("blur, a hidden tab and pointercancel release a held drag without feeding", async () => {
+    guest();
+    parkTools();
+    const served = root.querySelector(".kt-served")!;
+    const apple = food("Яблоко");
+    place(apple, 0, 500, 90, 90);
+
+    apple.dispatchEvent(pointer("pointerdown", 45, 545));
+    apple.dispatchEvent(pointer("pointermove", 200, 200));
+    expect(apple.classList.contains("is-dragging")).toBe(true);
+    window.dispatchEvent(new Event("blur"));
+    expect(apple.classList.contains("is-dragging")).toBe(false);
+    expect(apple.style.transform).toBe("");
+    apple.dispatchEvent(pointer("pointerup", 200, 200));
+    expect(served.querySelector(".kt-dish")).toBeNull();
+
+    apple.dispatchEvent(pointer("pointerdown", 45, 545));
+    apple.dispatchEvent(pointer("pointermove", 200, 200));
+    setHidden(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    setHidden(false);
+    expect(apple.classList.contains("is-dragging")).toBe(false);
+    apple.dispatchEvent(pointer("pointerup", 200, 200));
+    expect(served.querySelector(".kt-dish")).toBeNull();
+
+    apple.dispatchEvent(pointer("pointerdown", 45, 545));
+    apple.dispatchEvent(pointer("pointermove", 200, 200));
+    apple.dispatchEvent(pointer("pointercancel", 200, 200));
+    expect(apple.classList.contains("is-dragging")).toBe(false);
+    apple.dispatchEvent(pointer("pointerup", 200, 200));
+    expect(served.querySelector(".kt-dish")).toBeNull();
+  });
+
+  it("a busy guest refuses a second dish, and switching guests clears the plate", async () => {
+    guest();
+    parkTools();
+    const served = root.querySelector(".kt-served")!;
+    const apple = food("Яблоко");
+    place(apple, 0, 500, 90, 90);
+    drag(apple, { x: 200, y: 200 });
+    expect(served.querySelector(".kt-dish")?.getAttribute("aria-label")).toBe("Яблоко");
+    const pear = food("Груша");
+    place(pear, 100, 500, 90, 90);
+    drag(pear, { x: 200, y: 200 });
+    expect(served.querySelector(".kt-dish")?.getAttribute("aria-label")).toBe("Яблоко");
+
+    await vi.advanceTimersByTimeAsync(900);
+    expect(root.querySelector(".kt-guest__fig")?.className).toContain("is-yum");
+    root.querySelector<HTMLButtonElement>('[data-id="mishka"]')!.click();
+    expect(served.querySelector(".kt-dish")).toBeNull();
+    expect(root.querySelector<HTMLImageElement>(".kt-guest__fig")?.alt).toBe("Мишка");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(served.querySelector(".kt-dish")).toBeNull();
+  });
+
+  it("the board answers Enter and Space from the keyboard, and Space never scrolls", async () => {
+    const cut = tool("cut");
+    place(cut, 0, 0, 220, 160);
+    for (const n of root.querySelectorAll(".kt-tool:not(.kt-tool--cut), .kt-bin, .kt-guest")) place(n, 3000, 3000, 8, 8);
+    const apple = food("Яблоко");
+    place(apple, 0, 400, 80, 80);
+    drag(apple, { x: 80, y: 80 });
+    cut.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    cut.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    const space = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
+    cut.dispatchEvent(space);
+    expect(space.defaultPrevented).toBe(true);
+    expect(cut.querySelector(".kt-dish")?.getAttribute("aria-label")).toBe("Нарезанное: яблоко");
+    expect(cut.querySelector(".kt-dish")?.classList.contains("is-cut")).toBe(true);
+  });
+
+  it("dispose guards async finds and pending timers after the kitchen is gone", async () => {
+    localStorage.setItem("ryzhik-igry:kuhnya:found", JSON.stringify(["ryzhik:yum"]));
+    stop!();
+    stop = undefined;
+    root.replaceChildren();
+    stop = mount(root);
+    const loadScore = root.querySelector<HTMLElement>(".list__score")!;
+    stop();
+    stop = undefined;
+    for (let i = 0; i < 30; i++) await Promise.resolve();
+    expect(loadScore.textContent).toBe("✦ 0/48");
+
+    root.replaceChildren();
+    stop = mount(root);
+    guest();
+    parkTools();
+    const apple = food("Яблоко");
+    place(apple, 0, 500, 90, 90);
+    drag(apple, { x: 200, y: 200 });
+    // Run the reaction timer without flushing the finds.add promise it starts.
+    vi.advanceTimersByTime(900);
+    const addScore = root.querySelector<HTMLElement>(".list__score")!;
+    stop();
+    stop = undefined;
+    for (let i = 0; i < 30; i++) await Promise.resolve();
+    expect(addScore.textContent).toBe("✦ 0/48");
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(document.querySelector(".kt-served .kt-dish")).toBeNull();
+  });
+
+  it("corrupt finds storage falls back to zero and shows the gentle hint", async () => {
+    localStorage.setItem("ryzhik-igry:kuhnya:found", "{bad json");
+    stop!();
+    stop = undefined;
+    root.replaceChildren();
+    stop = mount(root);
+    for (let i = 0; i < 30; i++) await Promise.resolve();
+    expect(root.querySelector(".list__score")?.textContent).toBe("✦ 0/48");
+    expect(root.querySelector(".hint")?.textContent).toContain("Положи еду");
+    await vi.advanceTimersByTimeAsync(4600);
+    expect(root.querySelector(".hint")).toBeNull();
+  });
+
+  it("a full tool asks to take the cooked dish first; the bin takes it away", async () => {
+    const fry = tool("fry");
+    place(fry, 0, 0, 220, 160);
+    for (const n of root.querySelectorAll(".kt-tool:not(.kt-tool--fry), .kt-bin, .kt-guest")) place(n, 3000, 3000, 8, 8);
+    const apple = food("Яблоко");
+    place(apple, 0, 400, 80, 80);
+    drag(apple, { x: 80, y: 80 });
+    await vi.advanceTimersByTimeAsync(1700);
+    const pear = food("Груша");
+    place(pear, 100, 400, 80, 80);
+    drag(pear, { x: 80, y: 80 });
+    expect(root.querySelector(".hint")?.textContent).toBe("Сначала забери готовое!");
+    expect(fry.querySelector(".kt-dish")?.getAttribute("aria-label")).toBe("Жареное: яблоко");
+    expect(root.querySelectorAll(".kt-food")).toHaveLength(14);
+
+    const cooked = fry.querySelector<HTMLElement>(".kt-dish")!;
+    place(root.querySelector(".kt-bin")!, 0, 0, 120, 120);
+    place(fry, 3000, 3000, 8, 8);
+    place(cooked, 0, 400, 60, 60);
+    drag(cooked, { x: 60, y: 60 });
+    expect(fry.querySelector(".kt-dish")).toBeNull();
+    expect(audio.play).toHaveBeenCalledWith("whoosh");
+  });
+});

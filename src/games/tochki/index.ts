@@ -225,6 +225,13 @@ function play(stage: HTMLElement, level: DotPicture, _index: number, api: PlayAp
   }
 
   scope.add(pointerTrack(svg, { down, move, up }));
+  // Alt-tab, an incoming call or a lost capture must not leave the finger
+  // «pressed»: without this the line keeps drawing after the touch is gone.
+  scope.listen(window, "blur", up);
+  scope.listen(document, "visibilitychange", () => {
+    if (document.hidden) up();
+  });
+  scope.listen(svg, "lostpointercapture", up);
 
   // When the child waits: the next dot wiggles and the hand draws the next line.
   api.setDemo(() => {
@@ -232,7 +239,7 @@ function play(stage: HTMLElement, level: DotPicture, _index: number, api: PlayAp
     const next = dotNodes[state.next]!;
     replayClass(next, "is-call");
     const prev = dotNodes[state.next - 1];
-    const core = (g: SVGGElement): Element => g.querySelector(".td-dot__core")!;
+    const core = (g: SVGGElement): Element => g.querySelector(".td-dot__ring")!;
     if (prev) showDrag(centre(core(prev)), centre(core(next)));
     else showTap(centre(core(next)));
   });

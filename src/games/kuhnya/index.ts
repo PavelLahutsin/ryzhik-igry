@@ -72,6 +72,7 @@ export function mount(root: HTMLElement): () => void {
     score.setAttribute("aria-label", `Найдено реакций: ${found} из ${all.length}`);
   };
   void finds.load().then((list) => {
+    if (scope.disposed) return;
     found = list.filter((id) => all.includes(id)).length;
     paintScore();
     if (list.length === 0) hint(view, "Положи еду на сковородку или в кастрюлю и угости гостя! Лишнее можно убрать в ведро.", 4200);
@@ -246,7 +247,7 @@ export function mount(root: HTMLElement): () => void {
     replayClass(fig, "is-chew");
     later(() => {
       void finds.add(`${who}:${r}`).then((isNew) => {
-        if (!isNew) return;
+        if (scope.disposed || !isNew) return;
         found++;
         paintScore();
         replayClass(score, "is-bump");
@@ -307,7 +308,7 @@ export function mount(root: HTMLElement): () => void {
   }
 
   // ------------------------------------------------ tools
-  type ToolRun = { op: Op; node: HTMLElement; slot: HTMLElement; contents: Dish[]; done: boolean; chops: number; timer: number };
+  type ToolRun = { op: Op; node: HTMLElement; slot: HTMLElement; contents: Dish[]; done: boolean; chops: number; timer: number; stops: Array<() => void> };
   const tools: ToolRun[] = TOOLS.map(({ op, name }) => {
     const slot = el("span", { class: "kt-tool__slot" });
     const node = el(
@@ -315,8 +316,10 @@ export function mount(root: HTMLElement): () => void {
       { class: `kt-tool kt-tool--${op}`, attrs: { role: "button", tabindex: "0", "aria-label": name, "data-op": op, "data-drop": "" } },
       [svgNode(TOOL_ART[op], "kt-tool__art"), slot, el("span", { class: "kt-tool__name", text: name })],
     );
-    return { op, node, slot, contents: [], done: false, chops: 0, timer: 0 };
+    return { op, node, slot, contents: [], done: false, chops: 0, timer: 0, stops: [] };
   });
+  // One cleanup per tool: repaints replace the dish handlers instead of piling up.
+  for (const t of tools) scope.add(() => t.stops.forEach((stop) => stop()));
   const bin = el(
     "button",
     {
@@ -336,12 +339,14 @@ export function mount(root: HTMLElement): () => void {
 
 
   function paintTool(t: ToolRun): void {
+    t.stops.forEach((stop) => stop());
+    t.stops = [];
     for (const n of t.slot.querySelectorAll(".kt-dish")) n.remove();
     t.contents.forEach((dish, i) => {
       const node = dishNode(dish);
       node.style.setProperty("--i", String(i));
       t.slot.append(node);
-      scope.add(
+      t.stops.push(
         draggable(node, {
           onStart: () => audio.play("pick"),
           // While the tool still works, a tap on the dish is a tap on the tool (chop, blend).
@@ -392,6 +397,9 @@ export function mount(root: HTMLElement): () => void {
       audio.play("miss");
       return false;
     }
+    // The old contents are gone: their cooking timer must not finish the new ones.
+    window.clearTimeout(t.timer);
+    t.node.classList.remove("is-busy");
     t.contents = next;
     t.done = false;
     t.chops = 0;
@@ -565,6 +573,31 @@ export function mount(root: HTMLElement): () => void {
       showDrag(centre(food), centre(target));
     }, 6000),
   );
+
+  // Alt-tab or an incoming call takes the finger away without a pointerup:
+  // cancel whatever is still held, so no piece stays stuck to the cursor.
+  const held = new Map<Element, number>();
+  const heldNode = (e: Event): Element | null => (e.target as Element).closest?.("[data-drag]") ?? null;
+  scope.listen<PointerEvent>(view, "pointerdown", (e) => {
+    const node = heldNode(e);
+    if (node && !held.has(node)) held.set(node, e.pointerId);
+  }, true);
+  const forget = (e: Event): void => {
+    const node = heldNode(e);
+    if (node) held.delete(node);
+  };
+  scope.listen(view, "pointerup", forget, true);
+  scope.listen(view, "pointercancel", forget, true);
+  const dropHeld = (): void => {
+    for (const [node, pointerId] of held) {
+      if (node.isConnected) node.dispatchEvent(Object.assign(new Event("pointercancel", { bubbles: true }), { pointerId }));
+    }
+    held.clear();
+  };
+  scope.listen(window, "blur", dropHeld);
+  scope.listen(document, "visibilitychange", () => {
+    if (document.hidden) dropHeld();
+  });
 
   return () => {
     scope.dispose();

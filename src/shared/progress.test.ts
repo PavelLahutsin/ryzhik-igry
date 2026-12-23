@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+/** @vitest-environment jsdom */
+import { describe, expect, it, vi } from "vitest";
 import type { PlatformStorage } from "./platform";
+import { localStorageWith } from "./platform/web";
 import { adoptLevels, emptyProgress, gameProgress, isUnlocked, isUnlockedInWorld, levelOpen, normalizeProgress, recordWin, totalStars } from "./progress";
 
 function memory(): PlatformStorage {
@@ -46,6 +48,81 @@ describe("shared progress", () => {
     await one.win("m1", 2);
     expect((await one.load()).stars).toEqual({ m1: 2 });
     expect((await gameProgress("teni", storage).load()).completed).toEqual([]);
+  });
+  it("two wins at once keep both levels and the best stars", async () => {
+    const storage = memory();
+    const one = gameProgress("mozaika", storage);
+    const two = gameProgress("mozaika", storage);
+    await Promise.all([one.win("m1", 2), two.win("m2", 3), one.win("m1", 3)]);
+    const p = await one.load();
+    expect(p.completed.sort()).toEqual(["m1", "m2"]);
+    expect(p.stars).toEqual({ m1: 3, m2: 3 });
+  });
+  it("a burst of wins on a slow storage loses no level and no star", async () => {
+    const data = new Map<string, unknown>();
+    const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 1));
+    const slow: PlatformStorage = {
+      async get<T>(key: string) {
+        await tick();
+        return (data.get(key) as T) ?? null;
+      },
+      async set<T>(key: string, value: T) {
+        await tick();
+        data.set(key, value);
+      },
+      async remove(key: string) {
+        data.delete(key);
+      },
+    };
+    const a = gameProgress("zveri", slow);
+    const b = gameProgress("zveri", slow);
+    const wins: Promise<unknown>[] = [];
+    for (let i = 0; i < 6; i++) {
+      wins.push(a.win(`z${i}`, (i % 3) + 1));
+      wins.push(b.win(`z${i}`, 3));
+    }
+    await Promise.all(wins);
+    const p = await a.load();
+    expect(p.completed.sort()).toEqual(["z0", "z1", "z2", "z3", "z4", "z5"]);
+    expect(p.stars).toEqual({ z0: 3, z1: 3, z2: 3, z3: 3, z4: 3, z5: 3 });
+  });
+  it("wins on different games do not wait for each other", async () => {
+    const storage = memory();
+    const [p, q] = await Promise.all([gameProgress("teni", storage).win("t1", 2), gameProgress("formy", storage).win("f1", 3)]);
+    expect(p.stars).toEqual({ t1: 2 });
+    expect(q.stars).toEqual({ f1: 3 });
+  });
+});
+
+describe("progress in localStorage: битые данные не ломают игру", () => {
+  const KEY = "ryzhik-igry:teni:progress";
+  it("broken JSON reads as empty progress and a win still saves", async () => {
+    localStorage.setItem(KEY, "{это не JSON");
+    const p = gameProgress("teni", localStorageWith("ryzhik-igry:"));
+    expect(await p.load()).toEqual(emptyProgress());
+    const next = await p.win("t1", 2);
+    expect(next).toEqual({ completed: ["t1"], stars: { t1: 2 } });
+    expect(await p.load()).toEqual({ completed: ["t1"], stars: { t1: 2 } });
+    localStorage.removeItem(KEY);
+  });
+  it("valid JSON of a wrong shape normalizes instead of crashing", async () => {
+    localStorage.setItem(KEY, JSON.stringify({ completed: "нет", stars: { a: "x", b: 7, c: -2 } }));
+    const p = gameProgress("teni", localStorageWith("ryzhik-igry:"));
+    expect(await p.load()).toEqual({ completed: [], stars: { b: 3 } });
+    localStorage.setItem(KEY, JSON.stringify("просто строка"));
+    expect(await p.load()).toEqual(emptyProgress());
+    localStorage.removeItem(KEY);
+  });
+  it("a full storage (quota) never crashes a win", async () => {
+    const p = gameProgress("teni", localStorageWith("ryzhik-igry:"));
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("quota");
+    });
+    try {
+      await expect(p.win("t1", 3)).resolves.toEqual({ completed: ["t1"], stars: { t1: 3 } });
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });
 

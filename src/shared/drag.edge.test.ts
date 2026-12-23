@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { draggable, freeDrag, pickedNode, pointerTrack, selectPiece, unpick } from "./drag";
+import { draggable, dropSelectedAt, freeDrag, pickedNode, pointerTrack, selectPiece, unpick } from "./drag";
 
 const pe = (type: string, pointerId: number, x = 0, y = 0): PointerEvent =>
   Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
@@ -196,6 +196,132 @@ describe("pointerTrack: dispose и чужой pointerId", () => {
   });
 });
 
+describe("прерывания: blur, скрытая вкладка, lostpointercapture", () => {
+  const hidden = (value: boolean): void => {
+    vi.spyOn(document, "hidden", "get").mockReturnValue(value);
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it("draggable: window blur посреди движения возвращает фигуру без onDrop и зовёт onCancel", () => {
+    const onDrop = vi.fn(() => true);
+    const onCancel = vi.fn();
+    const node = piece();
+    draggable(node, { onDrop, onCancel });
+    node.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    node.dispatchEvent(pe("pointermove", 1, 40, 30));
+    window.dispatchEvent(new Event("blur"));
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(node.classList.contains("is-dragging")).toBe(false);
+    expect(node.style.transform).toBe("");
+    // Повторные прерывания ничего не делают и не зовут onCancel снова.
+    window.dispatchEvent(new Event("blur"));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    // После прерывания тот же палец не завершает перетаскивание.
+    node.dispatchEvent(pe("pointerup", 1, 40, 30));
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+
+  it("draggable: скрытая вкладка прерывает перетаскивание, видимая — нет", () => {
+    const onDrop = vi.fn(() => true);
+    const onCancel = vi.fn();
+    const node = piece();
+    draggable(node, { onDrop, onCancel });
+    node.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    node.dispatchEvent(pe("pointermove", 1, 40, 30));
+    hidden(false);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(node.classList.contains("is-dragging")).toBe(true);
+    hidden(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(node.classList.contains("is-dragging")).toBe(false);
+    expect(node.style.transform).toBe("");
+  });
+
+  it("draggable: lostpointercapture посреди движения возвращает фигуру без onDrop", () => {
+    const onDrop = vi.fn(() => true);
+    const onCancel = vi.fn();
+    const node = piece();
+    draggable(node, { onDrop, onCancel });
+    node.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    node.dispatchEvent(pe("pointermove", 1, 40, 30));
+    node.dispatchEvent(pe("lostpointercapture", 1));
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(node.classList.contains("is-dragging")).toBe(false);
+    expect(node.style.transform).toBe("");
+    // Чужой lostpointercapture не трогает активное перетаскивание.
+    node.dispatchEvent(pe("pointerdown", 2, 0, 0));
+    node.dispatchEvent(pe("lostpointercapture", 3));
+    expect(node.classList.contains("is-dragging")).toBe(true);
+  });
+
+  it("draggable: pointercancel зовёт onCancel, dispose посреди движения — тоже", () => {
+    const onCancel = vi.fn();
+    const a = piece();
+    draggable(a, { onDrop: () => true, onCancel });
+    a.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    a.dispatchEvent(pe("pointercancel", 1));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    const b = piece();
+    const dispose = draggable(b, { onDrop: () => true, onCancel });
+    b.dispatchEvent(pe("pointerdown", 2, 0, 0));
+    dispose();
+    expect(onCancel).toHaveBeenCalledTimes(2);
+    expect(b.classList.contains("is-dragging")).toBe(false);
+  });
+
+  it("freeDrag: blur посреди движения не вызывает onDrop/onTap и снимает is-dragging", () => {
+    const onDrop = vi.fn();
+    const onTap = vi.fn();
+    const onCancel = vi.fn();
+    const node = piece();
+    freeDrag(node, { onDrop, onTap, onCancel });
+    node.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    node.dispatchEvent(pe("pointermove", 1, 40, 0));
+    window.dispatchEvent(new Event("blur"));
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(onTap).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(node.classList.contains("is-dragging")).toBe(false);
+    expect(node.style.transform).toBe("");
+  });
+
+  it("pointerTrack: blur завершает касание как pointercancel, dispose — нет", () => {
+    const up = vi.fn();
+    const node = piece();
+    const stop = pointerTrack(node, { down: () => {}, move: () => {}, up });
+    node.dispatchEvent(pe("pointerdown", 1));
+    window.dispatchEvent(new Event("blur"));
+    expect(up).toHaveBeenCalledTimes(1);
+    expect(up.mock.calls[0]![0].type).toBe("pointercancel");
+    expect(up.mock.calls[0]![0].pointerId).toBe(1);
+    stop();
+    // dispose посреди касания не вызывает up и не оставляет слушателей.
+    const other = piece();
+    const stopOther = pointerTrack(other, { down: () => {}, move: () => {}, up });
+    other.dispatchEvent(pe("pointerdown", 2));
+    stopOther();
+    window.dispatchEvent(new Event("blur"));
+    expect(up).toHaveBeenCalledTimes(1);
+  });
+
+  it("tap-tap: blur снимает выбор и слушатели на document", () => {
+    const onDrop = vi.fn(() => true);
+    const node = piece();
+    draggable(node, { onDrop });
+    expect(selectPiece(node)).toBe(true);
+    window.dispatchEvent(new Event("blur"));
+    expect(pickedNode()).toBeNull();
+    expect(node.classList.contains("is-selected")).toBe(false);
+    document.body.dispatchEvent(pe("pointerdown", 1, 10, 10));
+    document.body.dispatchEvent(pe("pointerup", 1, 10, 10));
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+});
+
 describe("tap-tap: таймеры и мультитач", () => {
   it("тап-дроп вызывает onDrop, съедает следующий click и убирает ловушку через 400 мс", () => {
     vi.useFakeTimers();
@@ -247,5 +373,348 @@ describe("tap-tap: таймеры и мультитач", () => {
     expect(onDrop).not.toHaveBeenCalled();
     expect(pickedNode()).toBeNull();
     expect(node.classList.contains("is-selected")).toBe(false);
+  });
+});
+
+describe("прерывания: идемпотентность и уборка слушателей", () => {
+  const hidden = (value: boolean): void => {
+    vi.spyOn(document, "hidden", "get").mockReturnValue(value);
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it("draggable: все прерывания подряд зовут onCancel ровно один раз", () => {
+    const onDrop = vi.fn(() => true);
+    const onCancel = vi.fn();
+    const node = piece();
+    draggable(node, { onDrop, onCancel });
+    node.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    node.dispatchEvent(pe("pointermove", 1, 40, 30));
+    window.dispatchEvent(new Event("blur"));
+    hidden(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    node.dispatchEvent(pe("lostpointercapture", 1));
+    node.dispatchEvent(pe("pointercancel", 1, 40, 30));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(node.classList.contains("is-dragging")).toBe(false);
+    expect(node.style.transform).toBe("");
+  });
+
+  it("draggable: после обычного pointerup прерывания больше не зовут onCancel", () => {
+    const onCancel = vi.fn();
+    const node = piece();
+    draggable(node, { onDrop: () => true, onCancel });
+    node.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    node.dispatchEvent(pe("pointermove", 1, 40, 0));
+    node.dispatchEvent(pe("pointerup", 1, 40, 0));
+    window.dispatchEvent(new Event("blur"));
+    hidden(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    node.dispatchEvent(pe("lostpointercapture", 1));
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it("draggable: слушатели прерываний снимаются и после drop, и после abort", () => {
+    const node = piece();
+    const addWin = vi.spyOn(window, "addEventListener");
+    const remWin = vi.spyOn(window, "removeEventListener");
+    const addDoc = vi.spyOn(document, "addEventListener");
+    const remDoc = vi.spyOn(document, "removeEventListener");
+    const addNode = vi.spyOn(node, "addEventListener");
+    const remNode = vi.spyOn(node, "removeEventListener");
+    const balanced = (): void => {
+      const count = (calls: unknown[][], type: string): number => calls.filter((c) => c[0] === type).length;
+      expect(count(remWin.mock.calls, "blur")).toBe(count(addWin.mock.calls, "blur"));
+      expect(count(remDoc.mock.calls, "visibilitychange")).toBe(count(addDoc.mock.calls, "visibilitychange"));
+      expect(count(remNode.mock.calls, "lostpointercapture")).toBe(count(addNode.mock.calls, "lostpointercapture"));
+    };
+    const dispose = draggable(node, { onDrop: () => true });
+    node.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    node.dispatchEvent(pe("pointermove", 1, 40, 0));
+    node.dispatchEvent(pe("pointerup", 1, 40, 0));
+    balanced();
+    node.dispatchEvent(pe("pointerdown", 2, 0, 0));
+    window.dispatchEvent(new Event("blur"));
+    balanced();
+    dispose();
+    balanced();
+  });
+
+  it("draggable: dispose посреди движения зовёт onCancel один раз, дальше прерывания молчат", () => {
+    const onCancel = vi.fn();
+    const node = piece();
+    const dispose = draggable(node, { onDrop: () => true, onCancel });
+    node.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    node.dispatchEvent(pe("pointermove", 1, 30, 20));
+    dispose();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(node.classList.contains("is-dragging")).toBe(false);
+    expect(node.style.transform).toBe("");
+    window.dispatchEvent(new Event("blur"));
+    hidden(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    node.dispatchEvent(pe("lostpointercapture", 1));
+    node.dispatchEvent(pe("pointercancel", 1));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("freeDrag: pointercancel зовёт onCancel и не оставляет is-dragging", () => {
+    const onDrop = vi.fn();
+    const onTap = vi.fn();
+    const onCancel = vi.fn();
+    const node = piece();
+    freeDrag(node, { onDrop, onTap, onCancel });
+    node.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    node.dispatchEvent(pe("pointermove", 1, 40, 0));
+    node.dispatchEvent(pe("pointercancel", 1, 40, 0));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(onTap).not.toHaveBeenCalled();
+    expect(node.classList.contains("is-dragging")).toBe(false);
+    expect(node.style.transform).toBe("");
+  });
+
+  it("freeDrag: lostpointercapture своего пальца прерывает, чужого — нет", () => {
+    const onCancel = vi.fn();
+    const onDrop = vi.fn();
+    const node = piece();
+    freeDrag(node, { onDrop, onCancel });
+    node.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    node.dispatchEvent(pe("pointermove", 1, 40, 0));
+    node.dispatchEvent(pe("lostpointercapture", 2));
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(node.classList.contains("is-dragging")).toBe(true);
+    node.dispatchEvent(pe("lostpointercapture", 1));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(node.classList.contains("is-dragging")).toBe(false);
+    expect(node.style.transform).toBe("");
+    node.dispatchEvent(pe("pointerup", 1, 40, 0));
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+
+  it("freeDrag: скрытая вкладка прерывает, видимая — нет", () => {
+    const onCancel = vi.fn();
+    const onDrop = vi.fn();
+    const onTap = vi.fn();
+    const node = piece();
+    freeDrag(node, { onDrop, onTap, onCancel });
+    node.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    node.dispatchEvent(pe("pointermove", 1, 40, 0));
+    hidden(false);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(node.classList.contains("is-dragging")).toBe(true);
+    hidden(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(onTap).not.toHaveBeenCalled();
+    expect(node.classList.contains("is-dragging")).toBe(false);
+    expect(node.style.transform).toBe("");
+  });
+
+  it("freeDrag: все прерывания подряд и dispose зовут onCancel ровно один раз", () => {
+    const onCancel = vi.fn();
+    const node = piece();
+    const dispose = freeDrag(node, { onDrop: () => {}, onCancel });
+    node.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    node.dispatchEvent(pe("pointermove", 1, 40, 0));
+    window.dispatchEvent(new Event("blur"));
+    hidden(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    node.dispatchEvent(pe("lostpointercapture", 1));
+    node.dispatchEvent(pe("pointercancel", 1));
+    dispose();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(node.classList.contains("is-dragging")).toBe(false);
+    expect(node.style.transform).toBe("");
+  });
+
+  it("freeDrag: dispose посреди движения зовёт onCancel, после него слушатели молчат", () => {
+    const onCancel = vi.fn();
+    const onDrop = vi.fn();
+    const onTap = vi.fn();
+    const node = piece();
+    const dispose = freeDrag(node, { onDrop, onTap, onCancel });
+    node.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    node.dispatchEvent(pe("pointermove", 1, 40, 0));
+    dispose();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(node.classList.contains("is-dragging")).toBe(false);
+    expect(node.style.transform).toBe("");
+    window.dispatchEvent(new Event("blur"));
+    node.dispatchEvent(pe("pointerup", 1, 40, 0));
+    node.dispatchEvent(pe("pointerdown", 2, 0, 0));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(onTap).not.toHaveBeenCalled();
+    expect(node.classList.contains("is-dragging")).toBe(false);
+  });
+
+  it("pointerTrack: lostpointercapture своего пальца завершает касание синтетическим pointercancel", () => {
+    const up = vi.fn();
+    const node = piece();
+    pointerTrack(node, { down: () => {}, move: () => {}, up });
+    node.dispatchEvent(pe("pointerdown", 7));
+    node.dispatchEvent(pe("lostpointercapture", 8));
+    expect(up).not.toHaveBeenCalled();
+    node.dispatchEvent(pe("lostpointercapture", 7));
+    expect(up).toHaveBeenCalledTimes(1);
+    expect(up.mock.calls[0]![0].type).toBe("pointercancel");
+    expect(up.mock.calls[0]![0].pointerId).toBe(7);
+    window.dispatchEvent(new Event("blur"));
+    node.dispatchEvent(pe("lostpointercapture", 7));
+    expect(up).toHaveBeenCalledTimes(1);
+  });
+
+  it("pointerTrack: скрытая вкладка завершает касание синтетическим pointercancel, видимая — нет", () => {
+    const up = vi.fn();
+    const node = piece();
+    pointerTrack(node, { down: () => {}, move: () => {}, up });
+    node.dispatchEvent(pe("pointerdown", 3));
+    hidden(false);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(up).not.toHaveBeenCalled();
+    hidden(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(up).toHaveBeenCalledTimes(1);
+    expect(up.mock.calls[0]![0].type).toBe("pointercancel");
+    expect(up.mock.calls[0]![0].pointerId).toBe(3);
+    window.dispatchEvent(new Event("blur"));
+    expect(up).toHaveBeenCalledTimes(1);
+  });
+
+  it("pointerTrack: pointercancel от браузера доходит до up, после него прерывания молчат", () => {
+    const up = vi.fn();
+    const node = piece();
+    pointerTrack(node, { down: () => {}, move: () => {}, up });
+    node.dispatchEvent(pe("pointerdown", 1));
+    node.dispatchEvent(pe("pointercancel", 1));
+    expect(up).toHaveBeenCalledTimes(1);
+    expect(up.mock.calls[0]![0].type).toBe("pointercancel");
+    window.dispatchEvent(new Event("blur"));
+    hidden(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(up).toHaveBeenCalledTimes(1);
+  });
+
+  it("tap-tap: скрытая вкладка снимает выбор и слушатели, видимая — нет", () => {
+    const onDrop = vi.fn(() => true);
+    const node = piece();
+    draggable(node, { onDrop });
+    expect(selectPiece(node)).toBe(true);
+    hidden(false);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(pickedNode()).toBe(node);
+    hidden(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(pickedNode()).toBeNull();
+    expect(node.classList.contains("is-selected")).toBe(false);
+    document.body.dispatchEvent(pe("pointerdown", 1, 10, 10));
+    document.body.dispatchEvent(pe("pointerup", 1, 10, 10));
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+});
+
+describe("dropSelectedAt: клавиатурный дроп", () => {
+  it("без выбранной фигуры возвращает false и ничего не делает", () => {
+    const onDrop = vi.fn(() => true);
+    const node = piece();
+    draggable(node, { onDrop });
+    expect(dropSelectedAt({ x: 10, y: 20 })).toBe(false);
+    expect(onDrop).not.toHaveBeenCalled();
+  });
+
+  it("бросает выбранную фигуру в точку через тот же onDrop и снимает выбор", () => {
+    const onDrop = vi.fn(() => true);
+    const node = piece();
+    draggable(node, { onDrop });
+    expect(selectPiece(node)).toBe(true);
+    expect(dropSelectedAt({ x: 120, y: 80 })).toBe(true);
+    expect(onDrop).toHaveBeenCalledWith({ x: 120, y: 80 });
+    expect(pickedNode()).toBeNull();
+    expect(node.classList.contains("is-selected")).toBe(false);
+    expect(node.style.transform).toBe("");
+    expect(dropSelectedAt({ x: 0, y: 0 })).toBe(false);
+    expect(onDrop).toHaveBeenCalledTimes(1);
+  });
+
+  it("неверный дроп возвращает фигуру без выбора, как тап-тап", () => {
+    vi.useFakeTimers();
+    const onDrop = vi.fn(() => false as const);
+    const node = piece();
+    draggable(node, { onDrop });
+    expect(selectPiece(node)).toBe(true);
+    expect(dropSelectedAt({ x: 50, y: 50 })).toBe(true);
+    expect(onDrop).toHaveBeenCalledWith({ x: 50, y: 50 });
+    expect(pickedNode()).toBeNull();
+    expect(node.style.transform).toBe("");
+    vi.advanceTimersByTime(500);
+  });
+
+  it("дроп в пустое место мягко возвращает фигуру (is-nope)", () => {
+    vi.useFakeTimers();
+    const node = piece();
+    draggable(node, { onDrop: () => "none" });
+    expect(selectPiece(node)).toBe(true);
+    expect(dropSelectedAt({ x: 5, y: 5 })).toBe(true);
+    expect(node.classList.contains("is-nope")).toBe(true);
+    vi.advanceTimersByTime(450);
+    expect(node.classList.contains("is-nope")).toBe(false);
+    expect(pickedNode()).toBeNull();
+  });
+});
+
+describe("захват указателя может не удаться", () => {
+  it("draggable: setPointerCapture бросает — перетаскивание всё равно работает", () => {
+    const node = piece();
+    node.setPointerCapture = vi.fn(() => {
+      throw new Error("pointer gone");
+    });
+    const onDrop = vi.fn(() => true);
+    draggable(node, { onDrop });
+    node.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    expect(node.classList.contains("is-dragging")).toBe(true);
+    node.dispatchEvent(pe("pointermove", 1, 40, 0));
+    node.dispatchEvent(pe("pointerup", 1, 40, 0));
+    expect(onDrop).toHaveBeenCalledTimes(1);
+  });
+
+  it("freeDrag и pointerTrack переживают отказ захвата", () => {
+    const a = piece();
+    a.setPointerCapture = vi.fn(() => {
+      throw new Error("pointer gone");
+    });
+    const onDrop = vi.fn();
+    freeDrag(a, { onDrop });
+    a.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    a.dispatchEvent(pe("pointermove", 1, 30, 0));
+    a.dispatchEvent(pe("pointerup", 1, 30, 0));
+    expect(onDrop).toHaveBeenCalledTimes(1);
+    const b = piece();
+    b.setPointerCapture = vi.fn(() => {
+      throw new Error("pointer gone");
+    });
+    const up = vi.fn();
+    pointerTrack(b, { down: () => {}, move: () => {}, up });
+    b.dispatchEvent(pe("pointerdown", 1));
+    b.dispatchEvent(pe("pointerup", 1));
+    expect(up).toHaveBeenCalledTimes(1);
+  });
+
+  it("releasePointerCapture бросает при прерывании — abort не падает", () => {
+    const node = piece();
+    node.setPointerCapture = vi.fn();
+    node.hasPointerCapture = vi.fn(() => true);
+    node.releasePointerCapture = vi.fn(() => {
+      throw new Error("pointer gone");
+    });
+    const onCancel = vi.fn();
+    draggable(node, { onDrop: () => true, onCancel });
+    node.dispatchEvent(pe("pointerdown", 1, 0, 0));
+    expect(() => window.dispatchEvent(new Event("blur"))).not.toThrow();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(node.classList.contains("is-dragging")).toBe(false);
+    expect(node.style.transform).toBe("");
   });
 });

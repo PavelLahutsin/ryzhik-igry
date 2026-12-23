@@ -76,4 +76,55 @@ describe("bootWhenReady", () => {
     expect(host.classList.contains("is-booting")).toBe(false);
     expect(host.querySelector(".boot")).toBeNull();
   });
+
+  it("a failing extra wait still uncovers the host and never rejects", async () => {
+    const host = document.body.appendChild(document.createElement("div"));
+    host.innerHTML = '<img src="/fox.webp">';
+    const done = bootWhenReady(host, [], Promise.reject(new Error("broken file")));
+    await expect(done).resolves.toBeUndefined();
+    expect(host.classList.contains("is-booting")).toBe(false);
+    expect(host.getAttribute("aria-busy")).toBeNull();
+    expect(host.querySelector(".boot")).toBeNull();
+  });
+
+  it("a failing extra wait escapes no unhandled rejection when the caller never awaits", async () => {
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    try {
+      const host = document.body.appendChild(document.createElement("div"));
+      host.innerHTML = '<img src="/fox.webp">';
+      // Так делает список уровней: берёт только stop, сам промис не ждёт.
+      bootWhenReady(host, [], Promise.reject(new Error("broken file")));
+      await new Promise((r) => setTimeout(r, 20));
+      expect(unhandled).not.toHaveBeenCalled();
+      expect(host.classList.contains("is-booting")).toBe(false);
+      expect(host.getAttribute("aria-busy")).toBeNull();
+      expect(host.querySelector(".boot")).toBeNull();
+    } finally {
+      process.off("unhandledRejection", unhandled);
+    }
+  });
+
+  it("stop() uncovers the host even while the extra wait is still pending, and a late failure changes nothing", async () => {
+    vi.useFakeTimers();
+    const host = document.body.appendChild(document.createElement("div"));
+    host.innerHTML = '<img src="/fox.webp">';
+    let fail: (error: Error) => void = () => {};
+    const also = new Promise<unknown>((_, reject) => {
+      fail = reject;
+    });
+    const done = bootWhenReady(host, [], also);
+    expect(host.classList.contains("is-booting")).toBe(true);
+    expect(host.getAttribute("aria-busy")).toBe("true");
+    await vi.advanceTimersByTimeAsync(200);
+    expect(host.querySelector(".boot")).not.toBeNull();
+    done.stop();
+    expect(host.classList.contains("is-booting")).toBe(false);
+    expect(host.getAttribute("aria-busy")).toBeNull();
+    expect(host.querySelector(".boot")).toBeNull();
+    fail(new Error("late failure"));
+    await expect(done).resolves.toBeUndefined();
+    expect(host.classList.contains("is-booting")).toBe(false);
+    expect(host.getAttribute("aria-busy")).toBeNull();
+  });
 });

@@ -27,12 +27,13 @@ export function mount(root: HTMLElement): () => void {
   };
   paint();
   void finds.load().then((list) => {
+    if (scope.disposed) return;
     found = list.filter((id) => allFinds().includes(id)).length;
     paint();
   });
   const heard = (key: string): void => {
     void finds.add(key).then((isNew) => {
-      if (!isNew) return;
+      if (scope.disposed || !isNew) return;
       found++;
       paint();
       replayClass(score, "is-bump");

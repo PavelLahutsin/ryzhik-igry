@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * v22: «Нажми и послушай» — with the music on the animals were drowned out,
@@ -46,6 +46,8 @@ class FakeContext {
   currentTime = 1;
   sampleRate = 8000;
   destination = new FakeNode();
+  /** Появляется только в тесте маршрутизации: без него дорожка живёт своим volume. */
+  createMediaElementSource?: (el: unknown) => FakeNode;
   constructor() {
     FakeContext.last = this;
   }
@@ -174,5 +176,83 @@ describe("recorded object sounds (sfx)", () => {
     const targets = musicOut.gain.calls.filter((c) => c[0] === "target").map((c) => c[1]);
     expect(targets[0]).toBe(DUCK_FX);
     expect(targets.at(-1)).toBe(1);
+  });
+});
+
+/**
+ * Дорожка вне WebAudio (нет маршрутизации): её громкость приглушается и
+ * возвращается по таймеру. Новый duck отменяет старый таймер, а маршрутизированная
+ * дорожка (громкость в WebAudio) не трогается вовсе.
+ */
+class FakeAudio {
+  static all: FakeAudio[] = [];
+  volume = 1;
+  loop = false;
+  paused = true;
+  constructor(public src: string) {
+    FakeAudio.all.push(this);
+  }
+  setAttribute(): void {}
+  play(): Promise<void> {
+    this.paused = false;
+    return Promise.resolve();
+  }
+  pause(): void {
+    this.paused = true;
+  }
+  addEventListener(): void {}
+}
+
+const TRACK_VOLUME = 0.22;
+const musicTrack = (): FakeAudio => FakeAudio.all.find((a) => a.src.includes("audio/music"))!;
+
+describe("duck: таймер громкости дорожки вне WebAudio", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("window", {
+      AudioContext: FakeContext,
+      location: { search: "", hash: "" },
+      setInterval: () => 0,
+      setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
+      clearTimeout: (id: number) => clearTimeout(id),
+    });
+    vi.stubGlobal("document", { hidden: false });
+    vi.stubGlobal("Audio", FakeAudio);
+    // Записанная музыка есть (m03), контекст уже бежит: дорожка создаётся, но не маршрутизируется.
+    audio.setTheme("teni");
+    audio.unlock();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("более поздний долгий duck отменяет ранний короткий таймер", () => {
+    const t = musicTrack();
+    expect(t.volume).toBeCloseTo(TRACK_VOLUME);
+    audio.play("meow", "toy"); // duck на 1.1 с
+    expect(t.volume).toBeCloseTo(TRACK_VOLUME * DUCK_FX);
+    vi.advanceTimersByTime(500);
+    audio.play("woof", "toy"); // новый duck на 1.1 с от текущего момента
+    vi.advanceTimersByTime(700); // 1200 мс: первый таймер (1100 мс) уже сгорел бы
+    expect(t.volume).toBeLessThan(TRACK_VOLUME * 0.9); // всё ещё приглушена
+    vi.advanceTimersByTime(500); // 1700 мс: второй таймер (500 + 1100) сгорел
+    expect(t.volume).toBeCloseTo(TRACK_VOLUME);
+  });
+
+  it("маршрутизированная дорожка не трогается ни таймером, ни новым duck", () => {
+    const t = musicTrack();
+    audio.play("frog", "toy"); // duck: громкость вниз, таймер восстановления висит
+    expect(t.volume).toBeCloseTo(TRACK_VOLUME * DUCK_FX);
+    // WebAudio забирает дорожку себе: её громкость живёт в gain, элемент держит 1.
+    FakeContext.last!.createMediaElementSource = () => new FakeNode();
+    audio.unlock(); // syncMusic → routeTrack
+    expect(t.volume).toBe(1);
+    vi.advanceTimersByTime(1200); // старый таймер сгорает — громкость не трогает
+    expect(t.volume).toBe(1);
+    audio.play("meow", "toy"); // duck при маршрутизированной дорожке
+    expect(t.volume).toBe(1);
+    vi.advanceTimersByTime(1500);
+    expect(t.volume).toBe(1);
   });
 });

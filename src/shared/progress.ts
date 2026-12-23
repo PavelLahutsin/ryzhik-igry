@@ -55,12 +55,27 @@ export function gameProgress(gameId: string, storage: PlatformStorage = platform
       return normalizeProgress(await storage.get<unknown>(key));
     },
     async win(levelId: string, stars: number): Promise<Progress> {
-      const next = recordWin(normalizeProgress(await storage.get<unknown>(key)), levelId, stars);
-      await storage.set(key, next);
-      return next;
+      // Wins on the same key run one after another: two fast wins must never
+      // read the same old progress and overwrite each other's stars.
+      let queue = winQueues.get(storage);
+      if (!queue) {
+        queue = new Map();
+        winQueues.set(storage, queue);
+      }
+      const prev = queue.get(key) ?? Promise.resolve();
+      const job = prev.then(async () => {
+        const next = recordWin(normalizeProgress(await storage.get<unknown>(key)), levelId, stars);
+        await storage.set(key, next);
+        return next;
+      });
+      queue.set(key, job.catch(() => undefined));
+      return job;
     },
   };
 }
+
+/** The last win of each key, per storage: the next win waits for it. */
+const winQueues = new WeakMap<PlatformStorage, Map<string, Promise<unknown>>>();
 
 /**
  * Levels that moved to another game keep their stars: the first time the new

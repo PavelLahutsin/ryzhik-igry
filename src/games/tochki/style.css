@@ -313,6 +313,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .td-dot.is-next .td-dot__halo,
+  .td-dot.is-call .td-dot__halo,
+  .td-dot.is-hint .td-dot__halo,
   .td-rays,
   .td-spark,
   .td-confetti,
