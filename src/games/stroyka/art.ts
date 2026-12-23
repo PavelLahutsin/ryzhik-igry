@@ -1,4 +1,13 @@
 import type { ColorId, Piece } from "./logic";
+import type { Plan } from "./meta";
+
+/** Put a piece node into its plan cell (percentages of the board). */
+export function place(node: HTMLElement, plan: Pick<Plan, "cols" | "rows">, s: Pick<Piece, "x" | "y" | "w" | "h">): void {
+  node.style.left = `${(s.x / plan.cols) * 100}%`;
+  node.style.top = `${(s.y / plan.rows) * 100}%`;
+  node.style.width = `${(s.w / plan.cols) * 100}%`;
+  node.style.height = `${(s.h / plan.rows) * 100}%`;
+}
 
 /** Big toy blocks, drawn in code: 100 units per plan cell. */
 const INK = "#3b2e25";

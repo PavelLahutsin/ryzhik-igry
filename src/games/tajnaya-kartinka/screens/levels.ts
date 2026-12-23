@@ -5,6 +5,7 @@ import { loadProgress, type Progress } from "../storage";
 import { bootWhenReady } from "../../../shared/preload";
 import { el } from "../ui/dom";
 import { starRow } from "../ui/icons";
+import { toolbar } from "../ui/toolbar";
 
 export function renderLevels(root: HTMLElement): () => void {
   const list = el("div", { class: "worlds" });
@@ -108,18 +109,3 @@ function levelCard(level: Level, progress: Progress): HTMLElement {
   );
 }
 
-export function toolbar(title: string, onBack: () => void, extra?: HTMLElement): HTMLElement {
-  return el("header", { class: "toolbar" }, [
-    el(
-      "button",
-      {
-        class: "btn btn--back",
-        attrs: { type: "button", "aria-label": "Назад" },
-        on: { click: onBack },
-      },
-      [el("span", { attrs: { "aria-hidden": "true" }, text: "←" })],
-    ),
-    el("h1", { class: "toolbar__title", text: title }),
-    extra ?? el("span", { class: "toolbar__spacer" }),
-  ]);
-}

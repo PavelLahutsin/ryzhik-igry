@@ -1,4 +1,5 @@
-import { ITEM_KINDS, type GameConfig, type ItemKind } from "../game/engine";
+import type { GameConfig } from "../game/engine";
+import { ITEM_KINDS, type ItemKind } from "../game/kinds";
 import levelsJson from "./levels.json";
 
 /** Every level picture in src/shared/assets/levels, bundled by Vite. */

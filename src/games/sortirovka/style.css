@@ -11,6 +11,23 @@
   font-size: clamp(14px, 2.2vh, 18px);
 }
 
+/* A lazy pack that failed to load: one big «try again» button. */
+.so-load {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  align-content: center;
+}
+
+/* A lazy pack still on its way: a short, quiet line. */
+.so-wait {
+  margin: 0;
+  padding: 24px 0;
+  text-align: center;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
 .so-baskets {
   display: grid;
   grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
@@ -136,7 +153,7 @@
 
 .so-item {
   position: relative;
-  width: min(22vw, 12vh, 104px);
+  width: max(44px, min(22vw, 12vh, 104px));
   aspect-ratio: 1;
   border-radius: 20px;
   background: var(--surface);
@@ -199,7 +216,7 @@
     width: min(100%, 18vh, 130px);
   }
   .so-item {
-    width: min(14vw, 18vh, 90px);
+    width: max(44px, min(14vw, 18vh, 90px));
   }
 }
 
@@ -284,6 +301,6 @@
     gap: 8px;
   }
   .so-baskets--4 ~ .so-table .so-item {
-    width: min(20vw, 10vh, 80px);
+    width: max(44px, min(20vw, 10vh, 80px));
   }
 }

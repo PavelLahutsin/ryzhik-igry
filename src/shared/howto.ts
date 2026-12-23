@@ -1,7 +1,8 @@
 import { audio } from "./audio";
 import { character } from "./assets";
 import { el } from "./dom";
-import { HOWTO, type Art, type Step } from "./howto-data";
+import { HOWTO_CARDS as HOWTO } from "./howto-cards";
+import type { Art, Step } from "./howto-data";
 import { OBJECTS } from "./objects";
 import { loadSeen, markSeen } from "./seen";
 import { reducedMotion } from "./style";

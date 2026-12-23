@@ -156,6 +156,34 @@ it("быстрые повторные тапы не дают больше трё
   expect(root.querySelectorAll(".btn--play")).toHaveLength(1);
 });
 
+it("кнопки «↻ Ещё раз» и 🔊 — type=button, подсказка победы — aria-live=polite", async () => {
+  await openMode("build");
+  const prompt = root.querySelectorAll(".zm-note")[0]!;
+  expect(prompt.getAttribute("aria-live")).toBe("polite");
+  const sound = root.querySelector<HTMLButtonElement>('[aria-label="Повтори подсказку"]')!;
+  expect(sound.getAttribute("type")).toBe("button");
+  for (let i = 0; i < 3; i++) target().click();
+  const next = root.querySelector<HTMLButtonElement>(".btn--play")!;
+  expect(next.textContent).toContain("Ещё раз");
+  expect(next.getAttribute("type")).toBe("button");
+  expect(prompt.getAttribute("aria-live")).toBe("polite");
+  expect(prompt.textContent).toBe("Получилось!");
+});
+
+it("удержание Enter/Space не даёт повторных тапов: repeat отменяется, свежее нажатие — нет", async () => {
+  await openMode("build");
+  const ball = target();
+  for (const key of ["Enter", " "]) {
+    const repeat = new KeyboardEvent("keydown", { key, repeat: true, bubbles: true, cancelable: true });
+    ball.dispatchEvent(repeat);
+    expect(repeat.defaultPrevented).toBe(true);
+    const fresh = new KeyboardEvent("keydown", { key, repeat: false, bubbles: true, cancelable: true });
+    ball.dispatchEvent(fresh);
+    expect(fresh.defaultPrevented).toBe(false);
+  }
+  expect(counter()).toBe("○ ○ ○");
+});
+
 it("stop() снимает роутер: смена хэша после выхода не рисует игру и не звучит", async () => {
   await openMode("build");
   stop!();

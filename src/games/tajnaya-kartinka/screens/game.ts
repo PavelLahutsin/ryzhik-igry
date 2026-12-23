@@ -11,7 +11,7 @@ import { confirmLeave } from "../../../shared/ui";
 import { markCompleted } from "../storage";
 import { el } from "../ui/dom";
 import { iconCanvas } from "../ui/icons";
-import { toolbar } from "./levels";
+import { toolbar } from "../ui/toolbar";
 
 const ITEM_NOTE: Record<ItemKind, string> = {
   heart: "Сердечко!",
@@ -316,8 +316,14 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
   const onDown = (event: PointerEvent): void => {
     audio.unlock();
     if (!picturesReady || game.won || game.failed || game.paused) return;
+    // One finger leads: a second touch must not steal the drag mid-path.
+    if (pointerId !== null) return;
     pointerId = event.pointerId;
-    canvas.setPointerCapture(event.pointerId);
+    try {
+      canvas.setPointerCapture(event.pointerId);
+    } catch {
+      // the pointer is already gone: the drag still works without capture
+    }
     point(event);
     event.preventDefault();
   };
@@ -334,6 +340,13 @@ export function renderGame(root: HTMLElement, levelId: string): () => void {
   // A lost capture, a blurred window or a hidden tab never delivers keyup /
   // pointerup: drop the held direction so Ryzhik does not walk on by himself.
   const dropInput = (): void => {
+    if (pointerId !== null) {
+      try {
+        if (canvas.hasPointerCapture?.(pointerId)) canvas.releasePointerCapture(pointerId);
+      } catch {
+        // the pointer is already gone
+      }
+    }
     pointerId = null;
     game.release();
   };

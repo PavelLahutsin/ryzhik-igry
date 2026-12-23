@@ -71,6 +71,7 @@ describe("«Тайная картинка» — игровой экран", () =
     root?.remove();
     document.body.replaceChildren();
     Reflect.deleteProperty(document, "hidden");
+    Reflect.deleteProperty(Element.prototype, "hasPointerCapture");
     history.replaceState(null, "", "#/");
     localStorage.clear();
     vi.useRealTimers();
@@ -202,6 +203,98 @@ describe("«Тайная картинка» — игровой экран", () =
     dragSpy.mockClear();
     field.dispatchEvent(pointer("pointermove", 7, 160, 90));
     expect(dragSpy).not.toHaveBeenCalled();
+  });
+
+  it("второй палец не перехватывает ведение: pointerId остаётся у первого", async () => {
+    await openGame("ryzhik-zmey");
+    const field = canvas();
+    field.dispatchEvent(pointer("pointerdown", 7));
+    expect(field.setPointerCapture).toHaveBeenCalledWith(7);
+    expect(dragSpy).toHaveBeenCalledTimes(1);
+    // Второй палец ложится на поле mid-drag — он не должен ни брать захват, ни вести.
+    field.dispatchEvent(pointer("pointerdown", 9, 300, 200));
+    expect(field.setPointerCapture).not.toHaveBeenCalledWith(9);
+    expect(dragSpy).toHaveBeenCalledTimes(1);
+    field.dispatchEvent(pointer("pointermove", 9, 320, 210));
+    expect(dragSpy).toHaveBeenCalledTimes(1);
+    field.dispatchEvent(pointer("pointermove", 7, 140, 90));
+    expect(dragSpy).toHaveBeenCalledTimes(2);
+    // Чужой pointerup не отпускает ведение первого пальца.
+    field.dispatchEvent(pointer("pointerup", 9));
+    expect(releaseSpy).not.toHaveBeenCalled();
+    field.dispatchEvent(pointer("pointerup", 7));
+    expect(releaseSpy).toHaveBeenCalledTimes(1);
+    // Когда первый палец ушёл, новый палец снова может вести.
+    field.dispatchEvent(pointer("pointerdown", 9, 300, 200));
+    expect(field.setPointerCapture).toHaveBeenCalledWith(9);
+    expect(dragSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it("blur отпускает захват пальца (releasePointerCapture) и сбрасывает ведение", async () => {
+    await openGame("ryzhik-zmey");
+    Element.prototype.hasPointerCapture = vi.fn(() => true);
+    const field = canvas();
+    field.dispatchEvent(pointer("pointerdown", 7));
+    window.dispatchEvent(new Event("blur"));
+    expect(field.hasPointerCapture).toHaveBeenCalledWith(7);
+    expect(field.releasePointerCapture).toHaveBeenCalledWith(7);
+    dragSpy.mockClear();
+    field.dispatchEvent(pointer("pointermove", 7, 160, 90));
+    expect(dragSpy).not.toHaveBeenCalled();
+  });
+
+  it("visibilitychange тоже отпускает захват пальца", async () => {
+    await openGame("ryzhik-zmey");
+    Element.prototype.hasPointerCapture = vi.fn(() => true);
+    const field = canvas();
+    field.dispatchEvent(pointer("pointerdown", 7));
+    hidden = true;
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(field.releasePointerCapture).toHaveBeenCalledWith(7);
+    expect(game.dragTarget).toBeNull();
+  });
+
+  it("если захвата уже нет, releasePointerCapture не зовётся, но ведение сброшено", async () => {
+    await openGame("ryzhik-zmey");
+    Element.prototype.hasPointerCapture = vi.fn(() => false);
+    const field = canvas();
+    field.dispatchEvent(pointer("pointerdown", 7));
+    releaseSpy.mockClear();
+    window.dispatchEvent(new Event("blur"));
+    expect(field.releasePointerCapture).not.toHaveBeenCalled();
+    expect(releaseSpy).toHaveBeenCalledTimes(1);
+    dragSpy.mockClear();
+    field.dispatchEvent(pointer("pointermove", 7, 160, 90));
+    expect(dragSpy).not.toHaveBeenCalled();
+  });
+
+  it("исчезнувший палец: hasPointerCapture бросает — blur не роняет игру", async () => {
+    await openGame("ryzhik-zmey");
+    Element.prototype.hasPointerCapture = vi.fn(() => {
+      throw new Error("pointer is gone");
+    });
+    const field = canvas();
+    field.dispatchEvent(pointer("pointerdown", 7));
+    expect(() => window.dispatchEvent(new Event("blur"))).not.toThrow();
+    expect(game.dragTarget).toBeNull();
+    dragSpy.mockClear();
+    field.dispatchEvent(pointer("pointermove", 7, 160, 90));
+    expect(dragSpy).not.toHaveBeenCalled();
+  });
+
+  it("pointercancel сбрасывает палец, и новый палец снова ведёт", async () => {
+    await openGame("ryzhik-zmey");
+    const field = canvas();
+    field.dispatchEvent(pointer("pointerdown", 7));
+    releaseSpy.mockClear();
+    field.dispatchEvent(pointer("pointercancel", 7));
+    expect(releaseSpy).toHaveBeenCalledTimes(1);
+    expect(game.dragTarget).toBeNull();
+    field.dispatchEvent(pointer("pointerdown", 9, 300, 200));
+    expect(field.setPointerCapture).toHaveBeenCalledWith(9);
+    dragSpy.mockClear();
+    field.dispatchEvent(pointer("pointermove", 9, 320, 210));
+    expect(dragSpy).toHaveBeenCalledTimes(1);
   });
 
   it("window blur сбрасывает зажатое направление и палец", async () => {

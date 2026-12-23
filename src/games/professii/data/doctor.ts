@@ -1,0 +1,60 @@
+import type { GuidedLevel } from "../types";
+
+/** «Ветеринар лечит» — the clinic levels. */
+export const doctor: GuidedLevel[] = [
+  {
+    id: "vrach-zayka",
+    world: "doctor",
+    kind: "steps",
+    title: "Зайка простыл",
+    icon: "thermo",
+    scene: "zayka",
+    start: ["sweat"],
+    mood: "is-sad is-fever",
+    voice: "v296",
+    tools: ["thermo", "medicine", "blanket", "tea", "bandage"],
+    steps: [
+      { tool: "thermo", zone: "mouth", kind: "use", say: "Поднеси градусник ко рту.", show: ["thermo"], done: "38,5 — жар! Будем лечить." },
+      { tool: "blanket", zone: "body", kind: "use", say: "Укроем Зайку тёплым одеялом.", hide: ["thermo", "sweat"], show: ["blanket"], mood: "" },
+      { tool: "tea", zone: "mouth", kind: "use", say: "И напоим тёплым чаем с малиной.", show: ["tea", "hearts"], mood: "is-happy" },
+    ],
+    done: "Зайка поправился! Спасибо, доктор!",
+  },
+  {
+    id: "vrach-kotik",
+    world: "doctor",
+    kind: "steps",
+    title: "Лапка у котёнка",
+    icon: "bandage",
+    scene: "kotik",
+    start: ["scratch"],
+    mood: "is-sad",
+    voice: "v297",
+    tools: ["cotton", "cream", "bandage", "sticker", "thermo"],
+    steps: [
+      { tool: "cotton", zone: "paw", kind: "rub", say: "Протри лапку ваткой.", hide: ["scratch"], show: ["clean"], done: "Чисто!" },
+      { tool: "cream", zone: "paw", kind: "use", say: "Помажем мазью, чтобы не болело.", show: ["cream"] },
+      { tool: "bandage", zone: "paw", kind: "use", say: "Теперь забинтуем лапку.", show: ["bandage"], mood: "" },
+      { tool: "sticker", zone: "body", kind: "use", say: "Подари котёнку наклейку.", show: ["sticker", "hearts"], mood: "is-happy" },
+    ],
+    done: "Лапка заживёт! Котёнок мурлычет: спасибо!",
+  },
+  {
+    id: "vrach-mishka",
+    world: "doctor",
+    kind: "steps",
+    title: "У Мишутки болит горлышко",
+    icon: "light",
+    scene: "mishka",
+    mood: "is-sad",
+    voice: "v298",
+    tools: ["light", "spray", "scarf", "honey", "thermo", "cotton"],
+    steps: [
+      { tool: "light", zone: "mouth", kind: "use", say: "Скажи: «А-а-а!» Посвети фонариком в ротик.", show: ["light"], mood: "is-open", done: "Горлышко красное." },
+      { tool: "spray", zone: "mouth", kind: "use", say: "Брызнем лечебный спрей на горлышко.", show: ["spray"], mood: "is-sad" },
+      { tool: "scarf", zone: "neck", kind: "use", say: "Повяжем тёплый шарф.", show: ["scarf"], mood: "" },
+      { tool: "honey", zone: "mouth", kind: "use", say: "И тёплое молоко с мёдом. Вкусно!", show: ["honey", "hearts"], mood: "is-happy" },
+    ],
+    done: "Горлышко не болит! Мишутка снова поёт!",
+  },
+];

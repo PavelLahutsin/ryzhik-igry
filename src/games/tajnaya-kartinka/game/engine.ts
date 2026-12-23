@@ -13,28 +13,13 @@ import {
   type Cell,
   type Point,
 } from "./capture";
+import { EFFECT_TIME, ITEM_EVERY, ITEM_KINDS, ITEM_TTL, LADYBUG_COOLDOWN, type ItemKind } from "./kinds";
 import { makeRng, pick, type Rng } from "./rng";
+
+export { EFFECT_TIME, ITEM_EVERY, ITEM_KINDS, ITEM_TTL, LADYBUG_COOLDOWN, type ItemKind } from "./kinds";
 
 /** Hearts given at the start of a level, unless the level sets its own number. */
 export const DEFAULT_LIVES = 3;
-
-/** Helpers (улучшатели) that appear on the field. */
-export type ItemKind = "heart" | "snail" | "honey" | "shield" | "star";
-export const ITEM_KINDS: readonly ItemKind[] = ["heart", "snail", "honey", "shield", "star"];
-
-/** How long each helper works, in seconds. */
-export const EFFECT_TIME = {
-  snail: 7,
-  honey: 5,
-  shield: 8,
-} as const;
-
-/** Seconds an uncollected helper stays on the field. */
-export const ITEM_TTL = 14;
-/** Default pause between helpers. */
-export const ITEM_EVERY = 7;
-/** Seconds after a ladybug bump when she cannot bump again. */
-export const LADYBUG_COOLDOWN = 1.6;
 
 export type GameConfig = {
   enemies: number;

@@ -218,6 +218,52 @@ describe("kuhnya play", () => {
     expect(cut.querySelector(".kt-dish")?.classList.contains("is-cut")).toBe(true);
   });
 
+  it("keyboard: Enter picks a food, Enter on the pan puts it in; a held key does not repeat", async () => {
+    const fry = tool("fry");
+    place(fry, 0, 0, 220, 160);
+    for (const n of root.querySelectorAll(".kt-tool:not(.kt-tool--fry), .kt-bin, .kt-guest")) place(n, 3000, 3000, 8, 8);
+    const apple = food("Яблоко");
+    place(apple, 0, 400, 80, 80);
+
+    apple.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, repeat: true }));
+    expect(apple.classList.contains("is-selected")).toBe(false);
+    apple.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(apple.classList.contains("is-selected")).toBe(true);
+
+    fry.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(apple.classList.contains("is-selected")).toBe(false);
+    expect(fry.querySelector(".kt-dish")?.getAttribute("aria-label")).toBe("Яблоко");
+  });
+
+  it("tap-tap: a cooked dish goes into the bin by two taps (the bin is not a click-eating button)", async () => {
+    const fry = tool("fry");
+    place(fry, 0, 0, 220, 160);
+    for (const n of root.querySelectorAll(".kt-tool:not(.kt-tool--fry), .kt-bin, .kt-guest")) place(n, 3000, 3000, 8, 8);
+    const apple = food("Яблоко");
+    place(apple, 0, 400, 80, 80);
+    drag(apple, { x: 80, y: 80 });
+    await vi.advanceTimersByTimeAsync(1700);
+
+    const cooked = fry.querySelector<HTMLElement>(".kt-dish")!;
+    const bin = root.querySelector<HTMLElement>(".kt-bin")!;
+    place(cooked, 0, 400, 60, 60);
+    place(bin, 0, 0, 120, 120);
+    place(fry, 3000, 3000, 8, 8);
+    // Tap the dish: it is picked up.
+    cooked.dispatchEvent(pointer("pointerdown", 30, 430));
+    cooked.dispatchEvent(pointer("pointerup", 30, 430));
+    expect(cooked.classList.contains("is-selected")).toBe(true);
+    // Tap the bin: the dish is thrown away, the bin's own click never fires.
+    vi.mocked(audio.play).mockClear();
+    bin.dispatchEvent(pointer("pointerdown", 60, 60));
+    bin.dispatchEvent(pointer("pointerup", 60, 60));
+    bin.dispatchEvent(new Event("click", { bubbles: true }));
+    expect(fry.querySelector(".kt-dish")).toBeNull();
+    expect(audio.play).toHaveBeenCalledWith("whoosh");
+    expect(root.querySelector(".hint")).toBeNull();
+    await vi.advanceTimersByTimeAsync(500);
+  });
+
   it("dispose guards async finds and pending timers after the kitchen is gone", async () => {
     localStorage.setItem("ryzhik-igry:kuhnya:found", JSON.stringify(["ryzhik:yum"]));
     stop!();
@@ -283,5 +329,50 @@ describe("kuhnya play", () => {
     drag(cooked, { x: 60, y: 60 });
     expect(fry.querySelector(".kt-dish")).toBeNull();
     expect(audio.play).toHaveBeenCalledWith("whoosh");
+  });
+
+  it("unmount before the scenery chunk arrives never paints into a gone kitchen", async () => {
+    // The scene import is still pending: dispose first, then let it resolve.
+    const back = root.querySelector(".kt-guest__back")!;
+    const tableArt = root.querySelector(".kt-table__art")!;
+    stop!();
+    stop = undefined;
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(back.innerHTML).toBe("");
+    expect(tableArt.innerHTML).toBe("");
+  });
+
+  it("keyboard: a held Enter on the bin does not repeat; Enter puts the picked food away", () => {
+    const bin = root.querySelector<HTMLElement>(".kt-bin")!;
+    place(bin, 0, 0, 120, 120);
+    for (const n of root.querySelectorAll(".kt-tool, .kt-guest")) place(n, 3000, 3000, 8, 8);
+    const apple = food("Яблоко");
+    place(apple, 0, 400, 80, 80);
+    apple.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(apple.classList.contains("is-selected")).toBe(true);
+    bin.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, repeat: true }));
+    expect(apple.classList.contains("is-selected")).toBe(true); // a held key does nothing
+    bin.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    expect(apple.classList.contains("is-selected")).toBe(false);
+  });
+
+  it("a second finger on the same food is ignored while the first one drags", () => {
+    const fry = tool("fry");
+    place(fry, 0, 0, 220, 160);
+    for (const n of root.querySelectorAll(".kt-tool:not(.kt-tool--fry), .kt-bin, .kt-guest")) place(n, 3000, 3000, 8, 8);
+    const apple = food("Яблоко");
+    place(apple, 0, 400, 80, 80);
+    apple.dispatchEvent(pointer("pointerdown", 40, 440));
+    apple.dispatchEvent(pointer("pointermove", 80, 80));
+    const moved = apple.style.transform;
+    expect(moved).not.toBe("");
+    const secondMove = Object.assign(new Event("pointermove", { bubbles: true, cancelable: true }), { pointerId: 2, clientX: 500, clientY: 500 }) as PointerEvent;
+    apple.dispatchEvent(secondMove);
+    expect(apple.style.transform).toBe(moved); // the other finger moves nothing
+    const secondUp = Object.assign(new Event("pointerup", { bubbles: true, cancelable: true }), { pointerId: 2, clientX: 500, clientY: 500 }) as PointerEvent;
+    apple.dispatchEvent(secondUp);
+    expect(apple.classList.contains("is-dragging")).toBe(true); // still dragging with finger one
+    apple.dispatchEvent(pointer("pointerup", 80, 80));
+    expect(fry.querySelector(".kt-dish")?.getAttribute("aria-label")).toBe("Яблоко");
   });
 });

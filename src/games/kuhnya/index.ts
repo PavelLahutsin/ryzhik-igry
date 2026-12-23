@@ -1,7 +1,7 @@
 import { audio } from "../../shared/audio";
 import { character } from "../../shared/assets";
 import { el, replayClass } from "../../shared/dom";
-import { draggable, selectPiece, type Point } from "../../shared/drag";
+import { draggable, dropSelectedAt, pickedNode, selectPiece, unpick, type Point } from "../../shared/drag";
 import { gameFinds } from "../../shared/finds";
 import { goHome } from "../../shared/router";
 import { reducedMotion, useStyles } from "../../shared/style";
@@ -12,18 +12,16 @@ import baseCss from "../../shared/base.css?inline";
 import { createScope } from "../../shared/lifecycle";
 import { bootWhenReady } from "../../shared/preload";
 import css from "./style.css?inline";
-import { BIN, BOWL, faceArt, GLASS, INGREDIENT_ART, KITCHEN, PLATE, TABLE, TOOL_ART } from "./art";
+import { BIN, INGREDIENT_ART, PLATE, TOOL_ART, dishNode } from "./art";
 import {
   addToTool,
   allFinds,
   BITES_TO_FULL,
   cook,
-  dishName,
   GUEST_IDS,
   GUESTS,
   INGREDIENT_IDS,
   INGREDIENTS,
-  mixColor,
   SAY,
   taste,
   type Dish,
@@ -66,6 +64,21 @@ export function mount(root: HTMLElement): () => void {
   const scope = createScope();
   const { later } = scope;
 
+  /** The picked food or dish (keyboard/tap-tap), if it belongs to this kitchen. */
+  const pickedPiece = (): HTMLElement | null => {
+    const p = pickedNode();
+    return p && (p.classList.contains("kt-food") || p.classList.contains("kt-dish")) ? p : null;
+  };
+
+  const INTRO_HINT = "Положи еду на сковородку или в кастрюлю и угости гостя! Лишнее можно убрать в ведро.";
+  let started = false;
+  /** The intro hint asks for the first move; once it is made, the hint has nothing left to say. */
+  function startPlaying(): void {
+    started = true;
+    const node = view.querySelector(".hint");
+    if (node?.textContent === INTRO_HINT) node.remove();
+  }
+
   const score = el("span", { class: "list__score" });
   const paintScore = (): void => {
     score.textContent = `✦ ${found}/${all.length}`;
@@ -75,7 +88,8 @@ export function mount(root: HTMLElement): () => void {
     if (scope.disposed) return;
     found = list.filter((id) => all.includes(id)).length;
     paintScore();
-    if (list.length === 0) hint(view, "Положи еду на сковородку или в кастрюлю и угости гостя! Лишнее можно убрать в ведро.", 4200);
+    // The child may have already put food in a tool while the list was loading.
+    if (list.length === 0 && !started) hint(view, INTRO_HINT, 4200);
   });
 
   // ------------------------------------------------ guest
@@ -102,13 +116,31 @@ export function mount(root: HTMLElement): () => void {
   const served = el("div", { class: "kt-served" });
   const plate = svgNode(PLATE, "kt-plate");
   plate.append(served);
+  const stand = el("div", { class: "kt-guest__stand", attrs: { role: "button", tabindex: "0", "data-drop": "", "aria-label": "Гость" } }, [fig, face, mood, bubble]);
+  const back = svgNode("", "kt-guest__back");
+  const tableArt = svgNode("", "kt-table__art");
   const guestBox = el("section", { class: "kt-guest", attrs: { "aria-label": "Гость" } }, [
-    svgNode(KITCHEN, "kt-guest__back"),
+    back,
     picker,
-    el("div", { class: "kt-guest__stand" }, [fig, face, mood, bubble]),
-    el("div", { class: "kt-table" }, [svgNode(TABLE, "kt-table__art"), plate]),
+    stand,
+    el("div", { class: "kt-table" }, [tableArt, plate]),
     meter,
   ]);
+  // The backdrop and table cloth are heavy scenery: they load once the guest
+  // and the tools are already on screen, with a retry and an unmount guard.
+  const loadScene = (attempt = 0): void => {
+    void import("./scene")
+      .then(({ KITCHEN, TABLE }) => {
+        if (scope.disposed || !back.isConnected) return;
+        back.innerHTML = KITCHEN;
+        tableArt.innerHTML = TABLE;
+      })
+      .catch(() => {
+        if (scope.disposed || attempt >= 2) return;
+        later(() => loadScene(attempt + 1), 800);
+      });
+  };
+  loadScene();
 
   let plateToken = 0;
   function clearPlate(): void {
@@ -162,12 +194,22 @@ export function mount(root: HTMLElement): () => void {
     meter.replaceChildren(...Array.from({ length: BITES_TO_FULL }, (_, i) => el("i", { class: i < bites ? "is-on" : "" })));
   }
 
-  guestBox.querySelector(".kt-guest__stand")!.addEventListener("click", () => {
+  /** A tap on the guest wipes the funny face («не любит» → ordinary again). */
+  const tapGuest = (): void => {
     const tinted = ["is-yuck", "is-raw", "is-spicy", "is-burnt"].some((c) => fig.classList.contains(c));
     if (!tinted && mood.hidden) return;
     audio.unlock();
     audio.play("tap");
     clearMood();
+  };
+  scope.listen(stand, "click", tapGuest);
+  // Keyboard: Enter/Space feeds the picked dish, or wipes the funny face.
+  scope.listen(stand, "keydown", (e: KeyboardEvent) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (pickedPiece()) dropSelectedAt(centre(guestBox));
+    else tapGuest();
   });
 
   const MOOD: Partial<Record<Reaction, string>> = {
@@ -239,6 +281,7 @@ export function mount(root: HTMLElement): () => void {
   function feed(dish: Dish): void {
     if (busyEating) return;
     busyEating = true;
+    startPlaying();
     landOnPlate(dish);
     const who = guest;
     const r = taste(who, dish);
@@ -257,8 +300,14 @@ export function mount(root: HTMLElement): () => void {
         busyEating = false;
         return;
       }
-      face.replaceChildren(svgNode(faceArt(r)));
-      replayClass(face, "is-on");
+      // The reaction faces load on the first feeding, not with the kitchen.
+      void import("./faces")
+        .then(({ faceArt }) => {
+          if (scope.disposed || guest !== who || !face.isConnected) return;
+          face.replaceChildren(svgNode(faceArt(r)));
+          replayClass(face, "is-on");
+        })
+        .catch(() => {});
       fig.className = "kt-guest__fig";
       replayClass(fig, `is-${r}`);
       audio.play(SOUND[r]);
@@ -320,22 +369,30 @@ export function mount(root: HTMLElement): () => void {
   });
   // One cleanup per tool: repaints replace the dish handlers instead of piling up.
   for (const t of tools) scope.add(() => t.stops.forEach((stop) => stop()));
+  // A div, not a <button>: a real button would eat the tap-tap drop (PASS in
+  // drag.ts), and a picked dish could never be put into the bin by two taps.
+  const binAction = (): void => {
+    audio.unlock();
+    audio.play("tap");
+    hint(view, "Сюда тащи, что не нужно.", 2600);
+    speak("Сюда тащи, что не нужно.");
+  };
   const bin = el(
-    "button",
+    "div",
     {
       class: "kt-bin",
-      attrs: { type: "button", "aria-label": "Ведро: убери, что не нужно" },
-      on: {
-        click: () => {
-          audio.unlock();
-          audio.play("tap");
-          hint(view, "Сюда тащи, что не нужно.", 2600);
-          speak("Сюда тащи, что не нужно.");
-        },
-      },
+      attrs: { role: "button", tabindex: "0", "aria-label": "Ведро: убери, что не нужно", "data-drop": "" },
+      on: { click: binAction },
     },
     [svgNode(BIN, "kt-bin__art"), el("span", { class: "kt-bin__name", text: "Убрать" })],
   );
+  scope.listen(bin, "keydown", (e: KeyboardEvent) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (pickedPiece()) dropSelectedAt(centre(bin));
+    else binAction();
+  });
 
 
   function paintTool(t: ToolRun): void {
@@ -403,6 +460,7 @@ export function mount(root: HTMLElement): () => void {
     t.contents = next;
     t.done = false;
     t.chops = 0;
+    startPlaying();
     audio.play("pop");
     paintTool(t);
     if (t.op === "fry" || t.op === "boil") startCooking(t);
@@ -463,10 +521,16 @@ export function mount(root: HTMLElement): () => void {
   for (const t of tools) {
     t.node.addEventListener("click", () => useTool(t));
     t.node.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        useTool(t);
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      // Holding the key must not chop/blend over and over (one press = one act).
+      if (e.repeat) return;
+      // Keyboard: put the picked food/dish into this tool (the tap-tap drop).
+      if (pickedPiece()) {
+        dropSelectedAt(centre(t.node));
+        return;
       }
+      useTool(t);
     });
   }
 
@@ -486,10 +550,19 @@ export function mount(root: HTMLElement): () => void {
   // ------------------------------------------------ pantry
   const pantry = el("div", { class: "kt-pantry", attrs: { role: "list", "aria-label": "Продукты" } });
   for (const id of INGREDIENT_IDS) {
-    const node = el("div", { class: "kt-food", attrs: { role: "listitem", "aria-label": INGREDIENTS[id].name } }, [
+    const node = el("div", { class: "kt-food", attrs: { role: "listitem", tabindex: "0", "aria-label": INGREDIENTS[id].name } }, [
       svgNode(INGREDIENT_ART[id], "kt-food__art"),
     ]);
     pantry.append(node);
+    // Keyboard: Enter/Space picks the food up (or puts it down again).
+    scope.listen(node, "keydown", (e: KeyboardEvent) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      if (e.repeat) return;
+      audio.unlock();
+      if (pickedNode() === node) unpick();
+      else if (selectPiece(node)) audio.play("pick");
+    });
     scope.add(
       draggable(node, {
         onStart: () => {
@@ -606,25 +679,3 @@ export function mount(root: HTMLElement): () => void {
   };
 }
 
-/** Picture of a dish: glass, soup bowl or the food itself, cut, boiled or fried. */
-export function dishNode(dish: Dish): HTMLElement {
-  const node = el("div", { class: "kt-dish", attrs: { role: "img", "aria-label": dishName(dish) } });
-  if (dish.ops.includes("blend")) {
-    node.append(svgNode(GLASS(mixColor(dish.parts)), "kt-dish__art"));
-    return node;
-  }
-  if (dish.ops.includes("boil") && dish.parts.length > 1) {
-    node.append(svgNode(BOWL(mixColor(dish.parts)), "kt-dish__art"));
-    return node;
-  }
-  const art = INGREDIENT_ART[dish.parts[0]!];
-  const fries = dish.ops.filter((o) => o === "fry").length;
-  if (fries >= 2) node.classList.add("is-burnt");
-  else if (fries) node.classList.add("is-fried");
-  if (dish.ops.includes("boil")) node.classList.add("is-boiled");
-  if (dish.ops.includes("cut")) {
-    node.classList.add("is-cut");
-    node.append(svgNode(art, "kt-dish__art kt-half kt-half--l"), svgNode(art, "kt-dish__art kt-half kt-half--r"));
-  } else node.append(svgNode(art, "kt-dish__art"));
-  return node;
-}

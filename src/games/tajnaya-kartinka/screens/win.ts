@@ -3,7 +3,11 @@ import { navigate } from "../router";
 import { clearLastWin, lastWin, loadProgress } from "../storage";
 import { el } from "../ui/dom";
 import { praiseWord, starRow } from "../../../shared/ui";
-import { toolbar } from "./levels";
+import { toolbar } from "../ui/toolbar";
+// The win card is the second half of a play session («Ещё раз», «Дальше»), so
+// it shares the play chunk: after a win the engine is already cached and
+// replay starts instantly, with no extra request.
+import "./game";
 
 /** Why this many stars: bees and ladybugs that caught Ryzhik. */
 export const PRAISE: Record<number, string> = {

@@ -347,7 +347,7 @@
 
 .kt-dish {
   position: relative;
-  width: min(58px, 46%);
+  width: max(44px, min(58px, 46%));
   aspect-ratio: 1;
   margin: 0 -8px;
   pointer-events: auto;
@@ -359,11 +359,11 @@
 
 .kt-tool--blend .kt-dish,
 .kt-tool--boil .kt-dish {
-  width: min(48px, 36%);
+  width: max(44px, min(48px, 36%));
 }
 
 .kt-tool.is-ready .kt-dish {
-  width: min(64px, 54%);
+  width: max(44px, min(64px, 54%));
 }
 
 .kt-dish.is-dragging {

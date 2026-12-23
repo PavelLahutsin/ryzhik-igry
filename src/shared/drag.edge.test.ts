@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { draggable, dropSelectedAt, freeDrag, pickedNode, pointerTrack, selectPiece, unpick } from "./drag";
+import { draggable, dropSelectedAt, freeDrag, hit, nope, pickedNode, pointerTrack, selectPiece, unpick } from "./drag";
 
 const pe = (type: string, pointerId: number, x = 0, y = 0): PointerEvent =>
   Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
@@ -716,5 +716,67 @@ describe("захват указателя может не удаться", () =>
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(node.classList.contains("is-dragging")).toBe(false);
     expect(node.style.transform).toBe("");
+  });
+});
+
+describe("v17: hit/nope timers and the click trap", () => {
+  const noAnimation = (): void => {
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({ animationName: "none" } as unknown as CSSStyleDeclaration);
+  };
+
+  it("a second hit replaces the first removal timer (the class is not stripped early)", () => {
+    vi.useFakeTimers();
+    noAnimation();
+    const node = piece();
+    hit(node);
+    vi.advanceTimersByTime(20); // rAF
+    expect(node.classList.contains("hit")).toBe(true);
+    vi.advanceTimersByTime(200);
+    hit(node); // a fresh bounce: the old 260 ms timer must not strip it
+    vi.advanceTimersByTime(20);
+    vi.advanceTimersByTime(100); // past the first timer's deadline
+    expect(node.classList.contains("hit")).toBe(true);
+    vi.advanceTimersByTime(200); // the second timer has now fired
+    expect(node.classList.contains("hit")).toBe(false);
+  });
+
+  it("a second nope replaces the first removal timer", () => {
+    vi.useFakeTimers();
+    const node = piece();
+    nope(node);
+    expect(node.classList.contains("is-nope")).toBe(true);
+    vi.advanceTimersByTime(300);
+    nope(node);
+    vi.advanceTimersByTime(200); // past the first 450 ms deadline
+    expect(node.classList.contains("is-nope")).toBe(true);
+    vi.advanceTimersByTime(300); // 300 + 450 since the second nope
+    expect(node.classList.contains("is-nope")).toBe(false);
+  });
+
+  it("the tap-drop click trap eats exactly one click and never leaks a listener", () => {
+    vi.useFakeTimers();
+    const node = piece();
+    draggable(node, { onDrop: () => "none" });
+    const button = document.body.appendChild(document.createElement("button"));
+    const pressed = vi.fn();
+    button.addEventListener("click", pressed);
+
+    const tapDrop = (): void => {
+      expect(selectPiece(node)).toBe(true);
+      document.body.dispatchEvent(pe("pointerdown", 1, 5, 5));
+      document.body.dispatchEvent(pe("pointerup", 1, 5, 5));
+    };
+    tapDrop();
+    tapDrop(); // repeated drops must not pile up capture listeners
+    expect(pickedNode()).toBeNull();
+
+    button.dispatchEvent(new Event("click", { bubbles: true, cancelable: true }));
+    expect(pressed).not.toHaveBeenCalled(); // the drop's click is eaten
+    vi.advanceTimersByTime(400);
+    button.dispatchEvent(new Event("click", { bubbles: true, cancelable: true }));
+    expect(pressed).toHaveBeenCalledTimes(1); // later clicks pass: no stale listener
+    vi.advanceTimersByTime(800);
+    button.dispatchEvent(new Event("click", { bubbles: true, cancelable: true }));
+    expect(pressed).toHaveBeenCalledTimes(2);
   });
 });

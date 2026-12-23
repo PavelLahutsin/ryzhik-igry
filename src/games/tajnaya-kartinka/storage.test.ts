@@ -58,6 +58,20 @@ describe("storage", () => {
     expect(localStorage.getItem(LAST_KEY)).toBeNull();
   });
 
+  it("localStorage бросает (приватный режим): прогресс пустой, победа не роняет игру", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("storage denied");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage denied");
+    });
+    expect(await loadProgress()).toEqual({ completed: [], stars: {} });
+    expect(await lastWin()).toBeNull();
+    const progress = await markCompleted("ryzhik-stoit", 2);
+    expect(progress.completed).toEqual(["ryzhik-stoit"]);
+    expect(progress.stars["ryzhik-stoit"]).toBe(2);
+  });
+
   it("lastWin с полями не того типа — null", async () => {
     localStorage.setItem(LAST_KEY, JSON.stringify({ id: 7, stars: "3" }));
     expect(await lastWin()).toBeNull();

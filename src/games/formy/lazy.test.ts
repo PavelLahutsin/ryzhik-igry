@@ -115,6 +115,12 @@ beforeEach(async () => {
   root = document.body.appendChild(document.createElement("div"));
   // index грузится на реальных таймерах (настоящий I/O), затем включаем фейковые.
   ({ mount } = await import("./index"));
+  // Прогреваем ленивые чанки на реальных таймерах, чтобы динамические импорты
+  // в игре резолвились из кэша модулей (рендерер режима + CSS грузятся лениво).
+  await import("./play-drag");
+  await import("./play-pick");
+  await import("./thumbs");
+  await import("./play.css?inline");
   vi.useFakeTimers({
     toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date", "requestAnimationFrame", "cancelAnimationFrame", "performance"],
   });

@@ -37,6 +37,10 @@ function pointer(type: string, x = 0, y = 0): PointerEvent {
   return Object.assign(new Event(type, { bubbles: true, cancelable: true }), { pointerId: 1, clientX: x, clientY: y }) as PointerEvent;
 }
 
+function key(k: string, repeat = false): KeyboardEvent {
+  return new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, repeat });
+}
+
 let root: HTMLElement;
 let stop: (() => void) | undefined;
 const origAnimate = Element.prototype.animate;
@@ -253,5 +257,106 @@ describe("skolko cleanup", () => {
     expect(audio.say).not.toHaveBeenCalled();
     expect(audio.play).not.toHaveBeenCalled();
     expect(root.querySelector(".sk-field")).toBeNull();
+  });
+});
+
+describe("skolko keyboard counting", () => {
+  it("Enter and Space count things; other keys do nothing and the default is prevented", async () => {
+    await openLevel("sc13");
+    const [a, b, c] = things();
+    const evA = key("Enter");
+    a!.dispatchEvent(evA);
+    expect(a!.querySelector(".sk-badge")?.textContent).toBe("1");
+    expect(evA.defaultPrevented).toBe(true);
+    expect(audio.tone).toHaveBeenCalled();
+    const evB = key(" ");
+    b!.dispatchEvent(evB);
+    expect(b!.querySelector(".sk-badge")?.textContent).toBe("2");
+    expect(evB.defaultPrevented).toBe(true);
+    const before = badges();
+    const evC = key("a");
+    c!.dispatchEvent(evC);
+    expect(evC.defaultPrevented).toBe(false);
+    expect(badges()).toBe(before);
+    // Counting the same thing twice does not add a second badge.
+    a!.dispatchEvent(key("Enter"));
+    expect(a!.querySelectorAll(".sk-badge")).toHaveLength(1);
+  });
+
+  it("a held key (e.repeat) does not count", async () => {
+    await openLevel("sc1");
+    const a = things()[0]!;
+    a.dispatchEvent(key("Enter", true));
+    expect(a.querySelector(".sk-badge")).toBeNull();
+    expect(badges()).toBe(0);
+    a.dispatchEvent(key(" ", true));
+    expect(badges()).toBe(0);
+    // A real press still counts afterwards.
+    a.dispatchEvent(key("Enter"));
+    expect(badges()).toBe(1);
+  });
+
+  it("busy (mid-recount) blocks keyboard counting", async () => {
+    await openLevel("sc1");
+    wrongOpts()[0]!.click();
+    await vi.advanceTimersByTimeAsync(300);
+    const before = badges();
+    for (const t of things()) t.dispatchEvent(key("Enter"));
+    expect(badges()).toBe(before);
+  });
+});
+
+describe("skolko roundScope listener cleanup", () => {
+  it("advancing to the next round removes the previous round's pointerdown and keydown listeners", async () => {
+    await openLevel("sc1");
+    const level = SKOLKO_LEVELS[0] as CountLevel;
+    const rounds = countRounds(level, createRng(1));
+    const old = things();
+    correctOpt().click();
+    await vi.advanceTimersByTimeAsync(1300);
+    await microtasks();
+    expect(things()).toHaveLength(rounds[1]!.n);
+    // The old things are detached and must no longer react to touch or keys.
+    vi.mocked(audio.tone).mockClear();
+    vi.mocked(audio.say).mockClear();
+    for (const node of old) {
+      expect(node.isConnected).toBe(false);
+      node.dispatchEvent(pointer("pointerdown"));
+      node.dispatchEvent(key("Enter"));
+      node.dispatchEvent(key(" "));
+      expect(node.querySelector(".sk-badge")).toBeNull();
+    }
+    expect(audio.tone).not.toHaveBeenCalled();
+    expect(audio.say).not.toHaveBeenCalled();
+    expect(badges()).toBe(0);
+  });
+
+  it("unmount removes every round's listeners and timers; detached things never count", async () => {
+    await openLevel("sc1");
+    const level = SKOLKO_LEVELS[0] as CountLevel;
+    const rounds = countRounds(level, createRng(1));
+    const first = things();
+    correctOpt().click();
+    await vi.advanceTimersByTimeAsync(1300);
+    await microtasks();
+    const second = things();
+    expect(second).toHaveLength(rounds[1]!.n);
+    stop!();
+    stop = undefined;
+    expect(vi.getTimerCount()).toBe(0);
+    vi.mocked(audio.tone).mockClear();
+    vi.mocked(audio.say).mockClear();
+    vi.mocked(audio.play).mockClear();
+    for (const node of [...first, ...second]) {
+      node.dispatchEvent(pointer("pointerdown"));
+      node.dispatchEvent(key("Enter"));
+      expect(node.querySelector(".sk-badge")).toBeNull();
+    }
+    await vi.advanceTimersByTimeAsync(30_000);
+    await microtasks();
+    expect(audio.tone).not.toHaveBeenCalled();
+    expect(audio.say).not.toHaveBeenCalled();
+    expect(audio.play).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

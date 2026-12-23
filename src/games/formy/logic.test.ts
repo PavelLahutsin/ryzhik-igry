@@ -26,7 +26,8 @@ import {
 
 describe("formy motion", () => {
   it("turns feedback animation off for the system and the app flag", () => {
-    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    // Gameplay rules (incl. reduced motion) live in the lazy play.css.
+    const css = readFileSync(new URL("./play.css", import.meta.url), "utf8");
     expect(css).toContain("prefers-reduced-motion: reduce");
     expect(css).toContain('[data-motion="reduced"]');
     expect(css).toContain("animation: none !important");
