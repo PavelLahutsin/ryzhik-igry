@@ -43,13 +43,22 @@ import { FORMY_DEMOS } from "./demos";
 import * as realAskIcons from "./ask-icons";
 import { levels } from "./levels";
 
+// Настоящий setTimeout: динамические импорты требуют реальных macrotask-уступок,
+// пока таймеры приложения подменены фейковыми.
+const realSetTimeout = globalThis.setTimeout;
+
 const PROGRESS_KEY = "ryzhik-igry:formy:progress";
 
 async function microtasks(): Promise<void> {
   for (let i = 0; i < 40; i++) await Promise.resolve();
 }
+/** Poll with fake timers and real I/O until the condition holds (cold chunk loads vary under load). */
 async function until(cond: () => boolean, tries = 200): Promise<void> {
-  for (let i = 0; i < tries && !cond(); i++) await vi.advanceTimersByTimeAsync(20);
+  for (let i = 0; i < tries && !cond(); i++) {
+    await vi.advanceTimersByTimeAsync(20);
+    await new Promise<void>((r) => realSetTimeout(r, 5));
+    await microtasks();
+  }
 }
 
 const pe = (type: string, pointerId = 1): PointerEvent =>
