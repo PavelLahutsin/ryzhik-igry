@@ -192,15 +192,20 @@ export function attachHowToButton(gameId: string, root: HTMLElement): () => void
     }
   };
   let queued = false;
+  let stopped = false;
   const obs = new MutationObserver(() => {
     if (queued) return;
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
-      add();
+      // A frame queued before stop must not put the old game's «?» on the next screen.
+      if (!stopped) add();
     });
   });
   obs.observe(root, { childList: true, subtree: true });
   add();
-  return () => obs.disconnect();
+  return () => {
+    stopped = true;
+    obs.disconnect();
+  };
 }
