@@ -244,3 +244,12 @@ describe("playFeed: клавиатура", () => {
     vi.advanceTimersByTime(2500);
   });
 });
+
+describe("zveri tap targets", () => {
+  it("keeps treats and guests at least 56px", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("src/games/zveri/style.css", "utf8");
+    expect(css).toMatch(/\.zv-food \{[\s\S]*max\(56px/);
+    expect(css).toMatch(/\.zv-guest \{[\s\S]*max\(56px/);
+  });
+});

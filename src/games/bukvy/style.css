@@ -12,15 +12,23 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 0;
+  min-height: 56px;
   padding: 8px;
   border: 0;
   border-radius: 22px;
-  background: #fff;
-  box-shadow: 0 0 0 3px var(--line), 0 5px 0 var(--line);
+  background: linear-gradient(#fffefb, #fff4e4);
+  box-shadow: 0 0 0 3px #f0d2ae, 0 5px 0 #e4bc90;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+.bq-card:focus-visible {
+  outline: 4px solid var(--yellow);
+  outline-offset: 3px;
+}
+.bq-card:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 3px #f0d2ae, 0 2px 0 #e4bc90;
 }
 .bq-card__l {
   font: 900 clamp(40px, 12cqmin, 76px) / 1 var(--font-ui);
@@ -120,6 +128,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .bq-word, .bq-card.is-tapped, .bq-card.is-hint, .bq-pic.is-new { animation: none; }
+  .bq-card:active { transform: none; }
 }
 
 /* The selector is a grid, not a second horizontal scroll area. */

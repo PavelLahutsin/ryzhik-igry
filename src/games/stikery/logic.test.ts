@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { MAX_ON_PICTURE, moveTo, normalizePicture, place, takeOff, toPercent } from "./logic";
 
@@ -25,5 +26,10 @@ describe("«Картинка из наклеек»", () => {
     const box = { left: 100, top: 50, width: 200, height: 100 };
     expect(toPercent({ x: 200, y: 100 }, box)).toEqual({ x: 50, y: 50 });
     expect(toPercent({ x: 99, y: 100 }, box)).toBeNull();
+  });
+  it("keeps the landscape sticker tray scrolling inside the screen", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toMatch(/max-height: 500px[\s\S]*\.sk-tray \{[\s\S]*overflow-y: auto/);
+    expect(css).toMatch(/\.sk-side \{[^}]*overflow: hidden/);
   });
 });

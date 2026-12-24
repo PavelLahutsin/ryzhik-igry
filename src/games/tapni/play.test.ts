@@ -185,3 +185,12 @@ describe("tapni play", () => {
     expect(document.querySelector(".boot")).toBeNull();
   });
 });
+
+describe("tapni landscape tabs", () => {
+  it("keeps the landscape tab column scrolling inside the screen", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("src/games/tapni/style.css", "utf8");
+    expect(css).toMatch(/max-height: 500px[\s\S]*\.tp-tabs \{[\s\S]*overflow-y: auto/);
+    expect(css).toMatch(/\.tp-tab \{[\s\S]*min-height: 56px/);
+  });
+});
