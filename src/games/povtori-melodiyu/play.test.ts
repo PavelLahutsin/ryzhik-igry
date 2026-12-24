@@ -25,7 +25,7 @@ import { audio } from "../../shared/audio";
 import { clearTips } from "../../shared/tips";
 import { resetSeen } from "../../shared/seen";
 import { gameProgress } from "../../shared/progress";
-import { KEYS, playNote } from "./melodies";
+import { KEYS, LEVELS, playNote } from "./melodies";
 import { mount } from "./index";
 
 /** Must mirror BEAT_MS and the separating pause in index.ts. */
@@ -409,6 +409,109 @@ it("stop() after a finished melody leaves no notes, hints or confetti behind", a
   expect(audio.play).not.toHaveBeenCalled();
   expect(vi.getTimerCount()).toBe(0);
   close(root, stop);
+});
+
+it("the board shows whose turn it is: listen, play with the next bead ringed, then done", async () => {
+  const { root, stop } = await openLevel(1);
+  try {
+    const board = root.querySelector<HTMLElement>(".pm-board")!;
+    const beads = (): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(".pm-dots i")];
+    const ringed = (): number[] => beads().flatMap((b, i) => (b.classList.contains("is-next") ? [i] : []));
+    expect(board.dataset.phase).toBe("listen");
+    await vi.advanceTimersByTimeAsync(510);
+    // The bead of the sounding note lights up; nothing is ringed while listening.
+    expect(beads().map((b) => b.classList.contains("is-now"))).toEqual([true, false]);
+    expect(ringed()).toEqual([]);
+    await vi.advanceTimersByTimeAsync(showMs([2, 2]));
+    expect(board.dataset.phase).toBe("play");
+    expect(root.querySelector(".pm-dots .is-now")).toBeNull();
+    expect(ringed()).toEqual([0]);
+
+    key(root, 2).click();
+    expect(ringed()).toEqual([1]);
+    // A miss hands the turn back to Ryzhik and clears the ring.
+    key(root, 1).click();
+    expect(board.dataset.phase).toBe("listen");
+    expect(ringed()).toEqual([]);
+    await vi.advanceTimersByTimeAsync(600 + showMs([2, 2]));
+    expect(ringed()).toEqual([0]);
+
+    playMelody(root, [2, 0]);
+    expect(board.dataset.phase).toBe("done");
+    expect(root.querySelector(".pm-note")?.textContent).toBe("Получилось!");
+    expect(ringed()).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1400);
+    expect(board.dataset.phase).toBe("listen");
+  } finally {
+    close(root, stop);
+  }
+});
+
+it("«Послушать ещё» in the middle of a note leaves no lit bead behind", async () => {
+  const { root, stop } = await openLevel(1);
+  try {
+    await vi.advanceTimersByTimeAsync(510 + 1120);
+    expect(root.querySelectorAll(".pm-dots .is-now")).toHaveLength(1);
+    root.querySelector<HTMLButtonElement>(".pm-listen")!.click();
+    expect(root.querySelector(".pm-dots .is-now")).toBeNull();
+    await vi.advanceTimersByTimeAsync(10 + showMs([2, 2]));
+    expect(root.querySelector(".pm-dots .is-now")).toBeNull();
+  } finally {
+    close(root, stop);
+  }
+});
+
+it("notes fly off a right plate and clean up after themselves; a wrong plate throws none", async () => {
+  const { root, stop } = await openLevel(1);
+  try {
+    await showDone([2, 2]);
+    await vi.advanceTimersByTimeAsync(1200);
+    expect(root.querySelector(".pm-fly")).toBeNull();
+    key(root, 2).click();
+    expect(key(root, 2).querySelectorAll(".pm-fly__note")).toHaveLength(3);
+    expect(key(root, 2).textContent).toBe("Ми");
+    await vi.advanceTimersByTimeAsync(1150);
+    expect(root.querySelector(".pm-fly")).toBeNull();
+    key(root, 1).click();
+    expect(root.querySelector(".pm-fly")).toBeNull();
+  } finally {
+    close(root, stop);
+  }
+});
+
+it("prefers-reduced-motion: no flying notes, the melody is played and won as usual", async () => {
+  vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true })));
+  const { root, stop } = await openLevel(1);
+  try {
+    await vi.advanceTimersByTimeAsync(510);
+    expect(key(root, 2).classList.contains("is-playing")).toBe(true);
+    expect(root.querySelector(".pm-fly")).toBeNull();
+    await vi.advanceTimersByTimeAsync(showMs([2, 2]));
+    playMelody(root, [2, 0]);
+    expect(root.querySelector(".pm-fly")).toBeNull();
+    await vi.advanceTimersByTimeAsync(1400);
+    expect(root.querySelector(".pm-round__num")?.textContent).toBe("2");
+  } finally {
+    close(root, stop);
+  }
+});
+
+it.each([
+  [1, 4, [2, 2]],
+  [5, 5, [3, 2]],
+  [9, 7, [4, 3]],
+])("level %i: %i plates keep the До–Си order over two decks, low notes on the longer plates", async (level, count, sizes) => {
+  const { root, stop } = await openLevel(level, LEVELS.slice(0, level - 1).map((l) => l.id));
+  try {
+    const keys = [...root.querySelectorAll<HTMLElement>(".pm-key")];
+    expect(keys.map((k) => k.dataset.note)).toEqual(Array.from({ length: count }, (_, i) => String(i)));
+    expect([...root.querySelectorAll(".pm-deck")].map((d) => d.childElementCount)).toEqual(sizes);
+    const lengths = keys.map((k) => parseFloat(k.style.getPropertyValue("--h")));
+    expect(lengths).toEqual([...lengths].sort((a, b) => b - a));
+    expect(new Set(lengths).size).toBe(count);
+  } finally {
+    close(root, stop);
+  }
 });
 
 it("playNote ignores indices outside the plates and passes the ringing length", () => {
