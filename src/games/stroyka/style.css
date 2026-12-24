@@ -6,6 +6,55 @@
   gap: 10px;
 }
 
+/* The cream plate stays solid, so a doodle behind it cannot hide a letter. */
+.game--stroyka .toolbar__title {
+  background: var(--surface);
+}
+
+/* World names stay whole: the strip wraps instead of cutting a chip. */
+.game--stroyka .world-chips {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+/* The spoken hint sits on a solid plate, so doodles cannot wash out the words. */
+.game--stroyka .list__lead--voice {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* Phones: keep the whole level name on the cream plate. */
+@media (max-width: 520px) {
+  .game--stroyka .toolbar__title {
+    font-size: 16px;
+    line-height: 1.2;
+    padding: 4px 8px;
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+  }
+  /* The list bar also holds the star chip, so the name gets the first row. */
+  .game--stroyka.screen--list .toolbar,
+  .game--stroyka.screen--play .toolbar {
+    grid-template-columns: var(--icon) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    row-gap: 6px;
+    flex: none;
+    height: auto;
+  }
+  .game--stroyka.screen--list .toolbar__tools,
+  .game--stroyka.screen--play .toolbar__tools {
+    grid-column: 1 / -1;
+    justify-content: center;
+    gap: 8px;
+  }
+  .game--stroyka.screen--play .toolbar__title {
+    justify-self: stretch;
+    max-width: none;
+  }
+}
+
 @media (min-aspect-ratio: 5/4) {
   .sk-layout {
     grid-template-rows: auto minmax(0, 1fr);
@@ -204,7 +253,7 @@
 
 /* ---------------- tray */
 .sk-tray {
-  --cell: 36px;
+  --cell: 40px;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -391,21 +440,70 @@
   }
 }
 
+/* Narrow phones: the two-row play bar leaves less height, so the site
+   shrinks a little and every block stays visible in the tray. */
+@media (max-width: 520px) and (max-aspect-ratio: 5/4) {
+  .game--stroyka.screen--play .sk-site {
+    height: clamp(22vh, calc((100vw - 32px) / (var(--ratio) * 0.82)), 34vh);
+  }
+  .game--stroyka.screen--play .sk-tray {
+    overflow: auto;
+    min-height: 0;
+    align-content: start;
+    gap: 8px 8px;
+    padding: 8px 6px 6px;
+    --cell: clamp(40px, 9.5vw, 44px);
+  }
+  /* A newly opened world keeps «Новое!» inside the card on a narrow phone. */
+  .game--stroyka .world__head {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .game--stroyka .world__title {
+    font-size: 22px;
+    line-height: 1.15;
+  }
+  .game--stroyka .world__new {
+    margin-left: 0;
+  }
+}
+
 /* A tall, narrow model (rocket): the guest stands small at the side. */
 
 /* QA v4: landscape phone — the tray is wider and tighter so a big model's
    blocks all fit without scrolling. */
 @media (min-aspect-ratio: 5/4) and (max-height: 500px) {
   .sk-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(200px, 42%);
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 46%);
     gap: 8px;
   }
+  .sk-say {
+    align-items: center;
+  }
+  .sk-say__bubble {
+    padding: 4px 8px;
+    margin-bottom: 2px;
+    gap: 6px;
+  }
   .sk-say__text {
-    font-size: 15px;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .sk-sample.sk-thumb {
+    width: 48px;
+    height: 36px;
+  }
+  .sk-sample__box {
+    min-width: 56px;
+    min-height: 56px;
+    padding: 2px 4px;
   }
   .sk-tray {
-    gap: 8px 8px;
-    padding: 8px 6px 4px;
+    --cell: 40px;
+    gap: 12px 10px;
+    padding: 8px 8px 6px;
+    min-height: 0;
+    overflow: auto;
   }
 }
 
@@ -416,7 +514,7 @@
 .sk-block::after {
   content: "";
   position: absolute;
-  inset: -6px;
+  inset: -8px;
 }
 
 /* ---------------- v10: sample picture («По образцу») and the middle line («Дострой половинку») */

@@ -39,6 +39,13 @@ describe("play.css — удобные касания и фокус", () => {
     }
   });
 
+  it("монетка не меньше 56px на обычном экране", () => {
+    const base = blocks().find((b) => b.selectors === ".pr-coin" && /width:/.test(b.body));
+    expect(base).toBeTruthy();
+    expect(base!.body).toMatch(/width:\s*56px/);
+    expect(base!.body).toMatch(/height:\s*56px/);
+  });
+
   it("на низком экране монетка остаётся не меньше 56px", () => {
     const short = css.match(/@media \(max-height: 500px\) \{([\s\S]*?)\n\}/);
     expect(short).not.toBeNull();
@@ -48,5 +55,24 @@ describe("play.css — удобные касания и фокус", () => {
 
   it("вещь с клавиатуры показывает зону фокуса", () => {
     expect(css).toContain(".pr-thing:focus-visible .pr-thing__hit");
+  });
+
+  it("на узком телефоне название уровня не обрезается", () => {
+    expect(css).toMatch(/\.game--professii \.toolbar__title \{[\s\S]*?overflow: visible/);
+    expect(css).toMatch(/\.game--professii\.screen--play \.toolbar \{[\s\S]*?grid-template-rows: auto auto/);
+    expect(css).toMatch(/\.game--professii\.screen--play \.toolbar \{[\s\S]*?flex: none/);
+  });
+
+  it("на низком экране лоток инструментов можно прокрутить", () => {
+    expect(css).toMatch(/@media \(max-height: 500px\) and \(min-aspect-ratio: 5\/4\) \{[\s\S]*?\.pr-layout > \.pr-tray \{[\s\S]*?overflow-y: auto/);
+    expect(css).toMatch(/@media \(max-height: 500px\) and \(min-aspect-ratio: 5\/4\) \{[\s\S]*?grid-template-columns: repeat\(3, minmax\(64px, 1fr\)\)/);
+  });
+
+  it("на низком экране название «Профессии» не обрезается", () => {
+    const shell = readFileSync(fileURLToPath(new URL("./style.css", import.meta.url)), "utf8");
+    expect(shell).toMatch(/@media \(max-height: 500px\) \{[\s\S]*?\.game--professii \.toolbar__title \{[\s\S]*?overflow: visible/);
+    expect(shell).toMatch(/\.game--professii \.toolbar__title \{[\s\S]*?background: var\(--surface\);/);
+    expect(shell).toMatch(/@media \(max-width: 520px\) \{[\s\S]*?\.game--professii \.toolbar__title \{[\s\S]*?padding: 4px 12px/);
+    expect(shell).toMatch(/\.game--professii \.list__lead \{[\s\S]*?background: var\(--surface\);/);
   });
 });

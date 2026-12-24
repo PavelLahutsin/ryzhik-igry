@@ -1,7 +1,19 @@
 /* «Зима» */
 .game--zima { gap: 12px; }
 .game--zima.screen--play { overflow: hidden; }
-.zm-note { margin: 0; font: 700 17px/1.35 var(--font-ui); text-align: center; color: var(--ink); }
+.zm-note {
+  margin: 0;
+  flex: none;
+  position: relative;
+  z-index: 1;
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--rim) 70%, transparent);
+  font: 700 17px/1.35 var(--font-ui);
+  text-align: center;
+  color: var(--ink);
+}
 .zm-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -53,7 +65,7 @@
   display: grid;
   place-items: center;
   flex: 1 1 auto;
-  min-height: 180px;
+  min-height: 0;
   border-radius: 24px;
   overflow: hidden;
   background:
@@ -97,9 +109,44 @@
 .zm-finger { position: absolute; right: -10px; bottom: -2px; font-size: 36px; pointer-events: none; }
 .game--zima .btn--play { min-height: 64px; }
 
+/* The cream plate stays solid, so a doodle behind it cannot hide a letter. */
+.game--zima .toolbar__title {
+  background: var(--surface);
+}
+
+/* Phones: keep the whole mode name on the cream plate. */
+@media (max-width: 520px) {
+  .game--zima .toolbar__title {
+    font-size: 16px;
+    line-height: 1.2;
+    padding: 4px 8px;
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+  }
+  /* Play bar has help and «повтори», so the mode name gets the first row. */
+  .game--zima.screen--play .toolbar {
+    grid-template-columns: var(--icon) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    row-gap: 6px;
+    flex: none;
+    height: auto;
+  }
+  .game--zima.screen--play .toolbar__title {
+    justify-self: stretch;
+    max-width: none;
+  }
+  .game--zima.screen--play .toolbar__tools {
+    grid-column: 1 / -1;
+    justify-content: center;
+    gap: 8px;
+  }
+}
+
 @media (max-height: 500px) {
   .game--zima { gap: 6px; }
-  .zm-note { font-size: 15px; }
+  .zm-note { font-size: 15px; padding: 4px 10px; }
   .zm-field { min-height: 120px; }
   .zm-field button { font-size: clamp(64px, 18vh, 96px); min-height: 80px; min-width: 80px; }
   .zm-card { min-height: 112px; padding: 8px; }
@@ -110,5 +157,6 @@
   .zm-runner,
   .zm-card,
   .zm-field.is-hit::after { animation: none; transition: none; }
+  .zm-card:active { transform: none; }
   .zm-field.is-hit::after { display: none; }
 }

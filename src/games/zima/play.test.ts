@@ -208,4 +208,9 @@ it("поле игры тянется на весь экран, спокойно�
   expect(css).toContain(".game--zima.screen--play");
   expect(css).toMatch(/\.zm-field \{[\s\S]*?flex: 1 1 auto/);
   expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.zm-runner/);
+  expect(css).toMatch(/\.game--zima \.toolbar__title \{[\s\S]*?overflow: visible/);
+  expect(css).toMatch(/\.game--zima\.screen--play \.toolbar \{[\s\S]*?grid-template-rows: auto auto/);
+  expect(css).toMatch(/\.game--zima\.screen--play \.toolbar \{[\s\S]*?flex: none/);
+  expect(css).toContain(".zm-note");
+  expect(css).toMatch(/\.zm-note \{[\s\S]*?background: var\(--surface\);/);
 });

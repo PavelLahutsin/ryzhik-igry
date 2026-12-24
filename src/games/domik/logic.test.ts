@@ -66,4 +66,10 @@ describe("domik", () => {
     expect(css).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
     expect(css).toMatch(/@media \(max-height: 500px\) \{[\s\S]*?\.game--domik \.dm-tab \{[\s\S]*?min-height: 64px/);
   });
+  it("keeps the room name readable when the play bar is crowded", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toMatch(/\.game--domik\.screen--play \.toolbar \{[\s\S]*?grid-template-rows: auto auto/);
+    expect(css).toMatch(/\.game--domik\.screen--play \.toolbar \{[\s\S]*?flex: none/);
+    expect(css).toMatch(/\.game--domik \.toolbar__title \{[\s\S]*?overflow: visible/);
+  });
 });

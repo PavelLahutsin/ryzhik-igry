@@ -48,9 +48,26 @@ describe("kuhnya", () => {
   });
   it("keeps guest faces off the fox on short phones", () => {
     const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
-    expect(css).toContain("flex-direction: row");
-    expect(css).toContain("grid-template-columns: 56px 56px");
+    expect(css).toContain("grid-template-columns: repeat(3, 56px)");
     expect(css).toMatch(/\.kt-picker__btn \{ width: 56px; height: 56px; \}/);
+  });
+  it("keeps the kitchen title readable on a narrow phone", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toMatch(/@media \(max-width: 520px\) \{[\s\S]*?\.game--kuhnya \.toolbar__title \{[\s\S]*?overflow: visible/);
+  });
+  it("keeps the plate inside the guest pane on short screens", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toMatch(/@media \(max-height: 500px\) and \(min-aspect-ratio: 5\/4\) \{[\s\S]*?\.kt-plate \{ left: 72%; width: min\(68px, 24%\); top: -6%; \}/);
+    expect(css).toMatch(/@media \(max-width: 600px\) and \(max-aspect-ratio: 5\/4\) \{[\s\S]*?\.kt-guest__fig \{ left: 70%; max-width: 52%; \}/);
+    expect(css).toMatch(/@media \(max-width: 600px\) and \(max-aspect-ratio: 5\/4\) \{[\s\S]*?\.kt-bubble \{ top: -26%; left: 70%; \}/);
+    expect(css).toMatch(/@media \(max-width: 380px\) and \(max-aspect-ratio: 5\/4\) \{[\s\S]*?\.kt-guest__fig \{ left: 80%; max-width: 40%; \}/);
+    expect(css).toMatch(/@media \(max-width: 380px\) and \(max-aspect-ratio: 5\/4\) \{[\s\S]*?\.kt-plate \{ left: 78%; width: min\(64px, 22%\); top: -18%; \}/);
+    expect(css).toMatch(/@media \(max-width: 380px\) and \(max-aspect-ratio: 5\/4\) \{[\s\S]*?\.kt-bubble \{ top: -32%; left: 78%;/);
+    expect(css).toMatch(/@media \(max-height: 500px\) and \(min-aspect-ratio: 5\/4\) \{[\s\S]*?\.kt-guest__fig \{ left: 72%; max-width: 48%; \}/);
+    expect(css).toMatch(/@media \(max-height: 500px\) and \(min-aspect-ratio: 5\/4\) \{[\s\S]*?\.kt-bubble \{ left: 72%; top: -42%; \}/);
+    expect(css).toMatch(/@media \(max-height: 500px\) and \(max-width: 740px\) and \(min-aspect-ratio: 5\/4\) \{[\s\S]*?grid-template-columns: repeat\(2, 56px\)/);
+    expect(css).toMatch(/\.game--kuhnya \.toolbar__title \{\n  background: var\(--surface\);/);
+    expect(css).toMatch(/@media \(min-aspect-ratio: 5\/4\) and \(min-width: 800px\) \{[\s\S]*?\.kt-bubble \{ left: 58%; top: -34%; \}/);
   });
   it("every guest can reach every reaction", () => {
     for (const g of Object.keys(GUESTS) as Array<keyof typeof GUESTS>) {
