@@ -89,6 +89,26 @@ function layoutAt(width: number, height: number, cols: number, rows: number, asp
   return { board, tray, piece: { w: bw / cols, h: bh / rows }, visible: loose };
 }
 
+/** The finished picture: as big as the space allows, in the middle, with room for its frame. */
+export function showcase(width: number, height: number, aspect = 16 / 9, frame = 16): Rect {
+  const w = Math.floor(Math.max(0, Math.min(width - frame * 2, (height - frame * 2) * aspect)));
+  const h = Math.floor(w / aspect);
+  return { x: Math.floor((width - w) / 2), y: Math.floor((height - h) / 2), w, h };
+}
+
+/** Pieces on the tray lie at least this loose (times their own size). */
+const LOOSE = 1.04;
+
+/** The tray without its rim, when all the pieces still fit there. */
+export function trayInset(count: number, tray: Rect, piece: { w: number; h: number }): Rect {
+  for (const pad of [12, 8, 4]) {
+    const inner: Rect = { x: tray.x + pad, y: tray.y + pad, w: tray.w - pad * 2, h: tray.h - pad * 2 };
+    const room = Math.floor(inner.w / (piece.w * LOOSE)) * Math.floor(inner.h / (piece.h * LOOSE));
+    if (inner.w > 0 && inner.h > 0 && room >= count) return inner;
+  }
+  return tray;
+}
+
 /** Top-left of a piece's home cell inside the board. */
 export function slotOf(piece: Piece, board: Rect, size: { w: number; h: number }): { x: number; y: number } {
   return { x: board.x + piece.col * size.w, y: board.y + piece.row * size.h };
@@ -99,10 +119,12 @@ export function slotOf(piece: Piece, board: Rect, size: { w: number; h: number }
  * shuffled order, kept fully inside the tray when there is room.
  */
 export function scatter(count: number, tray: Rect, size: { w: number; h: number }, rand: () => number): Array<{ x: number; y: number }> {
-  const fitRows = Math.max(1, Math.floor(tray.h / (size.h * 1.08)));
+  const fitRows = Math.max(1, Math.floor(tray.h / (size.h * LOOSE)));
+  // Two wide pieces do not fit side by side: one per row, left and right in turn.
+  const zigzag = count > 1 && fitRows >= count && size.w * 2 * LOOSE > tray.w;
   // At least two columns so the pieces look scattered, more if rows run out.
-  const cols = Math.max(Math.min(2, count), Math.floor(tray.w / (size.w * 1.08)), Math.ceil(count / fitRows));
-  const cellW = Math.min(size.w * 1.12, tray.w / cols);
+  const cols = zigzag ? 1 : Math.max(Math.min(2, count), Math.floor(tray.w / (size.w * LOOSE)), Math.ceil(count / fitRows));
+  const cellW = Math.min(size.w * 1.24, tray.w / cols);
   const cellH = size.h * 1.12;
   const rows = Math.max(1, Math.ceil(count / cols));
   // Rows spread over the tray (a bit looser than packed), centred vertically.
@@ -116,9 +138,11 @@ export function scatter(count: number, tray: Rect, size: { w: number; h: number 
   return cells.map((cell) => {
     const col = cell % cols;
     const row = Math.floor(cell / cols);
-    const jitterX = (rand() - 0.5) * Math.max(0, cellW - size.w);
-    const jitterY = (rand() - 0.5) * Math.min(12, cellH - size.h);
-    const x = tray.x + offsetX + col * cellW + (cellW - size.w) / 2 + jitterX;
+    const jitterX = (rand() - 0.5) * Math.min(10, Math.max(0, cellW - size.w));
+    const jitterY = (rand() - 0.5) * Math.min(8, cellH - size.h);
+    const x = zigzag
+      ? tray.x + (row % 2 ? tray.w - size.w : 0)
+      : tray.x + offsetX + col * cellW + (cellW - size.w) / 2 + jitterX;
     const y = top + row * stepY + jitterY;
     return {
       x: Math.max(tray.x, Math.min(tray.x + tray.w - size.w, x)),

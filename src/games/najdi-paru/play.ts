@@ -7,7 +7,7 @@ import { reducedMotion } from "../../shared/style";
 import { hint } from "../../shared/ui";
 import { faceNode } from "./card-face";
 import { face, groupsFor, pairsOf, type ParaLevel } from "./levels";
-import { closeMiss, dealGroups, fitGrid, flip, peekable, solved, starsFor } from "./logic";
+import { bestGrid, closeMiss, dealGroups, fitGrid, flip, peekable, solved, starsFor } from "./logic";
 
 /** How many of the open cards belong with the first one. A wrong card does not count. */
 function openAlike(state: { open: number[]; group: string[] }): number {
@@ -42,6 +42,9 @@ function paintTrio(trio: HTMLElement, n: number, key?: string): void {
   trio.setAttribute("aria-label", `Найдено ${n} из 3`);
 }
 
+/** Room the three places take: a strip above the cards, or beside them in landscape. */
+const TRIO_PX = 100;
+
 /** The memory board. Loads apart from the level list. */
 export function play(stage: HTMLElement, level: ParaLevel, _index: number, api: PlayApi): () => void {
   const pairs = pairsOf(level);
@@ -52,9 +55,14 @@ export function play(stage: HTMLElement, level: ParaLevel, _index: number, api: 
   const three = level.mode === "three";
   const trio = three ? trioMeter() : null;
   const grid = el("div", { class: "np-grid" });
+  const wrap = el("div", { class: three ? "np-wrap np-wrap--three" : "np-wrap" }, [trio, grid]);
   const shape = (): void => {
-    // The window, not the stage: the stage grows with the cards inside it.
-    const fit = fitGrid(level.cols, level.rows, window.innerWidth > (window.innerHeight - 90) * 1.1);
+    // The wrap is a size container, so the cards inside never change its box.
+    const box = wrap.getBoundingClientRect();
+    const beside = window.innerWidth > window.innerHeight;
+    const fit =
+      bestGrid(state.deck.length, box.width - (three && beside ? TRIO_PX : 0), box.height - (three && !beside ? TRIO_PX : 0)) ??
+      fitGrid(level.cols, level.rows, window.innerWidth > (window.innerHeight - 90) * 1.1);
     grid.style.setProperty("--cols", String(fit.cols));
     grid.style.setProperty("--rows", String(fit.rows));
   };
@@ -78,7 +86,7 @@ export function play(stage: HTMLElement, level: ParaLevel, _index: number, api: 
     grid.append(card);
     return card;
   });
-  stage.append(el("div", { class: three ? "np-wrap np-wrap--three" : "np-wrap" }, [trio, grid]));
+  stage.append(wrap);
   shape();
   scope.listen(window, "resize", shape);
   // Holding Enter must not flip a card over and over (one press = one turn).
@@ -112,6 +120,7 @@ export function play(stage: HTMLElement, level: ParaLevel, _index: number, api: 
   function show(i: number, open: boolean): void {
     const card = cards[i]!;
     card.classList.toggle("is-open", open);
+    if (!open) card.classList.remove("is-miss");
     card.setAttribute("aria-label", open ? card.dataset.name ?? "" : "Карточка, закрыта");
   }
 
@@ -137,6 +146,8 @@ export function play(stage: HTMLElement, level: ParaLevel, _index: number, api: 
       }, reducedMotion() ? 0 : 320);
     }
     if (result === "miss") {
+      // After the turn the cards gently shake their heads: «not a pair».
+      for (const j of state.open) cards[j]!.classList.add("is-miss");
       if (state.misses === pairs * 2) hint(stage, level.mode === "three" ? "Открывай по три одинаковые — запоминай, где какая!" : "Запоминай, где какая картинка!");
       scope.later(() => {
         for (const j of closeMiss(state)) show(j, false);

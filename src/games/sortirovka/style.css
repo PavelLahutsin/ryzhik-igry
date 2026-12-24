@@ -3,12 +3,21 @@
   gap: 10px;
 }
 
+/* The task on a paper strip: readable over the toy wallpaper. */
 .so-ask {
+  align-self: center;
+  max-width: 100%;
   margin: 0;
+  padding: 6px 18px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--line), 0 3px 0 rgba(59, 46, 37, 0.08);
   text-align: center;
   font-weight: 800;
-  color: var(--ink-soft);
-  font-size: clamp(14px, 2.2vh, 18px);
+  line-height: 1.2;
+  text-wrap: balance;
+  color: var(--ink);
+  font-size: clamp(15px, 2.1vh, 19px);
 }
 
 /* A lazy pack that failed to load: one big «try again» button. */
@@ -34,8 +43,8 @@
   gap: 10px;
   padding: 10px;
   border-radius: var(--radius-xl);
-  background: color-mix(in srgb, #ffb23f 14%, var(--surface));
-  box-shadow: 0 0 0 3px color-mix(in srgb, #ffb23f 35%, transparent);
+  background: #ffedcb;
+  box-shadow: 0 0 0 3px #f3cf94, 0 6px 0 rgba(196, 128, 40, 0.16);
 }
 
 .so-baskets--2 {
@@ -57,37 +66,68 @@
 }
 
 .so-basket {
+  --art: min(100%, 22vh, 170px);
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
   min-width: 0;
-  padding-top: 18px;
-  border-radius: 20px;
-  transition: background 160ms ease;
+  padding: 18px 4px 6px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--tint, #ffb23f) 10%, #fffdf8);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tint, #ffb23f) 32%, transparent);
+  transition: background 160ms ease, box-shadow 160ms ease, scale 160ms ease;
 }
 
-.so-basket.is-over {
-  background: rgba(255, 255, 255, 0.7);
+/* A thing in the hand (a drag, a tap or the keyboard): every basket waits for it. */
+.stage:has(.so-item.is-dragging, .so-item.is-selected) .so-basket {
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--tint, #ffb23f) 70%, transparent);
+}
+
+.stage .so-baskets .so-basket.is-over {
+  background: color-mix(in srgb, var(--tint, #ffb23f) 30%, #fff);
+  box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--tint, #ffb23f) 88%, #3b2e25), 0 0 0 5px rgba(255, 201, 74, 0.75);
+  scale: 1.03;
+}
+
+.so-basket.is-over .so-basket__art {
+  transform: scale(1.06, 1.02) translateY(2%);
+}
+
+.so-item:focus-visible,
+.so-basket:focus-visible {
+  outline: 4px solid #e8892a;
+  outline-offset: 3px;
+}
+
+.so-item:focus:not(:focus-visible),
+.so-basket:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .so-basket__art {
-  width: min(100%, 22vh, 170px);
+  width: var(--art);
   height: auto;
   aspect-ratio: 4 / 3;
+  transition: transform 160ms ease;
 }
 
+/* As wide as the woven basket, not as its tile: the things below hang by a share of this
+   width, and on a wide tile they used to slide down onto the name. */
 .so-basket__in {
   position: absolute;
   top: 0;
-  left: 8%;
-  right: 8%;
+  left: 50%;
+  translate: -50% 0;
+  width: calc(var(--art) * 0.84);
   height: 46%;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: flex-end;
+  align-content: flex-end;
+  z-index: 1;
   gap: 0 2px;
   pointer-events: none;
 }
@@ -96,8 +136,19 @@
   width: min(30%, 6vh, 44px);
   height: auto;
   aspect-ratio: 1;
-  margin: 0 -3px -18%;
-  animation: pop-in 300ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  margin: 0 -3px -7%;
+  /* A sticker edge: a red apple is clear in a red basket too. */
+  filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff);
+  animation: so-in 380ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+/* The thing drops into the basket from above. */
+@keyframes so-in {
+  from {
+    translate: 0 -70%;
+    scale: 1.5;
+    opacity: 0;
+  }
 }
 
 /* v13: two-word names («Большое красное») wrap inside their basket instead of
@@ -106,9 +157,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 8px;
   max-width: 100%;
-  margin-top: 2px;
+  margin-top: 5px;
   font-weight: 800;
   font-size: clamp(15px, 2vh, 17px);
   line-height: 1.1;
@@ -117,8 +168,8 @@
 }
 
 .so-basket__label {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   flex: none;
 }
 
@@ -137,6 +188,30 @@
   }
 }
 
+/* A right drop: a warm ring runs out from the basket. */
+.so-basket.is-got::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  animation: so-ring 620ms ease-out;
+}
+
+@keyframes so-ring {
+  from {
+    opacity: 1;
+    background: rgba(255, 214, 110, 0.5);
+    box-shadow: 0 0 0 3px rgba(255, 190, 60, 0.95);
+  }
+  to {
+    opacity: 0;
+    background: rgba(255, 214, 110, 0);
+    box-shadow: 0 0 0 16px rgba(255, 190, 60, 0);
+  }
+}
+
 .so-basket.is-wrong {
   animation: wiggle 360ms ease;
 }
@@ -148,16 +223,20 @@
   flex-wrap: wrap;
   align-content: center;
   justify-content: center;
-  gap: 10px;
+  gap: 12px;
+  padding: 10px 8px 14px;
+  border-radius: var(--radius-xl);
+  background: #e3f1d6;
+  box-shadow: inset 0 0 0 3px #bfdca8;
 }
 
 .so-item {
   position: relative;
-  width: max(44px, min(22vw, 12vh, 104px));
+  width: max(56px, min(22vw, 12vh, 104px));
   aspect-ratio: 1;
   border-radius: 20px;
-  background: var(--surface);
-  box-shadow: 0 6px 0 rgba(59, 46, 37, 0.15), 0 0 0 3px var(--line);
+  background: #fffdf8;
+  box-shadow: 0 0 0 3px #e3cda9, 0 7px 0 1px #cfae7d, 0 14px 14px -8px rgba(59, 46, 37, 0.35);
   cursor: grab;
   touch-action: none;
   animation: pop-in 320ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
@@ -169,10 +248,17 @@
   width: auto;
   height: auto;
   pointer-events: none;
+  /* A thin dark rim keeps yellow and white things clear on the light tile. */
+  filter: drop-shadow(0 0 0.6px rgba(59, 46, 37, 0.75)) drop-shadow(0 2px 1px rgba(59, 46, 37, 0.22));
 }
 
 .so-item.is-dragging {
   z-index: 30;
+}
+
+.so-item.is-dragging,
+.so-item.is-selected {
+  box-shadow: 0 0 0 5px var(--yellow), 0 9px 0 3px #dd9a25, 0 24px 24px -8px rgba(59, 46, 37, 0.45);
 }
 
 .so-item.is-placed {
@@ -212,15 +298,36 @@
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
-  .so-basket__art {
-    width: min(100%, 18vh, 130px);
+  .game--sortirovka .stage {
+    gap: 8px;
+  }
+  .so-baskets {
+    padding: 7px;
+  }
+  .so-basket {
+    padding: 12px 4px 4px;
+  }
+  .so-basket {
+    --art: min(100%, 27vh, 140px);
+  }
+  .so-basket__thing {
+    width: min(32%, 34px);
+  }
+  .so-table {
+    gap: 10px;
+    padding: 6px 6px 10px;
   }
   .so-item {
-    width: max(44px, min(14vw, 18vh, 90px));
+    width: max(56px, min(8vw, 18vh, 90px));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .so-basket,
+  .so-basket__art {
+    transition: none;
+  }
+  .so-basket.is-got::after,
   .so-item,
   .so-basket__thing,
   .so-basket.is-got .so-basket__art,
@@ -236,14 +343,18 @@
    things fit under them (k6 overlapped the tray on 390×844). */
 @media (orientation: portrait) {
   .so-baskets--4 {
-    gap: 4px 10px;
-    padding: 6px 10px;
+    gap: 8px;
+    padding: 8px;
   }
   .so-baskets--4 .so-basket {
-    padding-top: 8px;
+    padding: 8px 4px 4px;
   }
-  .so-baskets--4 .so-basket__art {
-    width: min(100%, 14vh, 150px);
+  .so-baskets--4 .so-basket {
+    --art: min(100%, 14vh, 150px);
+  }
+  /* Four things in a row: ten of them stay on the meadow. */
+  .so-baskets--4 ~ .so-table .so-item {
+    width: max(56px, min(19vw, 10vh, 92px));
   }
 }
 
@@ -291,8 +402,8 @@
 /* Short phones upright with four baskets (k6, n3, x1–x3 at 360×640): smaller
    baskets and things, so the table does not run under the baskets. */
 @media (orientation: portrait) and (max-height: 720px) {
-  .so-baskets--4 .so-basket__art {
-    width: min(100%, 10.5vh, 120px);
+  .so-baskets--4 .so-basket {
+    --art: min(100%, 10.5vh, 120px);
   }
   .so-baskets--4 .so-basket__name {
     font-size: 15px;
@@ -301,6 +412,6 @@
     gap: 8px;
   }
   .so-baskets--4 ~ .so-table .so-item {
-    width: max(44px, min(20vw, 10vh, 80px));
+    width: max(56px, min(18vw, 9.4vh, 80px));
   }
 }

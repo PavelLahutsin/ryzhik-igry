@@ -2,17 +2,25 @@
   gap: 8px;
 }
 
+/* The task on a paper strip: readable over the toy wallpaper. */
 .lb-ask {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  align-self: center;
   justify-content: center;
-  gap: 6px 10px;
+  gap: 10px;
+  max-width: 100%;
   margin: 0;
+  padding: 5px 16px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--line), 0 3px 0 rgba(59, 46, 37, 0.08);
   text-align: center;
   font-weight: 800;
-  color: var(--ink-soft);
-  font-size: clamp(14px, 2.2vh, 18px);
+  line-height: 1.2;
+  text-wrap: balance;
+  color: var(--ink);
+  font-size: clamp(15px, 2.1vh, 19px);
 }
 
 .lb-wrap {
@@ -30,7 +38,7 @@
   aspect-ratio: calc(var(--cols) * 10 + 4) / calc(var(--rows) * 10 + 4);
   border-radius: 18px;
   background: var(--surface);
-  box-shadow: 0 0 0 4px var(--surface), 0 0 0 7px #b9dfa1, var(--shadow-card);
+  box-shadow: 0 0 0 4px var(--surface), 0 0 0 8px #8cc474, 0 12px 0 4px rgba(59, 46, 37, 0.1), var(--shadow-card);
   touch-action: none;
   user-select: none;
   outline: none;
@@ -50,25 +58,49 @@
   height: 100%;
 }
 
+/* A sandy path between green hedges: the way reads at a glance. */
+.lb-floor {
+  fill: #fff3d3;
+}
+
 .lb-walls {
-  stroke: #4f8a3a;
-  stroke-width: 2.2;
+  stroke: #57a043;
+  stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.lb-walls--edge {
+  stroke: #2f6a2a;
+  stroke-width: 2.6;
+}
+
+.lb-walls--top {
+  stroke: #a9dd8b;
+  stroke-width: 0.5;
+  transform: translate(-0.3px, -0.35px);
+}
+
+.lb-glow {
+  stroke: #ffb45e;
+  stroke-width: 5.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.42;
 }
 
 .lb-trail {
-  stroke: var(--orange);
-  stroke-width: 2.4;
+  stroke: #ec6a17;
+  stroke-width: 2.1;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 0.1 3.6;
-  opacity: 0.85;
+  stroke-dasharray: 0.1 3.33;
 }
 
 .lb-hint {
-  stroke: #ffd54a;
+  stroke: #ffc21a;
   stroke-width: 5;
+  filter: drop-shadow(0 0 0.5px #b86a00);
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0;
@@ -76,7 +108,7 @@
 }
 
 .lb-hint.is-on {
-  opacity: 0.9;
+  opacity: 0.95;
 }
 
 .lb-sprite {
@@ -123,6 +155,43 @@
   animation: fox-hop 600ms ease 3;
 }
 
+/* They stand side by side, so the friend is seen too. */
+.lb-friend.is-met {
+  translate: 20% 0;
+}
+
+.lb-fox.is-met {
+  translate: -20% 0;
+}
+
+/* A warm lantern glow under the friend; stronger when the way is free. */
+.lb-friend {
+  z-index: 2;
+}
+
+.lb-friend::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 4%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 190, 60, 0.75) 0 35%, rgba(255, 201, 74, 0) 70%);
+  opacity: 0.35;
+}
+
+.lb-friend.is-ready::after {
+  inset: -14%;
+  opacity: 1;
+  animation: lb-lantern 2200ms ease-in-out infinite;
+}
+
+@keyframes lb-lantern {
+  50% {
+    scale: 1.14;
+    opacity: 0.7;
+  }
+}
+
 .lb-apple {
   align-items: center;
   animation: lb-bob 1800ms ease-in-out infinite;
@@ -152,13 +221,25 @@
 
 .lb-count {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: var(--surface);
-  font-weight: 800;
-  box-shadow: 0 0 0 2px var(--line);
+  background: #ffeccb;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 0 0 2px #f3c988;
+}
+
+.lb-count.is-plus {
+  animation: lb-plus 420ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes lb-plus {
+  40% {
+    scale: 1.18;
+  }
 }
 
 .lb-count__apple {
@@ -174,9 +255,9 @@
   width: 100%;
   height: 100%;
   background:
-    linear-gradient(90deg, transparent 47%, #b9dfa1 47% 53%, transparent 53%) 0 0 / 33% 33%,
-    linear-gradient(transparent 47%, #b9dfa1 47% 53%, transparent 53%) 0 0 / 33% 33%,
-    #eef8e6;
+    linear-gradient(90deg, transparent 46%, #8cc474 46% 54%, transparent 54%) 0 0 / 33% 33%,
+    linear-gradient(transparent 46%, #8cc474 46% 54%, transparent 54%) 0 0 / 33% 33%,
+    #fff3d3;
 }
 
 .lb-thumb img {
@@ -196,6 +277,8 @@
     transition: none;
   }
   .lb-apple,
+  .lb-count.is-plus,
+  .lb-friend.is-ready::after,
   .lb-friend.is-met,
   .lb-fox.is-met,
   .lb-board.is-bump {
@@ -227,15 +310,23 @@
 .ar-ask {
   display: flex;
   align-items: center;
+  align-self: center;
   justify-content: center;
   gap: 10px;
+  max-width: 100%;
+  padding: 4px 6px 4px 18px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--line), 0 3px 0 rgba(59, 46, 37, 0.08);
 }
 .ar-ask__text {
   margin: 0;
   text-align: center;
   font-weight: 800;
-  color: var(--ink-soft);
-  font-size: clamp(15px, 2.4vh, 20px);
+  line-height: 1.2;
+  text-wrap: balance;
+  color: var(--ink);
+  font-size: clamp(15px, 2.1vh, 20px);
 }
 .ar-wrap {
   flex: 1;
@@ -254,13 +345,21 @@
   aspect-ratio: var(--cols) / var(--rows);
   border-radius: 18px;
   overflow: hidden;
-  background: #e9f7dc;
-  box-shadow: 0 0 0 4px var(--surface), 0 0 0 7px #b9dfa1, var(--shadow-card);
+  background: #fff3d3;
+  box-shadow: 0 0 0 4px var(--surface), 0 0 0 8px #8cc474, 0 12px 0 4px rgba(59, 46, 37, 0.1), var(--shadow-card);
   user-select: none;
 }
+/* Paving stones: one arrow is one stone. */
 .ar-cell {
   position: relative;
-  border: 1px dashed rgba(59, 46, 37, 0.16);
+  margin: 4%;
+  border-radius: 22%;
+  background: #ffe3ab;
+  box-shadow: inset 0 0 0 2px #f5cd86, inset 0 -4px 0 rgba(196, 128, 40, 0.14);
+}
+.ar-cell:has(.ar-bush) {
+  background: #cfeab8;
+  box-shadow: inset 0 0 0 2px #a9d38b;
 }
 .ar-bush,
 .ar-apple {
@@ -296,8 +395,26 @@
 .ar-who--fox {
   z-index: 2;
 }
+.ar-who--goal {
+  z-index: 1;
+}
+.ar-who--goal::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -6%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 178, 40, 0.8) 0 38%, rgba(255, 201, 74, 0) 70%);
+  animation: lb-lantern 2200ms ease-in-out infinite;
+}
 .ar-who.is-bump {
   animation: wiggle 360ms ease;
+}
+.ar-who--fox.is-happy {
+  translate: 17% 0;
+}
+.ar-who--goal.is-happy {
+  translate: -17% 0;
 }
 .ar-who.is-happy img {
   animation: ar-hop 560ms cubic-bezier(0.3, 1.5, 0.5, 1) 2;
@@ -313,29 +430,30 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
-  padding: 6px 8px;
+  max-width: 100%;
+  padding: 7px 8px;
   margin: 0 auto;
-  border-radius: 18px;
+  border-radius: 20px;
   background: #fff3df;
-  box-shadow: 0 0 0 3px #f0c48a;
+  box-shadow: 0 0 0 3px #f0c48a, 0 5px 0 rgba(196, 128, 40, 0.18);
 }
 .ar-tape.is-full {
   animation: wiggle 360ms ease;
 }
 .ar-slot {
-  width: clamp(36px, 10vw, 52px);
+  width: 56px;
   aspect-ratio: 1;
-  padding: 4px;
+  padding: 6px;
   border: 3px dashed #e2b77c;
-  border-radius: 12px;
+  border-radius: 16px;
   background: #fffaf2;
   cursor: pointer;
   touch-action: manipulation;
 }
 .ar-slot.is-full {
   border-style: solid;
-  border-color: #3a8fd4;
-  background: #fff;
+  border-color: #2b76b8;
+  background: linear-gradient(#7cc4f2, #3f97dc);
 }
 .ar-slot.is-new {
   animation: pop-in 260ms cubic-bezier(0.3, 1.4, 0.5, 1);
@@ -352,41 +470,76 @@
   display: block;
   pointer-events: none;
 }
+/* Arrows sit like on a keyboard: up on top, the others in a row below. */
 .ar-pad {
-  display: flex;
+  display: grid;
+  grid-template-areas: ". up . back" "left down right go";
+  grid-template-columns: repeat(4, clamp(58px, 18vw, 84px));
   justify-content: center;
-  gap: 8px;
-  padding: 4px 8px 10px;
+  gap: 12px 10px;
+  padding: 2px 4px 10px;
 }
 .ar-key {
-  width: clamp(48px, 14vw, 76px);
+  --edge: #2468a6;
+  width: 100%;
   aspect-ratio: 1;
-  padding: 8px;
+  padding: 15%;
   border: 0;
-  border-radius: 20px;
-  background: var(--surface);
-  box-shadow: 0 5px 0 rgba(59, 46, 37, 0.15), 0 0 0 3px var(--line);
+  border-radius: 24%;
+  background: linear-gradient(#86cbf5, #3f97dc);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.5), inset 0 0 0 3px rgba(36, 104, 166, 0.55), 0 6px 0 var(--edge), 0 12px 14px -6px rgba(59, 46, 37, 0.4);
   cursor: pointer;
   touch-action: manipulation;
+  transition: translate 90ms ease, box-shadow 90ms ease, filter 160ms ease;
 }
+.ar-key:nth-child(1) { grid-area: left; }
+.ar-key:nth-child(2) { grid-area: up; }
+.ar-key:nth-child(3) { grid-area: down; }
+.ar-key:nth-child(4) { grid-area: right; }
+.ar-key--back { grid-area: back; }
+.ar-key--go { grid-area: go; }
 .ar-key svg {
   width: 100%;
   height: 100%;
   display: block;
   pointer-events: none;
 }
-.ar-key:active {
-  translate: 0 3px;
+/* White arrows on blue keys and on the tape: the same picture in both places. */
+.ar-key:not(.ar-key--back) path,
+.ar-slot__arrow path {
+  fill: #fff;
+  stroke: #1d5a92;
+  stroke-width: 6;
 }
-.ar-key:disabled {
-  opacity: 0.45;
-  cursor: default;
+.ar-key:not(:disabled):active {
+  translate: 0 5px;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35), inset 0 0 0 3px rgba(36, 104, 166, 0.55), 0 1px 0 var(--edge);
+}
+.ar-key:focus-visible,
+.ar-slot:focus-visible {
+  outline: 4px solid var(--yellow);
+  outline-offset: 3px;
+}
+.ar-key--back {
+  --edge: #c98a3c;
+  background: linear-gradient(#fff6e2, #ffdca4);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.8), inset 0 0 0 3px rgba(201, 138, 60, 0.55), 0 6px 0 var(--edge), 0 12px 14px -6px rgba(59, 46, 37, 0.4);
 }
 .ar-key--go {
-  background: #eaf8e2;
+  --edge: #3a8a2f;
+  background: linear-gradient(#a5e08a, #5fb648);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.5), inset 0 0 0 3px rgba(58, 138, 47, 0.6), 0 6px 0 var(--edge), 0 12px 14px -6px rgba(59, 46, 37, 0.4);
+}
+.ar-key--go path,
+.ar-key.ar-key--go path {
+  stroke: #2f7226;
+}
+.ar-key:disabled {
+  filter: grayscale(0.75) opacity(0.5);
+  cursor: default;
 }
 .ar-key--go.is-ready {
-  box-shadow: 0 5px 0 rgba(59, 46, 37, 0.15), 0 0 0 4px #7cc46a;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.5), inset 0 0 0 3px rgba(58, 138, 47, 0.6), 0 6px 0 var(--edge), 0 0 0 6px rgba(255, 201, 74, 0.95);
   animation: ar-ready 1200ms ease-in-out infinite;
 }
 @keyframes ar-ready {
@@ -423,10 +576,48 @@
   height: 90%;
   width: auto;
 }
+/* Sideways the board takes the full height on the left, the keys go right. */
+@media (orientation: landscape) {
+  .game--labirint .ar-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 392px);
+    grid-template-rows: 1fr auto auto auto 1fr;
+    grid-template-areas: "board ." "board ask" "board tape" "board pad" "board .";
+    justify-items: center;
+    gap: 14px 24px;
+  }
+  .ar-wrap {
+    grid-area: board;
+    width: 100%;
+    margin: 6px 0 14px;
+  }
+  .ar-ask { grid-area: ask; }
+  .ar-tape { grid-area: tape; }
+  .ar-pad { grid-area: pad; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .game--labirint .ar-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, clamp(372px, 52%, 430px));
+    gap: 8px 16px;
+  }
+  .ar-pad {
+    grid-template-areas: "left up down right back go";
+    grid-template-columns: repeat(6, minmax(0, 64px));
+    gap: 8px;
+    width: 100%;
+  }
+}
+@media (orientation: landscape) and (max-height: 350px) {
+  .ar-slot {
+    width: 44px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .ar-who {
+  .ar-who,
+  .ar-key {
     transition: none;
   }
+  .ar-who--goal::before,
   .ar-who.is-bump,
   .ar-who.is-happy img,
   .ar-tape.is-full,

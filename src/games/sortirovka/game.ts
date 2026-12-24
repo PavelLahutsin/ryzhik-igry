@@ -57,7 +57,7 @@ function basketNode(basket: Basket, thingArt: ThingArt): HTMLElement {
         ? svgNode(thingArt(basket.label).svg, `so-basket__label${size}`)
         : el("span", { class: `so-basket__label so-basket__swatch${size}`, style: { background: basket.color } });
   const name = basket.need !== undefined ? el("b", { class: "so-basket__num", text: basket.name }) : el("span", { text: basket.name });
-  return el("div", { class: `so-basket${basket.need !== undefined ? " so-basket--count" : ""}`, attrs: { "data-id": basket.id, role: "button", tabindex: "0", "data-drop": "", "aria-label": `Корзинка: ${basket.name}` } }, [
+  return el("div", { class: `so-basket${basket.need !== undefined ? " so-basket--count" : ""}`, style: { "--tint": basket.color }, attrs: { "data-id": basket.id, role: "button", tabindex: "0", "data-drop": "", "aria-label": `Корзинка: ${basket.name}` } }, [
     el("span", { class: "so-basket__in" }),
     svgNode(basketSvg(basket.color), "so-basket__art"),
     el("span", { class: "so-basket__name" }, [label, name]),

@@ -9,7 +9,7 @@ import { hint, svgNode } from "../../shared/ui";
 import { ANCHORS, ITEMS, LAYER, iconUrl, wearUrl } from "./items";
 import { WEATHER, hintItem, type OdezhdaLevel } from "./levels";
 import { dressed, starsFor, tryWear } from "./logic";
-import { WEATHER_ART, WEATHER_BG } from "./weather";
+import { WEATHER_ART, WEATHER_BG, landSvg, treeSvg } from "./weather";
 
 /** One walk: dress Ryzhik for the weather. Loads apart from the level list. */
 export function play(stage: HTMLElement, level: OdezhdaLevel, _index: number, api: PlayApi): () => void {
@@ -43,10 +43,17 @@ export function play(stage: HTMLElement, level: OdezhdaLevel, _index: number, ap
       }),
     );
   }
-  const scene = el("div", { class: `od-scene od-scene--${level.weather}` }, [figure]);
+  const decor = el("div", { class: "od-decor", attrs: { "aria-hidden": "true" } }, [
+    svgNode(landSvg(level.weather), "od-decor__land"),
+    svgNode(treeSvg(level.weather), "od-decor__tree"),
+    svgNode(treeSvg(level.weather), "od-decor__tree od-decor__tree--small"),
+  ]);
+  const scene = el("div", { class: `od-scene od-scene--${level.weather}` }, [decor, figure]);
   scene.style.background = WEATHER_BG[level.weather];
 
-  const tray = el("div", { class: "od-tray" });
+  const count = level.wear.length + level.extra.length;
+  // Even rows: five or six things lie three in a row, more lie four in a row.
+  const tray = el("div", { class: "od-tray", style: { "--n": String(count), "--per": String(count === 3 || count === 5 || count === 6 ? 3 : 4) } });
   const scope = createScope();
   for (const id of shuffle([...level.wear, ...level.extra])) {
     const item = ITEMS[id]!;
