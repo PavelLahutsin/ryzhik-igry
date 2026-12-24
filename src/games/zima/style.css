@@ -41,7 +41,7 @@
   box-shadow: 0 0 0 3px #9ec7e6, 0 2px 0 #d5e8f6, 0 8px 14px -12px rgba(59, 46, 37, 0.45);
 }
 .zm-card:focus-visible {
-  outline: 4px solid #ffc94a;
+  outline: 4px solid var(--orange-deep, #a3490d);
   outline-offset: 3px;
 }
 .zm-card__art {
@@ -84,7 +84,7 @@
   filter: drop-shadow(0 8px 0 rgba(59, 46, 37, 0.12));
 }
 .zm-field button:focus-visible {
-  outline: 4px solid #ffc94a;
+  outline: 4px solid var(--orange-deep, #a3490d);
   outline-offset: 4px;
   border-radius: 24px;
 }

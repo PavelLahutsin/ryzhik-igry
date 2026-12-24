@@ -8,7 +8,7 @@
 .mz-piece:focus-visible,
 .mz-slot:focus-visible,
 .mz-basket:focus-visible {
-  outline: 4px solid var(--yellow);
+  outline: 4px solid var(--orange-deep);
   outline-offset: 2px;
 }
 .mz-piece:focus:not(:focus-visible),

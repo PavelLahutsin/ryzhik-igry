@@ -122,7 +122,7 @@
 
 /* Keyboard focus on the cards (the shared base only covers .btn). */
 .np-card:focus-visible {
-  outline: 4px solid var(--yellow);
+  outline: 4px solid var(--orange-deep);
   outline-offset: 3px;
 }
 .np-card:focus:not(:focus-visible) {

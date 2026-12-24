@@ -901,7 +901,7 @@
 .pr-tool:focus-visible,
 .pr-shelf__item:focus-visible,
 .pr-coin:focus-visible {
-  outline: 4px solid var(--yellow);
+  outline: 4px solid var(--orange-deep);
   outline-offset: 3px;
 }
 

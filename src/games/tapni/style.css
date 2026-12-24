@@ -60,7 +60,7 @@
   cursor: pointer;
 }
 .tp-tab:focus-visible {
-  outline: 4px solid var(--yellow);
+  outline: 4px solid var(--orange-deep);
   outline-offset: 3px;
 }
 .tp-tab.is-on {

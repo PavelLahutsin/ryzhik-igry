@@ -517,7 +517,7 @@
 }
 .ar-key:focus-visible,
 .ar-slot:focus-visible {
-  outline: 4px solid var(--yellow);
+  outline: 4px solid var(--orange-deep);
   outline-offset: 3px;
 }
 .ar-key--back {

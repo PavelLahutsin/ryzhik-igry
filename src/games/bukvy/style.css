@@ -23,7 +23,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .bq-card:focus-visible {
-  outline: 4px solid var(--yellow);
+  outline: 4px solid var(--orange-deep);
   outline-offset: 3px;
 }
 .bq-card:active {

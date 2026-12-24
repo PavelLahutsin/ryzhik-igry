@@ -112,7 +112,7 @@
 }
 .sk-opt:focus-visible,
 .sk-pile:focus-visible {
-  outline: 4px solid var(--yellow);
+  outline: 4px solid var(--orange-deep);
   outline-offset: 3px;
 }
 .sk-opt__art,

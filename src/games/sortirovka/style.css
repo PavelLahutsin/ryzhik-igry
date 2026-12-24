@@ -97,7 +97,7 @@
 
 .so-item:focus-visible,
 .so-basket:focus-visible {
-  outline: 4px solid #e8892a;
+  outline: 4px solid var(--orange-deep);
   outline-offset: 3px;
 }
 

@@ -356,7 +356,7 @@
 /* Keyboard focus on the tray things and the fox (the shared base only covers .btn). */
 .od-item:focus-visible,
 .od-figure:focus-visible {
-  outline: 4px solid var(--yellow);
+  outline: 4px solid var(--orange-deep);
   outline-offset: 3px;
 }
 .od-item:focus:not(:focus-visible),

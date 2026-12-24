@@ -130,7 +130,7 @@
 }
 .zv-food:focus-visible,
 .zv-animal:focus-visible {
-  outline: 4px solid var(--yellow);
+  outline: 4px solid var(--orange-deep);
   outline-offset: 3px;
 }
 .zv-food.is-placed {
@@ -198,7 +198,7 @@
   animation: pop-in 320ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
 }
 .zv-guest:focus-visible {
-  outline: 4px solid var(--yellow);
+  outline: 4px solid var(--orange-deep);
   outline-offset: 3px;
 }
 .zv-guest svg {

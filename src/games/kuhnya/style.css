@@ -246,7 +246,7 @@
 .kt-bin:focus-visible,
 .kt-guest__stand:focus-visible,
 .kt-picker__btn:focus-visible {
-  outline: 4px solid var(--yellow);
+  outline: 4px solid var(--orange-deep);
   outline-offset: 3px;
 }
 .kt-food:focus:not(:focus-visible),

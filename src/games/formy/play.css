@@ -915,7 +915,7 @@
 }
 
 .fm-opt:focus-visible {
-  outline: 3px solid var(--orange);
+  outline: 3px solid var(--orange-deep);
   outline-offset: 3px;
 }
 

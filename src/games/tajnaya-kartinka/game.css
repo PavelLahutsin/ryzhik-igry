@@ -94,7 +94,7 @@
 
 /* Keyboard play: the field is the main control, so it shows a focus ring. */
 .field:focus-visible {
-  outline: 4px solid var(--yellow);
+  outline: 4px solid var(--orange-deep);
   outline-offset: 3px;
 }
 
