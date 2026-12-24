@@ -608,9 +608,106 @@
     padding: 6px;
     border-radius: 16px;
   }
-  .kt-picker { gap: 4px; left: 6px; top: 6px; }
+  /* Six faces in two short rows stay tappable and leave the fox's face clear. */
+  .kt-picker {
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    gap: 4px;
+    left: 6px;
+    top: 6px;
+  }
   .kt-bin { width: 56px; }
-  .kt-plate { width: min(150px, 48%); top: -40%; }
+  /* Short guest pane: room above the fox for the words, then the fox
+     stands to the right of the faces with a small plate at his feet. */
+  .kt-guest__stand { top: 30%; bottom: 20%; }
+  .kt-guest__fig { left: 72%; max-width: 48%; }
+  .kt-table { height: 24%; }
+  .kt-plate { left: 72%; width: min(68px, 24%); top: -6%; }
+  .kt-bubble { top: -26%; left: 72%; }
+  .kt-mood { left: 72%; }
+  .kt-meter { top: 8px; bottom: auto; right: 8px; }
+}
+
+/* Wide landscape: the guest column stays clear of the fox, and the words
+   sit above his ears instead of covering them. */
+@media (min-aspect-ratio: 5/4) and (min-width: 800px) {
+  .kt-guest__fig { left: 58%; max-width: 62%; }
+  .kt-bubble { left: 58%; top: -34%; }
+}
+
+/* Short landscape is also wide, so this rule comes last and keeps the
+   fox to the right of the guest faces. */
+@media (max-height: 500px) and (min-aspect-ratio: 5/4) {
+  .kt-guest__fig { left: 72%; max-width: 48%; }
+  .kt-bubble { left: 72%; top: -42%; }
+  .kt-plate { left: 72%; }
+  .kt-mood { left: 72%; }
+}
+
+/* Narrow short landscape: two columns of faces, otherwise the fox
+   walks into the guest picker. */
+@media (max-height: 500px) and (max-width: 740px) and (min-aspect-ratio: 5/4) {
+  .kt-picker {
+    grid-template-columns: repeat(2, 56px);
+  }
+  .kt-guest__stand { top: 34%; bottom: 18%; }
+  .kt-guest__fig { left: 74%; max-width: 46%; }
+  .kt-bubble { left: 74%; top: -44%; font-size: 15px; padding: 6px 10px; }
+  .kt-plate { left: 74%; }
+  .kt-mood { left: 74%; }
+}
+
+/* Portrait phones: two rows of three guests, otherwise a wrap covers the fox. */
+@media (max-width: 600px) and (max-aspect-ratio: 5/4) {
+  .kt-picker {
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    left: 8px;
+    right: auto;
+    top: 8px;
+    gap: 6px;
+    max-width: calc(100% - 16px);
+  }
+  .kt-picker__btn { width: 56px; height: 56px; }
+  /* Faces fill the top-left, so the fox stands to their right and the
+     words sit above his head instead of covering his face. */
+  .kt-guest__stand { top: 40%; bottom: 22%; }
+  .kt-guest__fig { left: 70%; max-width: 52%; }
+  .kt-bubble { top: -26%; left: 70%; }
+  .kt-plate { left: 70%; width: min(120px, 36%); top: -28%; }
+  .kt-mood { left: 70%; }
+  .kt-table { height: 32%; }
+  .kt-meter { top: auto; bottom: 6px; }
+}
+
+/* The shortest phones: the guest faces fill the top, so the fox stands
+   to their right, his face stays clear of the words, and the plate
+   stays whole inside the card. */
+@media (max-width: 380px) and (max-aspect-ratio: 5/4) {
+  .kt-guest__stand { top: 36%; bottom: 28%; }
+  .kt-guest__fig { left: 80%; max-width: 40%; }
+  .kt-table { height: 30%; }
+  .kt-plate { left: 78%; width: min(64px, 22%); top: -18%; }
+  .kt-bubble { top: -32%; left: 78%; max-width: none; white-space: nowrap; font-size: 14px; padding: 6px 10px; }
+  .kt-mood { left: 80%; }
+}
+
+/* The cream plate stays solid, so a doodle behind it cannot hide a letter. */
+.game--kuhnya .toolbar__title {
+  background: var(--surface);
+}
+
+/* Phones: keep the whole level name on the cream plate. */
+@media (max-width: 520px) {
+  .game--kuhnya .toolbar__title {
+    font-size: 16px;
+    line-height: 1.2;
+    padding: 4px 8px;
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+  }
 }
 
 /* ---------------- keyframes */
@@ -877,6 +974,12 @@
   .kt-bin,
   .kt-picker__btn {
     transition: none;
+  }
+  .kt-picker__btn:active,
+  .kt-picker__btn.is-on,
+  .kt-tool:active,
+  .kt-bin:active {
+    transform: none;
   }
   .kt-spark,
   .kt-ring {

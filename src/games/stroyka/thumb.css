@@ -1,5 +1,58 @@
 /* Миниатюры плана на карточках уровней и ожидание загрузки мира —
    эти стили нужны сразу, до ленивых паков миров и gameplay. */
+
+/* The cream plate stays solid, so a doodle behind it cannot hide a letter. */
+.game--stroyka .toolbar__title {
+  background: var(--surface);
+}
+
+/* World names stay whole: the strip wraps instead of cutting a chip. */
+.game--stroyka .world-chips {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+/* The spoken hint sits on a solid plate, so doodles cannot wash out the words. */
+.game--stroyka .list__lead--voice {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* Phones: the list title stays whole before the play stylesheet arrives. */
+@media (max-width: 520px) {
+  .game--stroyka .toolbar__title {
+    font-size: 16px;
+    line-height: 1.2;
+    padding: 4px 8px;
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+  }
+  .game--stroyka.screen--list .toolbar {
+    grid-template-columns: var(--icon) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    row-gap: 6px;
+    flex: none;
+    height: auto;
+  }
+  .game--stroyka.screen--list .toolbar__tools {
+    grid-column: 1 / -1;
+    justify-content: center;
+    gap: 8px;
+  }
+  .game--stroyka .world__head {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .game--stroyka .world__title {
+    font-size: 22px;
+    line-height: 1.15;
+  }
+  .game--stroyka .world__new {
+    margin-left: 0;
+  }
+}
 .sk-thumb {
   width: 100%;
   height: 100%;

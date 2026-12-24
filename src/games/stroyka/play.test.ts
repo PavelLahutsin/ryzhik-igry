@@ -418,6 +418,27 @@ describe("stroyka stylesheet", () => {
     expect(block).toContain("animation: none");
     expect(block).toContain("transition: none");
   });
+  it("keeps the level title readable on a narrow phone", () => {
+    const css = readFileSync("src/games/stroyka/style.css", "utf8");
+    const thumbs = readFileSync("src/games/stroyka/thumb.css", "utf8");
+    expect(css).toMatch(/\.game--stroyka \.toolbar__title \{[\s\S]*?overflow: visible/);
+    expect(thumbs).toMatch(/\.game--stroyka \.toolbar__title \{[\s\S]*?overflow: visible/);
+    expect(css).toMatch(/\.game--stroyka\.screen--list \.toolbar,[\s\S]*?grid-template-rows: auto auto/);
+    expect(thumbs).toMatch(/\.game--stroyka\.screen--list \.toolbar \{[\s\S]*?grid-template-rows: auto auto/);
+    expect(css).toMatch(/\.game--stroyka\.screen--list \.toolbar,[\s\S]*?flex: none/);
+    expect(thumbs).toMatch(/\.game--stroyka\.screen--list \.toolbar \{[\s\S]*?flex: none/);
+    expect(css).toMatch(/\.game--stroyka\.screen--play \.toolbar \{[\s\S]*?grid-template-rows: auto auto/);
+    expect(css).toMatch(/\.game--stroyka\.screen--play \.toolbar__title \{[\s\S]*?max-width: none/);
+    expect(css).toMatch(/@media \(max-width: 520px\) and \(max-aspect-ratio: 5\/4\) \{[\s\S]*?\.game--stroyka\.screen--play \.sk-tray \{[\s\S]*?overflow: auto/);
+    expect(css).toMatch(/@media \(max-width: 520px\) and \(max-aspect-ratio: 5\/4\) \{[\s\S]*?\.game--stroyka \.world__head \{[\s\S]*?flex-wrap: wrap/);
+    expect(css).toMatch(/@media \(min-aspect-ratio: 5\/4\) and \(max-height: 500px\) \{[\s\S]*?\.sk-sample__box \{[\s\S]*?min-height: 56px/);
+    expect(css).toMatch(/\.game--stroyka \.world-chips \{[\s\S]*?flex-wrap: wrap/);
+    expect(thumbs).toMatch(/\.game--stroyka \.world-chips \{[\s\S]*?flex-wrap: wrap/);
+    expect(css).toMatch(/\.sk-block::after \{[\s\S]*?inset: -8px/);
+    expect(css).toMatch(/@media \(max-width: 520px\) and \(max-aspect-ratio: 5\/4\) \{[\s\S]*?--cell: clamp\(40px, 9\.5vw, 44px\)/);
+    expect(css).toMatch(/\.sk-tray \{\n  --cell: 40px;/);
+    expect(css).toMatch(/@media \(min-aspect-ratio: 5\/4\) and \(max-height: 500px\) \{[\s\S]*?\.sk-tray \{[\s\S]*?--cell: 40px/);
+  });
 });
 
 describe("stroyka reduced motion and cleanup", () => {

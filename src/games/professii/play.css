@@ -304,9 +304,10 @@
 
 .pr-tool {
   width: 78px;
+  min-height: 78px;
   padding: 6px 4px 4px;
   border-radius: 18px;
-  background: var(--surface);
+  background: linear-gradient(180deg, #fffefb, #fff4e4);
   box-shadow: 0 0 0 3px var(--line), 0 4px 0 var(--line);
   display: flex;
   flex-direction: column;
@@ -315,6 +316,10 @@
   cursor: grab;
   user-select: none;
   z-index: 1;
+}
+.pr-tool:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 3px var(--line), 0 2px 0 var(--line);
 }
 
 .pr-tool.is-dragging {
@@ -336,9 +341,12 @@
 
 .pr-tool__name {
   /* v13: 13 px (was 11) — the tools are 64 px wide on phones; the picture carries the meaning. */
+  width: 100%;
+  max-width: 100%;
   font: 800 13px/1.1 var(--font-ui);
   color: var(--ink-soft, #6b5a4c);
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .pr-tool.is-needed {
@@ -379,32 +387,110 @@
 }
 
 @media (max-height: 500px) and (min-aspect-ratio: 5/4) {
+  .pr-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(210px, 38%);
+  }
   .pr-tool {
     width: 64px;
+    min-height: 64px;
   }
   .pr-tool__art {
     width: 40px;
     height: 40px;
   }
+  .pr-tool__name {
+    font-size: 11px;
+    line-height: 1.1;
+  }
   .pr-tray {
-    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    grid-template-columns: repeat(3, minmax(64px, 1fr));
     gap: 6px;
   }
+  .pr-layout > .pr-tray {
+    min-height: 0;
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 4px;
+  }
+  .pr-guide {
+    align-items: center;
+  }
+  .pr-guide__bubble {
+    margin-bottom: 4px;
+    padding: 6px 10px 4px;
+  }
   .pr-guide__text {
-    font-size: 18px;
+    font-size: 16px;
   }
 }
 
 @media (max-width: 440px) {
   .pr-tray {
-    gap: 6px;
+    gap: 8px;
   }
   .pr-tool {
-    width: 64px;
+    width: 72px;
   }
   .pr-tool__art {
     width: 44px;
     height: 44px;
+  }
+  .pr-tool__name {
+    font-size: 11px;
+    line-height: 1.15;
+  }
+}
+
+/* Solid plate: a doodle behind the level name cannot hide a letter. */
+.game--professii .toolbar__title { background: var(--surface); }
+
+/* Phones: the whole level name stays readable, and tool labels stay on screen. */
+@media (max-width: 520px) {
+  .game--professii .toolbar__title {
+    font-size: 16px;
+    line-height: 1.2;
+    padding: 4px 8px;
+    display: block;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+  }
+  /* Help and the lamp leave too little room for long names such as «Опасности». */
+  .game--professii.screen--play .toolbar {
+    grid-template-columns: var(--icon) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    row-gap: 6px;
+    flex: none;
+    height: auto;
+  }
+  .game--professii.screen--play .toolbar__title {
+    justify-self: stretch;
+    max-width: none;
+  }
+  .game--professii.screen--play .toolbar__tools {
+    grid-column: 1 / -1;
+    justify-content: center;
+    gap: 8px;
+  }
+  .game--professii.screen--play {
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .pr-layout {
+    gap: 8px;
+  }
+  .pr-tray {
+    flex-shrink: 0;
+    padding-bottom: 2px;
+  }
+  .pr-tool {
+    min-height: 72px;
+  }
+  .pr-tool__name {
+    color: var(--ink);
+    font-size: 12px;
+    line-height: 1.15;
   }
 }
 
@@ -672,8 +758,8 @@
 }
 
 .pr-coin {
-  width: 54px;
-  height: 54px;
+  width: 56px;
+  height: 56px;
   flex: none;
   cursor: grab;
   touch-action: none;
@@ -728,9 +814,9 @@
 
 @media (max-height: 500px) {
   .pr-coin {
-    /* Keep the coin a comfortable touch target (≥44px) even on short screens. */
-    width: 44px;
-    height: 44px;
+    /* Short screens still keep a kid-sized coin. */
+    width: 56px;
+    height: 56px;
   }
   .pr-pay {
     padding: 6px;
@@ -849,6 +935,9 @@
   .pr-zone.is-show {
     animation: none;
   }
+  .pr-tool:active {
+    transform: none;
+  }
 }
 [data-motion="reduced"] .pr-tool.is-busy::after,
 [data-motion="reduced"] .pr-tool.is-needed,
@@ -863,4 +952,7 @@
 [data-motion="reduced"] .pr-badge,
 [data-motion="reduced"] .pr-zone.is-show {
   animation: none;
+}
+[data-motion="reduced"] .pr-tool:active {
+  transform: none;
 }

@@ -16,12 +16,17 @@ export function mount(root: HTMLElement): () => void {
   const stop = listenGame("zima", ([id]) => {
     const mode = modes.find(m => m.id === id);
     if (!mode) {
+      view.className = "screen screen--list game--zima";
       view.replaceChildren(toolbar("Зимние игры", goHome), el("div", { class: "zm-grid" }, modes.map(m =>
         el("button", { class: "zm-card", attrs: { type: "button" }, on: { click: () => { audio.unlock(); navigateGame("zima", m.id); } } }, [
-          el("span", { class: "zm-picture", text: m.icon, attrs: { "aria-hidden": "true" } }), el("b", { text: m.title }),
+          el("span", { class: "zm-card__art", attrs: { "aria-hidden": "true" } }, [
+            el("span", { class: "zm-picture", text: m.icon }),
+          ]),
+          el("b", { class: "zm-card__title", text: m.title }),
         ]))));
       return;
     }
+    view.className = "screen screen--play game--zima";
     const build = mode.id === "build";
     let hits = 0;
     const tell = () => { audio.unlock(); audio.say(mode.line); };

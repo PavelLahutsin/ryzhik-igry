@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CHAR_ASPECT, CHAR_HEIGHT, clampFoot, cycle, fitWorld, nearestSeat, react, WORLD_H, WORLD_W } from "./logic";
 import { allFinds, PHRASES, SCENES } from "./scenes";
@@ -59,5 +60,16 @@ describe("domik", () => {
       expect(line).not.toMatch(/(?:молодец|умница|сынок|доченька|пришёл|пришла|какой|какая)/iu);
       expect(line).toMatch(/[.!?…]$/u);
     }
+  });
+  it("keeps all nine room cards on a short landscape screen", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
+    expect(css).toMatch(/@media \(max-height: 500px\) \{[\s\S]*?\.game--domik \.dm-tab \{[\s\S]*?min-height: 64px/);
+  });
+  it("keeps the room name readable when the play bar is crowded", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toMatch(/\.game--domik\.screen--play \.toolbar \{[\s\S]*?grid-template-rows: auto auto/);
+    expect(css).toMatch(/\.game--domik\.screen--play \.toolbar \{[\s\S]*?flex: none/);
+    expect(css).toMatch(/\.game--domik \.toolbar__title \{[\s\S]*?overflow: visible/);
   });
 });

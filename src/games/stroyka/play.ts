@@ -214,15 +214,16 @@ export function play(stage: HTMLElement, plan: Plan, _index: number, api: PlayAp
     let cell = first.node.offsetHeight / first.block.h;
     // The tray's own box may grow past the screen, so check both.
     const spills = (): boolean => tray.scrollHeight > tray.clientHeight + 1 || tray.getBoundingClientRect().bottom > window.innerHeight + 1;
-    // Not below 32px (with the 6px touch margin still a 44px target).
-    while (spills() && cell > 32) {
-      cell = Math.max(32, cell - 2);
+    // Not below 40px (with the 8px touch margin still a 56px target).
+    while (spills() && cell > 40) {
+      cell = Math.max(40, cell - 2);
       tray.style.setProperty("--cell", `${cell}px`);
     }
     // Still too many blocks: the building site (a tall model) gives up a
-    // little height, but stays at least a third of the screen.
+    // little height, but stays at least a fifth of a short phone screen.
     let h = site.getBoundingClientRect().height;
-    while (spills() && h > window.innerHeight * 0.3 && window.innerWidth < window.innerHeight * 1.25) {
+    const minSite = window.innerHeight * (window.innerWidth <= 520 ? 0.22 : 0.3);
+    while (spills() && h > minSite && window.innerWidth < window.innerHeight * 1.25) {
       h -= 8;
       site.style.height = `${h}px`;
     }
