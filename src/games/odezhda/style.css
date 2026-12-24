@@ -6,9 +6,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 14px 6px 6px;
+  padding: 5px 16px 5px 8px;
   border-radius: var(--radius-lg);
-  box-shadow: 0 0 0 3px var(--line);
+  box-shadow: 0 0 0 3px #fffaf0, 0 0 0 5px #ecc790;
 }
 
 .od-banner__art {
@@ -31,10 +31,51 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 44px 0 6px;
-  border-radius: var(--radius-xl);
-  box-shadow: 0 0 0 3px var(--line);
+  padding: 20px 0 8px;
+  margin: 4px;
+  border-radius: 28px;
+  /* A page of a picture book: a paper mat and a warm wooden frame. */
+  box-shadow: 0 0 0 5px #fffaf0, 0 0 0 9px #e6b574, 0 0 0 10.5px #c98a45, 0 14px 18px -4px rgba(59, 46, 37, 0.25);
   overflow: hidden;
+  isolation: isolate;
+}
+
+.od-decor {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.od-decor__land {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 46%;
+}
+
+.od-decor__land svg,
+.od-decor__tree svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.od-decor__tree {
+  position: absolute;
+  left: 4%;
+  bottom: 21%;
+  width: auto;
+  height: min(52%, 38vw);
+  aspect-ratio: 3 / 4;
+}
+
+.od-decor__tree--small {
+  left: auto;
+  right: 5%;
+  bottom: 24%;
+  height: min(36%, 27vw);
 }
 
 .od-figure {
@@ -43,6 +84,43 @@
   max-height: 440px;
   max-width: 100%;
   aspect-ratio: 3 / 4;
+  border-radius: 28px;
+}
+
+/* A soft shadow under the paws: Ryzhik stands on the lawn. */
+.od-figure::before {
+  content: "";
+  position: absolute;
+  left: 26%;
+  right: 26%;
+  bottom: 6%;
+  height: 6%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(59, 46, 37, 0.34), rgba(59, 46, 37, 0));
+}
+
+/* Dressed: warm light around the whole outfit. */
+.od-figure::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -6% -14%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 240, 180, 0.95) 0 40%, rgba(255, 224, 130, 0));
+  opacity: 0;
+  scale: 0.7;
+  transition: opacity 500ms ease, scale 500ms cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.od-figure.is-done::after {
+  opacity: 1;
+  scale: 1;
+}
+
+/* A thing in the hand (a drag, a tap or the keyboard): Ryzhik is ready to try it on. */
+.stage:has(.od-item.is-dragging, .od-item.is-selected) .od-figure::after {
+  opacity: 0.75;
+  scale: 0.94;
 }
 
 .od-figure__fox,
@@ -92,8 +170,7 @@
 }
 
 .game--odezhda .stage.is-ready .od-scene {
-  align-items: center;
-  padding: 12px 16px;
+  padding: 14px 16px 8px;
 }
 
 .od-done {
@@ -101,27 +178,33 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 4px 0 2px;
+  gap: 12px;
+  padding: 6px 0 10px;
 }
 
 .od-done__title {
   margin: 0;
-  padding: 2px 16px;
+  padding: 5px 20px;
   border-radius: 999px;
-  font: 800 20px/1.3 var(--font-ui);
+  font: 800 clamp(20px, 3vh, 26px)/1.25 var(--font-ui);
+  text-align: center;
   color: var(--orange-deep);
   background: #fff6d4;
   box-shadow: 0 0 0 3px #ffd36a;
 }
 
 .od-continue {
-  width: min(100%, 340px);
-  min-height: 80px;
+  width: min(100%, 360px);
+  min-height: 84px;
   gap: 10px;
-  background: linear-gradient(180deg, #ffe08a 0%, #ffb03a 42%, #ff7a32 100%);
-  box-shadow: inset 0 0 0 3px #e8892a, inset 0 3px 0 rgba(255, 255, 255, 0.45), 0 5px 0 #c25a17, 0 12px 18px -8px rgba(194, 90, 23, 0.65);
+  font-size: 30px;
+  background: linear-gradient(180deg, #ffe08a 0%, #ffb03a 42%, #ff8a3d 100%);
+  box-shadow: inset 0 0 0 3px #e8892a, inset 0 4px 0 rgba(255, 255, 255, 0.5), 0 6px 0 #c25a17, 0 0 0 7px rgba(255, 201, 74, 0.4), 0 16px 20px -8px rgba(194, 90, 23, 0.6);
   animation: od-continue-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1), od-continue-bob 1.7s ease-in-out 420ms infinite;
+}
+
+.od-continue:active {
+  box-shadow: inset 0 0 0 3px #e8892a, 0 1px 0 #c25a17, 0 0 0 7px rgba(255, 201, 74, 0.4);
 }
 
 .od-continue::before,
@@ -137,9 +220,10 @@
   100% { transform: none; opacity: 1; }
 }
 
+/* An individual translate keeps the shared :active press alive. */
 @keyframes od-continue-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -5px; }
 }
 
 @keyframes od-hop {
@@ -152,14 +236,16 @@
   }
 }
 
+/* A wardrobe shelf. It never scrolls: a scroll box would cut off the thing in the hand,
+   so the grid itself changes to keep every thing in view. */
 .od-tray {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  padding: 10px;
+  grid-template-columns: repeat(var(--per, 4), minmax(0, 1fr));
+  gap: 12px 10px;
+  padding: 10px 10px 14px;
   border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: 0 0 0 3px var(--line);
+  background: #ffe9c6;
+  box-shadow: inset 0 0 0 3px #f0c98c, inset 0 6px 12px -6px rgba(150, 96, 30, 0.25);
 }
 
 .od-item {
@@ -167,13 +253,20 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 6px 4px 4px;
+  justify-content: center;
+  gap: 4px;
+  min-height: 76px;
+  padding: 6px 3px 5px;
   border-radius: 18px;
-  background: var(--yellow-tint);
-  box-shadow: 0 5px 0 rgba(59, 46, 37, 0.14);
+  background: #fffdf8;
+  box-shadow: 0 0 0 2px #ecd3a8, 0 6px 0 1px #d9b27b, 0 12px 12px -8px rgba(59, 46, 37, 0.35);
   cursor: grab;
   touch-action: none;
+}
+
+.od-item.is-dragging,
+.od-item.is-selected {
+  box-shadow: 0 0 0 4px var(--yellow), 0 8px 0 2px #dd9a25, 0 22px 22px -8px rgba(59, 46, 37, 0.45);
 }
 
 .od-item__art {
@@ -190,11 +283,18 @@
   font-weight: 800;
   line-height: 1.1;
   text-align: center;
-  color: var(--ink-soft);
+  color: var(--ink);
   pointer-events: none;
 }
 
+/* An empty hook stays where the worn thing was. */
 .od-item.is-placed {
+  background: rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0 0 0 2px rgba(217, 178, 123, 0.55);
+  cursor: default;
+}
+
+.od-item.is-placed > * {
   visibility: hidden;
 }
 
@@ -256,7 +356,7 @@
 /* Keyboard focus on the tray things and the fox (the shared base only covers .btn). */
 .od-item:focus-visible,
 .od-figure:focus-visible {
-  outline: 4px solid var(--yellow);
+  outline: 4px solid var(--orange-deep);
   outline-offset: 3px;
 }
 .od-item:focus:not(:focus-visible),
@@ -294,40 +394,95 @@
   }
 }
 
+/* Tablets: everything in one row, so Ryzhik gets the height. */
+@media (min-width: 700px) and (min-height: 561px) {
+  .od-tray {
+    grid-template-columns: repeat(var(--n, 4), minmax(0, 150px));
+    justify-content: center;
+  }
+  .od-item__art {
+    height: 72px;
+  }
+  .od-item__name {
+    font-size: 16px;
+  }
+  .od-figure {
+    max-height: 520px;
+  }
+}
+
+/* Short phones upright: the things get lower, not narrower. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .od-item__art {
+    height: 44px;
+  }
+}
+
 @media (orientation: landscape) and (max-height: 560px) {
   .game--odezhda .stage {
     display: grid;
-    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
-    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas: "scene banner" "scene tray";
-    gap: 8px 12px;
+    gap: 10px 16px;
   }
   .od-scene {
     grid-area: scene;
-    padding-top: 24px;
+    padding-top: 10px;
   }
   .od-banner {
     grid-area: banner;
+    margin: 4px 4px 0 0;
   }
   .od-banner__art {
     width: 60px;
+    height: 44px;
+  }
+  .od-banner__text {
+    font-size: 17px;
   }
   .od-tray {
     grid-area: tray;
-    align-self: start;
+    align-self: center;
     max-height: 100%;
+    gap: 10px;
+    margin-right: 4px;
+    padding: 8px 8px 12px;
   }
+  /* Dressed: the question is answered, so its place goes to the button. */
   .game--odezhda .stage.is-ready {
-    grid-template-areas: "scene banner" "scene done";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "scene done";
+  }
+  .game--odezhda .stage.is-ready .od-banner {
+    display: none;
   }
   .game--odezhda .stage.is-ready .od-done {
     grid-area: done;
-    align-self: end;
-  }
-  .game--odezhda .stage.is-ready .od-continue {
-    min-height: 64px;
+    align-self: center;
   }
   .od-item__art {
-    height: min(48px, 10vh);
+    height: min(52px, 13vh);
+  }
+}
+
+/* Very low screens: one line of text and smaller pictures, still a full finger wide. */
+@media (orientation: landscape) and (max-height: 350px) {
+  .od-item {
+    min-height: 64px;
+    gap: 1px;
+  }
+  .od-item__art {
+    height: 32px;
+  }
+  .od-item__name {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .od-figure::after {
+    transition: none;
   }
 }

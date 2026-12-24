@@ -187,6 +187,7 @@ export function playArrows(stage: HTMLElement, level: ArrowLevel, _index: number
   }
 
   const speak = speakButton("v146");
+  stage.classList.add("ar-stage");
   stage.append(el("div", { class: "ar-ask" }, [el("p", { class: "ar-ask__text", text: `Проведи Рыжика к ${CHARACTER_NAMES[level.goalWho] ? dative(level.goalWho) : "другу"} стрелками!` }), speak.node]), wrap, tapeRow, pad);
   drawTape();
   sayIf("v146");

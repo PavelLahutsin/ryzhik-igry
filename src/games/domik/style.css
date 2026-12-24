@@ -107,7 +107,7 @@
 
 .dm-prop:focus-visible,
 .dm-char:focus-visible {
-  outline: 4px solid var(--orange);
+  outline: 4px solid var(--orange-deep);
   outline-offset: 4px;
   border-radius: 16px;
 }
@@ -569,3 +569,61 @@
 .game--domik .dm-tabs { display: grid; grid-template-columns: repeat(auto-fit,minmax(145px,1fr)); padding: 8px; align-content: start; }
 .game--domik .dm-tab { flex-direction: column; justify-content: center; min-height: 90px; padding: 8px; }
 .game--domik .dm-tab__name { display: block; }
+.game--domik .dm-tab:active { transform: translateY(2px) scale(0.98); }
+.game--domik .dm-tab:focus-visible { outline: 4px solid var(--orange-deep); outline-offset: 3px; }
+
+/* Short landscape: nine rooms must stay on screen, last card was clipped. */
+@media (max-height: 500px) {
+  .game--domik.screen--list { overflow: hidden; padding-bottom: 8px; }
+  .game--domik .dm-tabs {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 4px 2px 6px;
+    overflow: auto;
+  }
+  .game--domik .dm-tab {
+    min-height: 64px;
+    padding: 4px 6px;
+    gap: 2px;
+    border-radius: 18px;
+  }
+  .game--domik .dm-tab__icon { width: 28px; height: 28px; }
+  .game--domik .dm-tab__name { font-size: 12px; line-height: 1.15; }
+}
+
+/* The cream plate stays solid, so a doodle behind it cannot hide a letter. */
+.game--domik .toolbar__title {
+  background: var(--surface);
+}
+
+/* Phones: the play bar has help, stars and the day/night button, so the
+   room name gets the first row and the tools sit underneath. */
+@media (max-width: 520px) {
+  .game--domik .toolbar__title {
+    font-size: 16px;
+    line-height: 1.2;
+    padding: 4px 8px;
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+  }
+  .game--domik.screen--play .toolbar {
+    grid-template-columns: var(--icon) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    row-gap: 6px;
+    flex: none;
+    height: auto;
+  }
+  .game--domik.screen--play .toolbar__tools {
+    grid-column: 1 / -1;
+    justify-content: center;
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game--domik .dm-tab:active { transform: none; }
+}

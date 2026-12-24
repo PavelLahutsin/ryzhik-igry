@@ -235,9 +235,10 @@ describe("«По точкам» — защиты игры", () => {
     expect(root.querySelectorAll(".td-confetti").length).toBeGreaterThan(0);
   });
 
-  it("кнопка «Как считать?» — мишень не ниже 44px", () => {
+  it("кнопка «Как считать?» — мишень не ниже 56px", () => {
     const how = blocks().find((b) => b.selectors === ".td-how");
-    expect(how?.body).toMatch(/min-height:\s*44px/);
+    const height = how?.body.match(/min-height:\s*(\d+)px/)?.[1];
+    expect(Number(height)).toBeGreaterThanOrEqual(56);
   });
 
   it("reduced motion в CSS гасит анимацию .td-smoke и .td-bubble", () => {

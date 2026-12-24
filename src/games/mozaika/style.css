@@ -8,7 +8,7 @@
 .mz-piece:focus-visible,
 .mz-slot:focus-visible,
 .mz-basket:focus-visible {
-  outline: 4px solid var(--yellow);
+  outline: 4px solid var(--orange-deep);
   outline-offset: 2px;
 }
 .mz-piece:focus:not(:focus-visible),
@@ -30,10 +30,24 @@
 
 .mz-board {
   position: absolute;
-  border-radius: 18px;
-  background: color-mix(in srgb, #6db3d4 14%, var(--surface));
-  box-shadow: 0 0 0 4px var(--surface), 0 0 0 7px var(--line), var(--shadow-card);
+  border-radius: 14px;
+  background: #e6f1f5;
+  box-shadow: 0 0 0 4px #fffaf0, 0 0 0 8px #e6b574, 0 0 0 9.5px #c98a45, var(--shadow-card);
   overflow: hidden;
+}
+
+/* A felt-lined tray under the loose pieces: they no longer lie on the wallpaper. */
+.mz-tray {
+  position: absolute;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--surface) 90%, #f3c988);
+  box-shadow: inset 0 0 0 3px #f0d3a2, inset 0 6px 12px -6px rgba(150, 96, 30, 0.28);
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+
+.mz-area.is-done .mz-tray {
+  opacity: 0;
 }
 
 .mz-board.has-ghost::before {
@@ -48,12 +62,23 @@
 
 .mz-slot {
   position: absolute;
-  box-shadow: inset 0 0 0 1.5px rgba(59, 46, 37, 0.22);
+  box-shadow: inset 0 0 0 1.5px rgba(59, 46, 37, 0.24);
+  transition: background 120ms ease, box-shadow 120ms ease;
 }
 
 .mz-board:not(.has-ghost) .mz-slot {
-  box-shadow: inset 0 0 0 2px rgba(59, 46, 37, 0.28);
-  background: rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0 0 0 2px rgba(59, 46, 37, 0.26);
+  background: rgba(255, 255, 255, 0.45);
+}
+
+/* A picked piece (a tap or the keyboard): every empty place invites it. */
+.mz-area:has(.mz-piece.is-selected) .mz-slot:not(.is-filled) {
+  box-shadow: inset 0 0 0 3px rgba(242, 154, 58, 0.75);
+}
+
+.mz-board .mz-slot.is-over {
+  background: rgba(255, 201, 74, 0.5);
+  box-shadow: inset 0 0 0 4px #ffb023, inset 0 0 0 7px rgba(255, 255, 255, 0.85);
 }
 
 .mz-piece {
@@ -62,10 +87,28 @@
   top: 0;
   border-radius: 10px;
   background-repeat: no-repeat;
-  box-shadow: 0 0 0 3px #fff, 0 10px 18px -8px rgba(59, 46, 37, 0.45);
+  /* A wooden edge below: the piece looks thick enough to grab. */
+  box-shadow: 0 0 0 3px #fff, 0 6px 0 2px #d9a566, 0 12px 16px -6px rgba(59, 46, 37, 0.42);
   cursor: grab;
   touch-action: none;
   animation: pop-in 320ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+}
+
+/* In the hand: higher over the table, straight like its place. */
+.mz-piece.is-dragging,
+.mz-piece.is-selected {
+  box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--yellow), 0 22px 26px -8px rgba(59, 46, 37, 0.5);
+}
+
+.mz-piece.is-dragging:not(.is-flipped) {
+  rotate: 0deg !important;
+}
+
+/* Many small pieces: the finger may land a little beside one. */
+.mz-piece:not(.is-placed)::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
 }
 
 .mz-piece.is-hinted {
@@ -77,18 +120,36 @@
   box-shadow: none;
   cursor: default;
   z-index: 1;
-  animation: mz-snap 260ms ease-out;
+  animation: mz-snap 420ms ease-out;
 }
 
+/* Click into place: a small press down and a warm rim that fades. */
 @keyframes mz-snap {
-  50% {
-    filter: brightness(1.25);
+  0% {
+    scale: 1.07;
+    box-shadow: 0 0 0 5px var(--yellow), 0 10px 14px -4px rgba(59, 46, 37, 0.4);
+  }
+  45% {
+    scale: 0.985;
+    box-shadow: 0 0 0 4px rgba(255, 201, 74, 0.85);
+  }
+  100% {
+    scale: 1;
+    box-shadow: 0 0 0 8px rgba(255, 201, 74, 0);
   }
 }
 
+/* The finished picture hangs in a golden frame with a white mat. */
 .mz-area.is-done .mz-board {
   animation: mz-done 900ms cubic-bezier(0.3, 1.4, 0.5, 1);
-  box-shadow: 0 0 0 5px var(--yellow), 0 0 0 9px var(--surface), var(--shadow-card);
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 5px #fffdf6,
+    0 0 0 6.5px #d99a3a,
+    0 0 0 12px #ffc94a,
+    0 0 0 13.5px #b8752a,
+    0 18px 26px 4px rgba(59, 46, 37, 0.28);
+  transition: left 460ms ease, top 460ms ease, width 460ms ease, height 460ms ease;
 }
 
 /* Finished: the whole picture replaces the pieces, so no seams are left. */
@@ -96,14 +157,23 @@
   content: "";
   position: absolute;
   inset: 0;
-  background-image: var(--pic);
-  background-size: 100% 100%;
+  z-index: 2;
+  background-image: linear-gradient(112deg, transparent 42%, rgba(255, 255, 255, 0.6) 50%, transparent 58%), var(--pic);
+  background-repeat: no-repeat;
+  background-size: 260% 100%, 100% 100%;
+  background-position: 130% 0, 0 0;
   opacity: 0;
-  transition: opacity 300ms ease;
 }
 
+/* It appears at once (the pieces already show the same), then a gleam runs over the glass. */
 .mz-area.is-done .mz-board::after {
   opacity: 1;
+  animation: mz-gleam 1100ms ease-in-out 420ms backwards;
+}
+
+@keyframes mz-gleam {
+  from { background-position: 130% 0, 0 0; }
+  to { background-position: -30% 0, 0 0; }
 }
 
 .mz-area.is-done .mz-piece {
@@ -115,7 +185,7 @@
     transform: scale(1);
   }
   40% {
-    transform: scale(1.04) rotate(-1deg);
+    transform: scale(1.03) rotate(-0.8deg);
   }
   100% {
     transform: scale(1);
@@ -126,12 +196,15 @@
   .mz-piece,
   .mz-piece.is-placed,
   .mz-piece.is-new,
-  .mz-area.is-done .mz-board {
+  .mz-area.is-done .mz-board,
+  .mz-area.is-done .mz-board::after {
     animation: none;
   }
+  .mz-slot,
+  .mz-tray,
   .mz-piece.is-hinted,
   .mz-piece.is-binned,
-  .mz-board::after,
+  .mz-area.is-done .mz-board,
   .mz-area.is-done .mz-basket,
   .mz-area.is-done .mz-piece.is-extra {
     transition: none;
@@ -141,7 +214,7 @@
 /* v10: upside-down pieces turn over smoothly; a piece that does not fit shakes. */
 /* v12: upside down — an orange/lilac pulse and a small turn arrow, not green (green = right). */
 .mz-piece.is-flipped {
-  box-shadow: 0 0 0 3px #fff, 0 0 0 6px #f29a3a, 0 10px 18px -8px rgba(59, 46, 37, 0.45);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 6px #f29a3a, 0 12px 16px -6px rgba(59, 46, 37, 0.42);
   animation: mz-flip-pulse 1.6s ease-in-out infinite;
 }
 .mz-piece.is-flipped::after {
@@ -158,8 +231,8 @@
   pointer-events: none;
 }
 @keyframes mz-flip-pulse {
-  0%, 100% { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #f29a3a, 0 10px 18px -8px rgba(59, 46, 37, 0.45); }
-  50% { box-shadow: 0 0 0 3px #fff, 0 0 0 7px #b48cf0, 0 10px 18px -8px rgba(59, 46, 37, 0.45); }
+  0%, 100% { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #f29a3a, 0 12px 16px -6px rgba(59, 46, 37, 0.42); }
+  50% { box-shadow: 0 0 0 3px #fff, 0 0 0 7px #b48cf0, 0 12px 16px -6px rgba(59, 46, 37, 0.42); }
 }
 @media (prefers-reduced-motion: reduce) {
   .mz-piece.is-flipped { animation: none; }
@@ -182,7 +255,12 @@
   background: #fff4dc;
   box-shadow: 0 0 0 3px #e3a35a inset;
 }
-.mz-basket__art { width: 80%; height: 80%; }
+.mz-basket__art { position: absolute; inset: 8%; }
+.mz-basket__art > * { display: block; width: 100%; height: 100%; object-fit: contain; }
+.mz-basket.is-over {
+  background: #ffe3a3;
+  box-shadow: 0 0 0 4px #ffb023 inset, 0 0 0 5px rgba(255, 201, 74, 0.5);
+}
 .mz-basket.is-got { animation: mz-got 420ms ease; }
 @keyframes mz-got {
   40% { scale: 1.12; }
@@ -219,24 +297,30 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 6px 0 2px;
+  gap: 12px;
+  padding: 4px 0 10px;
 }
 .mz-done__title {
   margin: 0;
-  padding: 2px 16px;
+  padding: 5px 20px;
   border-radius: 999px;
-  font: 800 20px/1.3 var(--font-ui);
+  font: 800 clamp(20px, 3vh, 26px)/1.25 var(--font-ui);
+  text-align: center;
   color: var(--orange-deep);
   background: #fff6d4;
   box-shadow: 0 0 0 3px #ffd36a;
 }
 .mz-continue {
-  width: min(100%, 340px);
+  width: min(100%, 360px);
+  min-height: 84px;
   gap: 10px;
-  background: linear-gradient(180deg, #ffe08a 0%, #ffb03a 42%, #ff7a32 100%);
-  box-shadow: inset 0 0 0 3px #e8892a, inset 0 3px 0 rgba(255, 255, 255, 0.45), 0 5px 0 #c25a17, 0 12px 18px -8px rgba(194, 90, 23, 0.65);
+  font-size: 30px;
+  background: linear-gradient(180deg, #ffe08a 0%, #ffb03a 42%, #ff8a3d 100%);
+  box-shadow: inset 0 0 0 3px #e8892a, inset 0 4px 0 rgba(255, 255, 255, 0.5), 0 6px 0 #c25a17, 0 0 0 7px rgba(255, 201, 74, 0.4), 0 16px 20px -8px rgba(194, 90, 23, 0.6);
   animation: mz-continue-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1), mz-continue-bob 1.7s ease-in-out 420ms infinite;
+}
+.mz-continue:active {
+  box-shadow: inset 0 0 0 3px #e8892a, 0 1px 0 #c25a17, 0 0 0 7px rgba(255, 201, 74, 0.4);
 }
 .mz-continue::before,
 .mz-continue::after {
@@ -250,9 +334,28 @@
   100% { transform: none; opacity: 1; }
 }
 @keyframes mz-continue-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mz-continue { animation: none; }
+}
+/* A phone held sideways: the picture keeps the height, the button stands beside it. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .game--mozaika .stage.is-ready {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+  }
+  .game--mozaika .stage.is-ready .mz-area {
+    align-self: stretch;
+  }
+  .mz-done {
+    width: clamp(220px, 32%, 280px);
+  }
+  .mz-continue {
+    min-width: 0;
+    padding: 0 12px;
+    font-size: 26px;
+  }
 }

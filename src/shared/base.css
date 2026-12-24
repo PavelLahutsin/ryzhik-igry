@@ -982,7 +982,9 @@ img.art-img {
 .hint {
   position: absolute;
   left: 50%;
-  top: 8px;
+  /* Bottom of the stage: the task line and the speaker sit at the top. */
+  top: auto;
+  bottom: 10px;
   z-index: 40;
   margin: 0;
   max-width: calc(100% - 32px);
@@ -994,7 +996,7 @@ img.art-img {
   font-size: 20px;
   text-align: center;
   width: max-content;
-  transform: translate(-50%, -16px);
+  transform: translate(-50%, 16px);
   opacity: 0;
   transition: opacity 200ms ease, transform 200ms ease;
   pointer-events: none;
@@ -1058,11 +1060,20 @@ img.art-img {
   min-width: 0;
 }
 
+/* Yellow on the cream page was almost invisible (1.4:1): the ring is dark orange now. */
 .btn:focus-visible,
 .level-card:focus-visible,
-.game-tile:focus-visible {
-  outline: 4px solid var(--yellow);
+.game-tile:focus-visible,
+.world-chip:focus-visible,
+.list__lead--voice:focus-visible,
+.speak-btn:focus-visible,
+.praise__sticker:focus-visible {
+  outline: 4px solid var(--orange-deep);
   outline-offset: 3px;
+}
+/* The strip clips what sticks out of it, so its ring goes inside. */
+.world-chip:focus-visible {
+  outline-offset: -4px;
 }
 
 .btn:focus:not(:focus-visible) {
@@ -1090,6 +1101,39 @@ img.art-img {
 
 .btn--hint.is-used svg {
   animation: hint-glow 600ms ease;
+}
+
+/* The bulb is lit: a warm face, and a ring of light runs out of it on a tap. */
+.toolbar .btn--hint {
+  position: relative;
+  background: radial-gradient(circle at 50% 42%, #fffdf2 0 26%, #ffedb0 78%);
+  box-shadow: inset 0 0 0 3px #f6cf6c, 0 4px 0 #e3b04a, 0 12px 18px -12px rgba(59, 46, 37, 0.55);
+}
+.toolbar .btn--hint:not(:disabled):active {
+  box-shadow: inset 0 0 0 3px #f6cf6c, 0 0 0 #e3b04a;
+}
+.btn--hint::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px #ffc94a, 0 0 18px 6px rgba(255, 201, 74, 0.7);
+  opacity: 0;
+  pointer-events: none;
+}
+.btn--hint.is-used::after {
+  animation: hint-ring 700ms ease-out;
+}
+
+@keyframes hint-ring {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
 }
 
 @keyframes hint-glow {
@@ -1394,6 +1438,7 @@ img.art-img {
 
 @media (prefers-reduced-motion: reduce) {
   .praise__word,
+  .btn--hint.is-used::after,
   .btn--hint.is-used svg {
     animation: none;
   }
@@ -1656,25 +1701,35 @@ img.art-img {
   .gift__art { width: 96px; height: 96px; }
 }
 
-/* Phones: the «?» button sits next to the lamp; keep the top bar one row
-   high (a long level name gets two lines at most). */
+/* Phones: the «?» button sits next to the lamp. A long level name wraps
+   onto as many lines as it needs, so «12. Большой концерт» stays whole. */
 @media (max-width: 520px) {
   .toolbar {
     gap: 8px;
   }
-  .toolbar__title {
-    font-size: 20px;
-    line-height: 1.15;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow: hidden;
+  .toolbar__tools {
+    gap: 8px;
   }
-  .toolbar__title--long {
+  /* Next to «?» and the lamp only ~110 px are left: the narrower text face
+     keeps the words whole. No line clamp: three lines still cut names such
+     as «9. У Мишутки болит горлышко». */
+  .toolbar .toolbar__title {
+    padding: 6px 8px;
+    border-radius: 16px;
+    font-family: var(--font-ui);
+    font-weight: 800;
     font-size: 17px;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+  .toolbar .list__score {
+    padding: 0 10px;
+    font-size: 15px;
+  }
+  .toolbar .toolbar__title--long {
+    font-size: 15px;
   }
 }
 
@@ -1684,11 +1739,18 @@ img.art-img {
   }
   .toolbar,
   .toolbar__tools {
-    gap: 12px;
+    gap: 8px;
   }
   .toolbar .list__score {
     padding: 0 8px;
+    font-size: 14px;
+  }
+  .toolbar .toolbar__title {
+    padding-inline: 6px;
     font-size: 16px;
+  }
+  .toolbar .toolbar__title--long {
+    font-size: 15px;
   }
 }
 
@@ -1732,7 +1794,7 @@ img.art-img {
   }
   /* v13: all three buttons in one row, «Уровни» no longer drops under the edge. */
   .praise__actions .btn {
-    min-height: 52px;
+    min-height: 56px;
     padding: 0 20px;
     font-size: 20px;
   }
@@ -1743,6 +1805,38 @@ img.art-img {
   .praise__sticker .sticker__art {
     width: 40px;
     height: 40px;
+  }
+}
+
+/* Low phones upright (360×640): «Ещё раз» and «Уровни» share a row, so the card
+   with a new sticker still fits the screen. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .praise__card {
+    max-height: 100%;
+    overflow-y: auto;
+    gap: 8px;
+  }
+  .praise__word {
+    width: 76px;
+    height: 76px;
+    margin-top: 0;
+  }
+  .praise__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    margin-top: 2px;
+  }
+  .praise__actions .btn--play {
+    grid-column: 1 / -1;
+    min-width: 0;
+    min-height: 72px;
+  }
+  .praise__actions .btn--ghost {
+    min-width: 0;
+    min-height: 60px;
+    padding: 0 8px;
+    font-size: 18px;
   }
 }
 
@@ -1804,10 +1898,10 @@ img.art-img {
   cursor: pointer;
   white-space: nowrap;
 }
+/* Dark ink on a lighter shade of the world: white on yellow was 1.8:1. */
 .world-chip.is-on {
-  background: var(--world);
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  background: color-mix(in srgb, var(--world) 62%, #fff);
+  color: var(--ink, #3b2a1a);
 }
 .world-chip__stars {
   font-size: 14px;
@@ -1958,6 +2052,16 @@ img.art-img {
   cursor: pointer;
   touch-action: manipulation;
 }
+/* The finger gets 60 px; the round picture stays small beside the text. */
+.speak-btn {
+  position: relative;
+}
+.speak-btn::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
 .speak-btn[hidden] {
   display: none;
 }
@@ -2069,7 +2173,7 @@ img.art-img {
   max-width: 100%;
   padding: 6px 16px;
   border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  background: var(--surface);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--rim) 75%, transparent);
 }
 .toolbar__title:empty {
@@ -2175,6 +2279,24 @@ dialog.leave .btn--ghost:not(:disabled):active {
 .praise {
   background: rgba(59, 46, 37, 0.32);
 }
+/* Still sun rays behind the card: a festive frame that does not move. */
+.praise::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-conic-gradient(from -7.5deg at 50% 50%, rgba(255, 226, 138, 0.42) 0 15deg, transparent 15deg 30deg);
+  -webkit-mask: radial-gradient(circle at 50% 50%, #000 24%, transparent 72%);
+  mask: radial-gradient(circle at 50% 50%, #000 24%, transparent 72%);
+}
+.praise__sticker {
+  min-height: 56px;
+  padding: 0 16px 0 6px;
+  border-radius: 20px;
+}
+.praise__break {
+  min-height: 56px;
+}
 .praise__card {
   border-radius: 36px;
   background:
@@ -2207,7 +2329,7 @@ dialog.leave .btn--ghost:not(:disabled):active {
   animation: hint-pop 320ms cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 @keyframes hint-pop {
-  0% { transform: translate(-50%, -14px) scale(0.88); }
+  0% { transform: translate(-50%, 14px) scale(0.88); }
   100% { transform: translate(-50%, 0) scale(1); }
 }
 
@@ -2225,6 +2347,18 @@ dialog.leave .btn--ghost:not(:disabled):active {
   border-radius: 26px;
   box-shadow: 0 5px 0 #e4c8a4, 0 0 0 3px var(--line);
   transition: translate 90ms ease, box-shadow 90ms ease;
+}
+.level-card__name {
+  text-wrap: balance;
+}
+@media (hover: hover) and (pointer: fine) {
+  .level-card:not(:disabled):hover {
+    translate: 0 -3px;
+    box-shadow: 0 8px 0 #e4c8a4, 0 0 0 3px var(--line);
+  }
+  .level-card.is-next:not(:disabled):hover {
+    box-shadow: 0 8px 0 #e0a06a, 0 0 0 4px var(--orange);
+  }
 }
 .level-card:not(:disabled):active {
   translate: 0 5px;
@@ -2263,7 +2397,7 @@ dialog.leave .btn--ghost:not(:disabled):active {
   max-width: 100%;
   min-height: 56px;
   padding: 6px 14px 6px 6px;
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  background: var(--surface);
   box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--rim) 85%, transparent);
 }
 .list__lead-icon {
@@ -2280,7 +2414,12 @@ dialog.leave .btn--ghost:not(:disabled):active {
   translate: 0 3px;
 }
 .world-chip.is-on {
-  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.6), 0 3px 0 rgba(59, 46, 37, 0.22);
+  box-shadow:
+    inset 0 0 0 4px color-mix(in srgb, var(--world) 88%, #3b2e25),
+    0 3px 0 color-mix(in srgb, var(--world) 60%, #8a5a3a);
+}
+.world-chip.is-on .world-chip__stars {
+  opacity: 1;
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
@@ -2311,6 +2450,7 @@ dialog.leave .btn--ghost:not(:disabled):active {
 [data-motion="reduced"] .level-card.is-next,
 [data-motion="reduced"] .confetti i,
 [data-motion="reduced"] .world.is-fresh,
+[data-motion="reduced"] .btn--hint.is-used::after,
 [data-motion="reduced"] .btn--hint.is-used svg {
   animation: none !important;
 }

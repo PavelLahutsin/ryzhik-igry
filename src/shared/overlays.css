@@ -387,15 +387,19 @@
   border-radius: 50%;
 }
 
-/* v13 (all games, the ported apps too): every button answers a press (scale composes with the games' own transforms). */
+/* v13 (all games, the ported apps too): every button answers a press.
+   The separate `scale` property is applied after `transform`, so it also
+   shrinks a translate offset: a bubble or a spot placed with
+   translate3d / translate(-50%, -50%) jumped toward the corner while pressed.
+   Brightness darkens the button in place and leaves that offset alone. */
 button:not(:disabled):not(.is-dragging):not(.btn--play):active,
 [role="button"]:not(.is-dragging):active {
-  scale: 0.96;
+  filter: brightness(0.96);
 }
 @media (prefers-reduced-motion: reduce) {
   button:not(:disabled):active,
   [role="button"]:active {
-    scale: none;
+    filter: none;
   }
 }
 

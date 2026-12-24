@@ -158,4 +158,66 @@ describe("colouring screen", () => {
       stop();
     }
   });
+
+  it("dresses the tools in the picked colour", async () => {
+    installMatchMedia();
+    const { root, stop } = await mount(false);
+    try {
+      const paint = root.querySelector<HTMLElement>(".paint")!;
+      expect(paint.style.getPropertyValue("--paint")).toBe("#f08c35");
+      root.querySelector<HTMLButtonElement>('.palette [data-color="#4c8dff"]')!.click();
+      expect(paint.style.getPropertyValue("--paint")).toBe("#4c8dff");
+      expect(root.querySelectorAll(".palette .swatch.is-active")).toHaveLength(1);
+    } finally {
+      stop();
+    }
+  });
+
+  it("keeps the keyboard focus on the palette when a colour is picked", async () => {
+    installMatchMedia();
+    const { root, stop } = await mount(false);
+    try {
+      const blue = root.querySelector<HTMLButtonElement>('.palette [data-color="#4c8dff"]')!;
+      blue.focus();
+      blue.click();
+      expect((document.activeElement as HTMLElement).dataset.color).toBe("#4c8dff");
+      expect(document.activeElement!.classList.contains("is-active")).toBe(true);
+    } finally {
+      stop();
+    }
+  });
+
+  it("«Все цвета» is a named dialog: it takes the focus, Escape closes it and gives the focus back", async () => {
+    installMatchMedia();
+    const { root, stop } = await mount(false);
+    const escape = (): KeyboardEvent => new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    try {
+      // Without the sheet Escape is left alone.
+      const idle = escape();
+      window.dispatchEvent(idle);
+      expect(idle.defaultPrevented).toBe(false);
+
+      root.querySelector<HTMLButtonElement>(".swatch--more")!.click();
+      const sheet = root.querySelector<HTMLElement>(".more")!;
+      expect(sheet.getAttribute("role")).toBe("dialog");
+      expect(document.getElementById(sheet.getAttribute("aria-labelledby")!)?.textContent).toBe("Все цвета");
+      expect(document.activeElement).toBe(sheet.querySelector(".more__close"));
+
+      window.dispatchEvent(escape());
+      expect(root.querySelector(".more")).toBeNull();
+      expect(document.activeElement).toBe(root.querySelector(".palette .swatch--more"));
+
+      // A colour from the sheet closes it and stays marked on «ещё».
+      root.querySelector<HTMLButtonElement>(".swatch--more")!.click();
+      root.querySelector<HTMLButtonElement>('.more [data-color="#ffffff"]')!.click();
+      expect(root.querySelector(".more")).toBeNull();
+      expect(root.querySelector(".palette .swatch--more")!.classList.contains("is-active")).toBe(true);
+    } finally {
+      stop();
+    }
+    // The screen is gone: its key listener is gone too.
+    const late = escape();
+    window.dispatchEvent(late);
+    expect(late.defaultPrevented).toBe(false);
+  });
 });

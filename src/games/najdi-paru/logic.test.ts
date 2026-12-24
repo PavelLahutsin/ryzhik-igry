@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createRng } from "../../shared/rng";
 import { difficulty, face, groupsFor, levels, pairsOf } from "./levels";
-import { closeMiss, deal, dealGroups, fitGrid, flip, peekable, solved, starsFor } from "./logic";
+import { bestGrid, cardWidth, closeMiss, deal, dealGroups, fitGrid, flip, peekable, solved, starsFor } from "./logic";
 
 describe("najdi-paru", () => {
   it("has 2×2, 2×3, 3×4 and 4×4 boards with enough faces", () => {
@@ -60,6 +60,25 @@ describe("najdi-paru", () => {
   it("turns the grid with the screen", () => {
     expect(fitGrid(4, 5, true)).toEqual({ cols: 5, rows: 4 });
     expect(fitGrid(4, 5, false)).toEqual({ cols: 4, rows: 5 });
+  });
+  it("picks full rows with the biggest cards for the screen", () => {
+    expect(bestGrid(4, 358, 720)).toEqual({ cols: 2, rows: 2 });
+    expect(bestGrid(4, 812, 302)).toEqual({ cols: 4, rows: 1 });
+    expect(bestGrid(20, 358, 720)).toEqual({ cols: 4, rows: 5 });
+    expect(bestGrid(20, 812, 302)).toEqual({ cols: 10, rows: 2 });
+    expect(bestGrid(20, 992, 650)).toEqual({ cols: 5, rows: 4 });
+    expect(bestGrid(8, 0, 0)).toBeNull();
+  });
+  it("every board has finger-size cards on a phone, upright and sideways", () => {
+    for (const level of levels) {
+      const n = pairsOf(level) * (level.mode === "three" ? 3 : 2);
+      const trio = level.mode === "three" ? 100 : 0;
+      for (const [w, h] of [[358, 726 - trio], [812 - trio, 302]] as const) {
+        const g = bestGrid(n, w, h)!;
+        expect(g.cols * g.rows, level.id).toBe(n);
+        expect(cardWidth(g.cols, g.rows, w, h, 10), `${level.id} ${w}×${h}`).toBeGreaterThanOrEqual(60);
+      }
+    }
   });
   it("v10: worlds get harder — number and things, thing and shadow, three alike", () => {
     const order = [...new Set(levels.map((l) => l.world))];

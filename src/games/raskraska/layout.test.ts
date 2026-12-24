@@ -91,4 +91,15 @@ describe("palette beside the picture", () => {
     expect(block).toMatch(/\.tool \{\s*\n\s*min-height: 56px;/);
     expect(block).toMatch(/\.sizes__btn \{\s*\n\s*min-height: 56px;/);
   });
+
+  it("gives phones wide enough on their side 56px targets", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    const query = "@media (orientation: landscape) and (max-height: 560px) and (min-width: 740px)";
+    expect(css).toContain(query);
+    const block = css.slice(css.indexOf(query));
+    expect(block).toMatch(/\.paint--side \.topbar__btn,\s*\.paint--side \.magnet \{\s*width: 56px;\s*min-width: 56px;\s*height: 56px;/);
+    expect(block).toMatch(/\.paint--side \.sizes \{\s*grid-template-columns: repeat\(4, 56px\);/);
+    // It has to come after the 48px block it widens.
+    expect(css.indexOf(query)).toBeGreaterThan(css.indexOf("(max-height: 560px) and (min-width: 640px)"));
+  });
 });

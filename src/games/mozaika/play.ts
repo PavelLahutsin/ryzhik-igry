@@ -10,7 +10,7 @@ import { hint, svgNode } from "../../shared/ui";
 import { artImg } from "../../shared/art";
 import { pictureUrl, type MozaikaLevel } from "./levels";
 import { scene } from "../../shared/assets";
-import { hintPiece, layout, makePieces, onCell, pickExtra, pickFlipped, scatter, slotOf, snaps, starsFor, type Layout } from "./logic";
+import { hintPiece, layout, makePieces, onCell, pickExtra, pickFlipped, scatter, showcase, slotOf, snaps, starsFor, trayInset, type Layout } from "./logic";
 
 /** One mosaic: drag every piece home. Loads apart from the level list. */
 export function play(stage: HTMLElement, level: MozaikaLevel, _index: number, api: PlayApi): () => void {
@@ -28,7 +28,7 @@ export function play(stage: HTMLElement, level: MozaikaLevel, _index: number, ap
   let hints = 0;
   let geo: Layout | null = null;
   const loose = new Map<number, { x: number; y: number }>();
-  const tilt = Array.from({ length: total }, () => Math.round((Math.random() - 0.5) * 12));
+  const tilt = Array.from({ length: total }, () => Math.round((Math.random() - 0.5) * 7));
   // Tray order; on a small landscape tray only the first few lie there and
   // the next one slides in after each placement (Layout.visible).
   const order = shuffle(Array.from({ length: total }, (_, i) => i));
@@ -38,7 +38,8 @@ export function play(stage: HTMLElement, level: MozaikaLevel, _index: number, ap
   const area = el("div", { class: "mz-area" });
   const board = el("div", { class: `mz-board${level.ghost ? " has-ghost" : ""}` });
   board.style.setProperty("--pic", `url("${url}")`);
-  area.append(board);
+  const tray = el("div", { class: "mz-tray", attrs: { "aria-hidden": "true" } });
+  area.append(tray, board);
   const basket = extras.length
     ? el("div", { class: "mz-basket", attrs: { role: "button", tabindex: "0", "data-drop": "", "aria-label": "Корзинка для лишних кусочков" } }, [svgNode(artImg("wickerBasket"), "mz-basket__art")])
     : null;
@@ -56,6 +57,17 @@ export function play(stage: HTMLElement, level: MozaikaLevel, _index: number, ap
 
   const scope = createScope();
   const say = (text: string): void => hint(stage, text);
+  /** The empty place under a held piece lights up: this is where it would lie down. */
+  const aim = (center: { x: number; y: number } | null): void => {
+    let over = -1;
+    if (center && geo) {
+      const box = area.getBoundingClientRect();
+      const local = { x: center.x - box.left, y: center.y - box.top };
+      over = pieces.findIndex((p) => !placed.has(p.index) && snaps(local, slotOf(p, geo!.board, geo!.piece), geo!.piece));
+    }
+    slots.forEach((slot, i) => slot.classList.toggle("is-over", i === over));
+    basket?.classList.toggle("is-over", !!center && inBasket(center));
+  };
   let saidFlip = false;
 
   const inBasket = (p: { x: number; y: number }): boolean => {
@@ -96,6 +108,11 @@ export function play(stage: HTMLElement, level: MozaikaLevel, _index: number, ap
           audio.play("pick");
           node.style.zIndex = "20";
         },
+        onMove: aim,
+        onCancel: () => {
+          node.style.zIndex = "";
+          aim(null);
+        },
         // A tap: an upside-down piece turns over; any other piece is picked for tap-tap.
         onTap: () => {
           node.style.zIndex = "";
@@ -106,6 +123,7 @@ export function play(stage: HTMLElement, level: MozaikaLevel, _index: number, ap
         },
         onDrop: (center) => {
           node.style.zIndex = "";
+          aim(null);
           // Already home (the lamp may have flown it while a finger held it).
           if (!geo || isDone(index)) return isDone(index);
           if (inBasket(center)) {
@@ -191,12 +209,15 @@ export function play(stage: HTMLElement, level: MozaikaLevel, _index: number, ap
     placed.add(index);
     const node = nodes[index]!;
     node.classList.add("is-placed");
+    slots[index]!.classList.remove("is-over");
+    slots[index]!.classList.add("is-filled");
     position(index);
     audio.play("snap");
     next(index);
     if (placed.size === count) {
       board.classList.add("is-done");
       area.classList.add("is-done");
+      relayout();
       api.setHint(null);
       audio.play("magic");
       scope.later(() => {
@@ -215,6 +236,7 @@ export function play(stage: HTMLElement, level: MozaikaLevel, _index: number, ap
             },
           },
         });
+        stage.classList.add("is-ready");
         stage.append(el("div", { class: "mz-done" }, [label, btn]));
       }, 350);
     }
@@ -261,12 +283,20 @@ export function play(stage: HTMLElement, level: MozaikaLevel, _index: number, ap
     node.style.left = `${at.x}px`;
     node.style.top = `${at.y}px`;
     // Loose pieces lie a little crooked, like on a table; some upside down.
-    node.style.rotate = home ? "" : `${tilt[index]! + (flipped.has(index) ? 180 : 0)}deg`;
+    // A big piece turns less, or its corners would leave the tray.
+    const turnBy = tilt[index]! * Math.min(1, 120 / geo.piece.w);
+    node.style.rotate = home ? "" : `${turnBy + (flipped.has(index) ? 180 : 0)}deg`;
   }
 
   function relayout(): void {
     const box = area.getBoundingClientRect();
     if (box.width < 10 || box.height < 10) return;
+    if (placed.size === count) {
+      // Finished: the picture itself takes the whole place, in the middle.
+      const show = showcase(box.width, box.height);
+      Object.assign(board.style, { left: `${show.x}px`, top: `${show.y}px`, width: `${show.w}px`, height: `${show.h}px` });
+      return;
+    }
     geo = layout(box.width, box.height, level.cols, level.rows, 16 / 9, extras.length, basket ? 1 : 0);
     const { board: b, piece: size } = geo;
     Object.assign(board.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
@@ -292,7 +322,10 @@ export function play(stage: HTMLElement, level: MozaikaLevel, _index: number, ap
     const shown = left.slice(0, geo.visible);
     waiting.clear();
     for (const i of left.slice(geo.visible)) waiting.add(i);
-    const spots = scatter(shown.length + (basket ? 1 : 0), geo.tray, size, Math.random);
+    const t = geo.tray;
+    Object.assign(tray.style, { left: `${t.x}px`, top: `${t.y}px`, width: `${t.w}px`, height: `${t.h}px` });
+    const lying = shown.length + (basket ? 1 : 0);
+    const spots = scatter(lying, trayInset(lying, t, size), size, Math.random);
     if (basket) {
       // The basket takes the bottom-right spot.
       spots.sort((p, q) => p.y - q.y || p.x - q.x);

@@ -89,8 +89,43 @@ it("stays usable without localStorage", () => {
   expect(view.childElementCount).toBe(0);
 });
 
-it("tells about the warm xylophone, real rhythm and familiar tunes in v19", () => {
+it("tells about the visual polish of games and shared screens in v20", () => {
   const newest = releases[0]!;
+  expect(newest.version).toBe(20);
+  expect(newest.date).toBe("24.12.2026");
+  const text = [newest.title, ...newest.items].join(" ");
+  for (const name of [
+    "Кто так говорит?",
+    "Повтори мелодию",
+    "Лопни пузырики",
+    "Лабиринте",
+    "Мозаике",
+    "Найди пару",
+    "Разложи по корзинкам",
+    "Одень Рыжика",
+    "Размере и форме",
+    "Картинке из наклеек",
+    "Мире звуков",
+    "Кто что ест?",
+    "Кухне",
+    "Домике",
+    "Профессиях",
+    "Зимних играх",
+    "Стройке",
+  ]) {
+    expect(text).toContain(name);
+  }
+  expect(text).toContain("два ряда");
+  expect(text).toContain("медальками");
+  expect(text).toContain("Продолжить");
+  expect(text).not.toMatch(/3[DdдД]/);
+  for (const word of ["молодец", "умница", "мастер", "сыщик", "сынок"]) {
+    expect(text.toLowerCase()).not.toContain(word);
+  }
+});
+
+it("tells about the warm xylophone, real rhythm and familiar tunes in v19", () => {
+  const newest = releases.find((r) => r.version === 19)!;
   expect(newest.version).toBe(19);
   expect(newest.date).toBe("23.12.2026");
   const text = newest.items.join(" ");

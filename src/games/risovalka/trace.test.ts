@@ -137,6 +137,27 @@ describe("trace play", () => {
     expect(m.say()).toBe("");
   });
 
+  it("the soft path lies under the line being drawn and is not one of the guides", () => {
+    const m = mount(level({ strokes: ["M 0 100 L 100 100", "M 0 150 L 100 150"] }));
+    const track = m.svg.querySelector(".rv-track")!;
+    expect(track.getAttribute("d")).toBe("M 0 100 L 100 100");
+    expect(m.svg.querySelectorAll(".rv-guide")).toHaveLength(2);
+    // It is painted first, so the dots stay on top of it.
+    expect(m.svg.querySelector(".rv-guides")!.firstElementChild).toBe(track);
+    m.traceToEnd(100);
+    expect(track.getAttribute("d")).toBe("M 0 150 L 100 150");
+  });
+
+  it("names the finished picture next to «Продолжить» instead of leaving an empty plate", () => {
+    const m = mount();
+    expect(m.say()).toBe("");
+    m.traceToEnd(100);
+    expect(m.say()).toBe("Дорожка!");
+    vi.advanceTimersByTime(400);
+    expect(m.continueBtn()).not.toBeNull();
+    expect(m.say()).toBe("Дорожка!");
+  });
+
   it("a slip stops the line, calls back to the dot, and returning to it continues without lifting", async () => {
     const m = mount();
     m.send("pointerdown", 0, 100);

@@ -229,3 +229,12 @@ describe("formy painted size scaling", () => {
     expect(formyCss).toMatch(/\.fm-m--size\s+img\s*\{[\s\S]*?var\(--k/);
   });
 });
+
+describe("formy landscape trial", () => {
+  it("parks the trial card above the answers on a short landscape screen", () => {
+    const css = readFileSync(new URL("./play.css", import.meta.url), "utf8");
+    expect(css).toContain("@media (orientation: landscape) and (max-height: 520px)");
+    expect(css).toMatch(/max-height: 520px[\s\S]*\.fm-trial \{[\s\S]*left: 12px/);
+    expect(css).toMatch(/\.fm-layout:has\(\.fm-trial\) > :nth-child\(2\)/);
+  });
+});

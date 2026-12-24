@@ -62,7 +62,7 @@ export function renderMenu(root: HTMLElement): () => void {
             },
           },
         },
-        [el("span", { attrs: { "aria-hidden": "true" }, text: "←" })],
+        [icon("back", 30)],
       ),
       el("div", { class: "brand" }, [
         el("img", { class: "brand__fox", attrs: { src: ryzhikWave, alt: "" } }),
@@ -71,12 +71,6 @@ export function renderMenu(root: HTMLElement): () => void {
           el("p", { class: "brand__sub", text: "с Рыжиком" }),
         ]),
       ]),
-      el("button", {
-        class: "btn btn--parent",
-        attrs: { type: "button" },
-        text: "Родителям",
-        on: { click: () => go("/gate/parent") },
-      }),
     ]),
     el("main", { class: "menu__grid" }, [
       el(
@@ -126,6 +120,14 @@ export function renderMenu(root: HTMLElement): () => void {
       },
       [el("span", { class: "menu__go-label", text: "Давай раскрасим вместе!" })],
     ),
+    // Below the big buttons, like on the home menu: the header stays free for the
+    // title on a phone, and a child does not meet this one first.
+    el("button", {
+      class: "btn btn--parent",
+      attrs: { type: "button" },
+      text: "Родителям",
+      on: { click: () => go("/gate/parent") },
+    }),
   ]);
   root.append(view);
 

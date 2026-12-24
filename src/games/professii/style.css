@@ -1,6 +1,57 @@
 /* Picker and level-list shell. The play screens bring play.css on demand. */
 .pr-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(165px, 44%), 1fr)); gap: 12px; padding: 6px; }
-.pr-card { display: grid; justify-items: center; align-content: center; gap: 6px; padding: 12px; color: var(--ink); background: var(--surface); border: 2px solid var(--line); border-radius: 20px; font: 700 20px/1.2 var(--font-ui); cursor: pointer; }
+.pr-card { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 132px; padding: 12px; color: var(--ink); background: linear-gradient(180deg, #fffefb, #fff6ea); border: 0; border-radius: 20px; box-shadow: 0 0 0 3px var(--line), 0 5px 0 #ead7bc; font: 700 20px/1.2 var(--font-ui); cursor: pointer; }
+.pr-card:active { transform: translateY(2px); box-shadow: 0 0 0 3px var(--line), 0 2px 0 #ead7bc; }
+.pr-card:focus-visible { outline: 4px solid var(--orange-deep, #a3490d); outline-offset: 3px; }
 .pr-card .pr-thumb { width: 68px; height: 68px; }
 .pr-thumb svg { display: block; width: 100%; height: 100%; }
 .game--professii .toolbar button[aria-label="Все игры"] { width: auto; padding-inline: 12px; font-size: 18px; white-space: nowrap; }
+/* The question sits on a cream plate, so a doodle cannot wash out a letter. */
+.game--professii .list__lead {
+  align-self: center;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 6px 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rim) 75%, transparent);
+  color: var(--ink);
+}
+/* Solid plate: the last letter of «Профессии» stays readable over the doodles. */
+.game--professii .toolbar__title {
+  background: var(--surface);
+  padding-inline: 14px;
+  position: relative;
+  z-index: 1;
+}
+
+/* Phones: keep the whole list title on the cream plate. */
+@media (max-width: 520px) {
+  .game--professii .toolbar__title {
+    font-size: 16px;
+    line-height: 1.2;
+    padding: 4px 12px;
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+  }
+}
+
+/* Short landscape: «Профессии» must stay whole on the cream plate. */
+@media (max-height: 500px) {
+  .game--professii .toolbar__title {
+    font-size: 20px;
+    line-height: 1.15;
+    padding: 4px 12px;
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-card:active { transform: none; }
+}

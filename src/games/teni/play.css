@@ -144,19 +144,23 @@
   min-height: 120px;
   padding: 12px;
   border-radius: var(--radius-xl);
-  background: var(--surface);
-  box-shadow: 0 0 0 3px var(--line);
+  background: linear-gradient(#fffefb, #fff6e8);
+  box-shadow: 0 0 0 3px #f0d2ae, 0 5px 0 rgba(228, 188, 144, 0.5);
 }
 
 .tn-item {
   position: relative;
-  width: min(calc((100vw - 60px) / var(--per, 3) - 12px), 14vh, 124px);
+  width: max(56px, min(calc((100vw - 60px) / var(--per, 3) - 12px), 14vh, 124px));
   aspect-ratio: 1;
   border-radius: 20px;
-  background: var(--yellow-tint);
-  box-shadow: 0 6px 0 rgba(59, 46, 37, 0.15);
+  background: linear-gradient(#fff8e4, #ffe7b0);
+  box-shadow: 0 0 0 3px #f0d2ae, 0 6px 0 rgba(196, 150, 96, 0.7);
   cursor: grab;
   touch-action: none;
+}
+.tn-item:focus-visible {
+  outline: 4px solid var(--orange-deep);
+  outline-offset: 3px;
 }
 
 .tn-item__art {

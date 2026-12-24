@@ -94,6 +94,20 @@ describe("free drawing route", () => {
     expect(f.ctx.arc).toHaveBeenLastCalledWith(120, 100, BRUSH.thick / 2, 0, Math.PI * 2);
   });
 
+  it("tells a screen reader which colour and brush are chosen", () => {
+    const f = mountFree();
+    const pressed = (): string[] =>
+      [...f.root.querySelectorAll('.rv-free__palette [aria-pressed="true"]')].map((b) => b.getAttribute("aria-label") ?? "");
+    expect(pressed()).toEqual([COLORS[0]![1], "Толстая кисть"]);
+    f.colors[4]!.click();
+    f.btn(".rv-free__tool--thin").click();
+    expect(pressed()).toEqual([COLORS[4]![1], "Тонкая кисть"]);
+    f.btn(".rv-free__tool--eraser").click();
+    expect(pressed()).toEqual(["Ластик"]);
+    // «Чистый лист» is an action, not a choice.
+    expect(f.btn(".rv-free__tool--clear").hasAttribute("aria-pressed")).toBe(false);
+  });
+
   it("colour, brush and eraser buttons toggle is-on and change what is painted", () => {
     const f = mountFree();
     const thick = f.btn(".rv-free__tool--thick");

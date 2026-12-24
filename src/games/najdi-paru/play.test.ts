@@ -116,8 +116,10 @@ describe("najdi-paru play", () => {
     ryzhik[1]!.click();
     expect(openCount()).toBe(2);
     expect(ryzhik[1]!.classList.contains("is-open")).toBe(false);
+    expect([...root.querySelectorAll(".np-card.is-miss")]).toEqual([...root.querySelectorAll(".np-card.is-open")]);
     await vi.advanceTimersByTimeAsync(1000);
     expect(openCount()).toBe(0);
+    expect(root.querySelectorAll(".np-card.is-miss")).toHaveLength(0);
     expect(ryzhik[0]!.getAttribute("aria-label")).toBe("Карточка, закрыта");
     expect(mama[0]!.getAttribute("aria-label")).toBe("Карточка, закрыта");
   });

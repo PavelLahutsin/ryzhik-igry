@@ -32,36 +32,50 @@ export type IconName =
   | "pause"
   | "moon";
 
+/**
+ * The five drawing tools are little painted objects: a thinner outline, a light
+ * body and one part (`icon__paint`) in the colour the child has picked.
+ */
+const tool = (body: string): string => `<g stroke-width="1.7">${body}</g>`;
+const tilted = (body: string): string => tool(`<g transform="rotate(42 12 12)">${body}</g>`);
+
 const PATHS: Record<IconName, string> = {
   back: '<path d="M19 12H5"/><path d="m11 6-6 6 6 6"/>',
   home: '<path d="M4 10.6 12 4l8 6.6V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
-  undo: '<path d="M8 8 3 13l5 5"/><path d="M3 13h9.5a5.5 5.5 0 0 1 0 11H11"/>',
-  redo: '<path d="m16 8 5 5-5 5"/><path d="M21 13h-9.5a5.5 5.5 0 0 0 0 11H13"/>',
+  undo: '<path d="M8 4 3 9l5 5"/><path d="M3 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  redo: '<path d="m16 4 5 5-5 5"/><path d="M21 9H10.5a5.5 5.5 0 0 0 0 11H13"/>',
   check: '<path d="m5 13 5 5L19 7"/>',
-  bucket:
-    '<path d="M4.6 11.4 11 5l7.4 7.4-6.4 6.4a2 2 0 0 1-2.8 0l-4.6-4.6a2 2 0 0 1 0-2.8Z"/>' +
-    '<path d="M8.2 8.6 5.4 5.8"/>' +
-    '<path class="icon__drop" d="M19 12.6c1.6 2 2.4 3.3 2.4 4.3a2.4 2.4 0 0 1-4.8 0c0-1 .8-2.3 2.4-4.3Z"/>',
+  bucket: tool(
+    '<path fill="#fff" d="M3.6 12.6 10.8 5.4l7.6 7.6-6.5 6.5a2.2 2.2 0 0 1-3.1 0l-5.2-5.2a1.2 1.2 0 0 1 0-1.7Z"/>' +
+      '<path class="icon__paint" d="M4.4 13.4h13.6l-6.1 6.1a2.2 2.2 0 0 1-3.1 0Z"/>' +
+      '<path d="M12.6 7.2 8.4 3"/>' +
+      '<path class="icon__paint" d="M20.6 14.6c1.3 1.8 1.9 2.9 1.9 3.8a1.9 1.9 0 0 1-3.8 0c0-.9.6-2 1.9-3.8Z"/>',
+  ),
   brush:
     '<path d="M4.4 19.6c2.5.6 4.6-.6 5.7-2.4l7.6-8.1-3.1-3.1-8.1 7.6c-1.8 1.1-3 3.2-2.4 5.7Z"/>' +
     '<path d="M14.6 5.9 18.1 2.4"/>',
-  marker:
-    '<path d="M7.2 20.6 15.4 8.8l3 3.2-8.2 11.8a1.8 1.8 0 0 1-2.6.2l-0.6-0.7a1.8 1.8 0 0 1 .2-2.7Z"/>' +
-    '<path d="M15.4 8.8 18.2 4.6l3.2 2.2-2.6 4.2"/>' +
-    '<path d="M8.6 18.4 17 10.6"/>',
-  pencil:
-    '<path d="M4.4 19.6 14.6 9.4l2.8 2.8-10.2 10.2-3 .2.2-3Z"/>' +
-    '<path d="M14.6 9.4 17.8 6.2l2.8 2.8-3.2 3.2"/>' +
-    '<path d="M17.8 6.2 20.2 3.8 22 5.6 19.6 8"/>' +
-    '<path d="M6.2 17.8 8.8 20.4"/>',
-  crayon:
-    '<path d="M6.2 19.6 13.4 12.4l3.4 3.4-7.2 7.2a1.6 1.6 0 0 1-2.3 0L6.2 19.6z"/>' +
-    '<path d="M13.4 12.4 16.8 9l3.4 3.4-3.4 3.4"/>' +
-    '<path d="M16.8 9 19 6.8 21.2 9 19 11.2"/>' +
-    '<path d="M12.2 13.6 15.6 17"/>',
+  marker: tilted(
+    '<rect class="icon__paint" x="8.2" y="1.4" width="7.6" height="12" rx="1.8"/>' +
+      '<path fill="#fff" d="M8.8 13.4h6.4l-1.3 4.8h-3.8Z"/>' +
+      '<path class="icon__paint" d="M10.7 18.2h2.6v2.6l-2.6 1.4Z"/>' +
+      '<path d="M8.4 5.6h7.2"/>',
+  ),
+  pencil: tilted(
+    '<path fill="#ffd98a" d="M9 4.4h6v10.8l-3 6.6-3-6.6Z"/>' +
+      '<path fill="#f59ab5" d="M9 4.4V2.8a1.4 1.4 0 0 1 1.4-1.4h3.2A1.4 1.4 0 0 1 15 2.8v1.6Z"/>' +
+      '<path fill="#fff4e0" d="M9 15.2h6l-3 6.6Z"/>' +
+      '<path class="icon__paint" d="M10.9 19.4h2.2L12 21.8Z"/>',
+  ),
+  crayon: tilted(
+    '<path class="icon__paint" d="M7.4 2.6a1.2 1.2 0 0 1 1.2-1.2h6.8a1.2 1.2 0 0 1 1.2 1.2v13H7.4Z"/>' +
+      '<path class="icon__paint" d="M8.8 15.6h6.4l-1.4 5a1.2 1.2 0 0 1-1.2.9h-1.2a1.2 1.2 0 0 1-1.2-.9Z"/>' +
+      '<path fill="#fff" d="M7.4 5.4h9.2v6.4H7.4Z"/>',
+  ),
   eraser:
-    '<path d="M9 20h11"/>' +
-    '<path d="M6.6 13.6 13.2 7a1.8 1.8 0 0 1 2.6 0l2.6 2.6a1.8 1.8 0 0 1 0 2.6L14 18.8a1.8 1.8 0 0 1-2.6 0l-4.8-2.6a1.8 1.8 0 0 1 0-2.6Z"/>',
+    tilted(
+      '<rect fill="#fff" x="7" y="2.4" width="10" height="16.4" rx="2.4"/>' +
+        '<path fill="#f59ab5" d="M7 10.6h10v5.8a2.4 2.4 0 0 1-2.4 2.4H9.4A2.4 2.4 0 0 1 7 16.4Z"/>',
+    ) + '<path stroke-width="1.7" d="M13 21.6h8"/>',
   clear:
     '<path d="M6.5 4h7.5L18 8v11a1 1 0 0 1-1 1H6.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/>' +
     '<path d="M13.8 4v4.2H18"/>' +
