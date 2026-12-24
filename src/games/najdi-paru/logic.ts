@@ -79,6 +79,37 @@ export function fitGrid(cols: number, rows: number, landscape: boolean): { cols:
   return landscape ? { cols: long, rows: short } : { cols: short, rows: long };
 }
 
+/** Cards are 3:4. */
+const CARD_RATIO = 3 / 4;
+
+/** Width of one 3:4 card when cols × rows of them fill the box. */
+export function cardWidth(cols: number, rows: number, width: number, height: number, gap: number): number {
+  return Math.min((width - (cols - 1) * gap) / cols, ((height - (rows - 1) * gap) / rows) * CARD_RATIO);
+}
+
+/**
+ * The grid with the biggest cards for this box: only full rows, and never one
+ * long line of more than four. The squarer grid wins when the gain is small.
+ */
+export function bestGrid(count: number, width: number, height: number, gap = 10): { cols: number; rows: number } | null {
+  if (width <= 0 || height <= 0) return null;
+  let best: { cols: number; rows: number } | null = null;
+  let bestW = 0;
+  const shapes = Array.from({ length: count }, (_, i) => i + 1)
+    .filter((cols) => count % cols === 0)
+    .map((cols) => ({ cols, rows: count / cols }))
+    .filter((g) => count <= 4 || Math.min(g.cols, g.rows) > 1)
+    .sort((a, b) => Math.abs(a.cols - a.rows) - Math.abs(b.cols - b.rows));
+  for (const shape of shapes) {
+    const w = cardWidth(shape.cols, shape.rows, width, height, gap);
+    if (w > bestW * 1.05) {
+      best = shape;
+      bestW = w;
+    }
+  }
+  return best;
+}
+
 /** No clock. Stars only look at extra tries, and generously. */
 /** Memory: an open pair that does not match is normal, so one per pair is free. */
 export function starsFor(misses: number, pairs: number, peeks = 0): Score {
