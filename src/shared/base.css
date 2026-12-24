@@ -1811,6 +1811,38 @@ img.art-img {
   }
 }
 
+/* Low phones upright (360×640): «Ещё раз» and «Уровни» share a row, so the card
+   with a new sticker still fits the screen. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .praise__card {
+    max-height: 100%;
+    overflow-y: auto;
+    gap: 8px;
+  }
+  .praise__word {
+    width: 76px;
+    height: 76px;
+    margin-top: 0;
+  }
+  .praise__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    margin-top: 2px;
+  }
+  .praise__actions .btn--play {
+    grid-column: 1 / -1;
+    min-width: 0;
+    min-height: 72px;
+  }
+  .praise__actions .btn--ghost {
+    min-width: 0;
+    min-height: 60px;
+    padding: 0 8px;
+    font-size: 18px;
+  }
+}
+
 /* v12 tap-tap: a picked piece lifts and glows until the next tap drops it. */
 .is-selected {
   translate: 0 -8px;
