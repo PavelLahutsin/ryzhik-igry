@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createRng } from "../../shared/rng";
 import { scenes } from "../../shared/assets";
 import { difficulty, levels } from "./levels";
-import { hintPiece, layout, makePieces, pickExtra, pickFlipped, scatter, slotOf, snaps, starsFor, trayFits } from "./logic";
+import { hintPiece, layout, makePieces, pickExtra, pickFlipped, scatter, showcase, slotOf, snaps, starsFor, trayFits, trayInset } from "./logic";
 
 describe("mozaika", () => {
   it("has 15 levels of 4, 6, 9, 12 and 16 pieces in growing order", () => {
@@ -43,6 +43,37 @@ describe("mozaika", () => {
       expect(s.x + l.piece.w).toBeLessThanOrEqual(l.tray.x + l.tray.w + 0.01);
       expect(s.y).toBeGreaterThanOrEqual(l.tray.y);
       expect(s.y + l.piece.h).toBeLessThanOrEqual(l.tray.y + l.tray.h + 0.01);
+    }
+  });
+  it("four wide pieces on a phone or a tablet never lie on top of each other", () => {
+    for (const [w, h] of [[358, 726], [328, 522], [992, 650], [812, 302]] as const) {
+      const l = layout(w, h, 2, 2);
+      const tray = trayInset(4, l.tray, l.piece);
+      for (let seed = 1; seed <= 20; seed++) {
+        const spots = scatter(4, tray, l.piece, createRng(seed));
+        spots.forEach((a, i) =>
+          spots.slice(i + 1).forEach((b) => {
+            const apart = Math.abs(a.x - b.x) >= l.piece.w - 0.01 || Math.abs(a.y - b.y) >= l.piece.h - 0.01;
+            expect(apart, `${w}×${h}, seed ${seed}`).toBe(true);
+          }),
+        );
+      }
+    }
+  });
+  it("keeps the rim of the tray free only while every piece fits", () => {
+    const tray = { x: 100, y: 50, w: 300, h: 300 };
+    expect(trayInset(4, tray, { w: 80, h: 60 })).toEqual({ x: 112, y: 62, w: 276, h: 276 });
+    expect(trayInset(9, tray, { w: 99, h: 99 })).toEqual(tray);
+  });
+  it("the finished picture is 16:9, centred, and never smaller than the board it was made on", () => {
+    for (const [w, h] of [[358, 726], [812, 302], [992, 650]] as const) {
+      const s = showcase(w, h);
+      expect(s.w / s.h).toBeCloseTo(16 / 9, 1);
+      expect(Math.abs(s.x * 2 + s.w - w)).toBeLessThanOrEqual(1);
+      expect(Math.abs(s.y * 2 + s.h - h)).toBeLessThanOrEqual(1);
+      expect(s.x).toBeGreaterThanOrEqual(16);
+      expect(s.y).toBeGreaterThanOrEqual(16);
+      expect(s.w + 32).toBeGreaterThanOrEqual(layout(w, h, 2, 2).board.w);
     }
   });
   it("snaps near home and not far away", () => {

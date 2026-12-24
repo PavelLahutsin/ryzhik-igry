@@ -162,6 +162,49 @@ describe("mozaika play", () => {
     expect(root.querySelector(".stars")?.getAttribute("aria-label")).toBe("Звёзд: 3 из 3");
   });
 
+  it("the place under a held piece lights up; a cancel or a drop puts the light out", async () => {
+    await open("#/mozaika/play/1");
+    const node = piece(0);
+    const over = (): string[] => [...root.querySelectorAll<HTMLElement>(".mz-slot.is-over")].map((n) => n.dataset.index!);
+    place(node, px(node, "left"), px(node, "top"), px(node, "width"), px(node, "height"));
+    const box = node.getBoundingClientRect();
+    const to = home(1);
+    node.dispatchEvent(pointer("pointerdown", box.left + box.width / 2, box.top + box.height / 2));
+    node.dispatchEvent(pointer("pointermove", to.x, to.y));
+    expect(over()).toEqual(["1"]);
+    node.dispatchEvent(pointer("pointercancel", to.x, to.y));
+    expect(over()).toEqual([]);
+    expect(misses()).toBe(0);
+
+    dragPiece(node, home(0));
+    expect(over()).toEqual([]);
+    expect(root.querySelector('.mz-slot[data-index="0"]')!.classList.contains("is-filled")).toBe(true);
+    // A filled place does not invite another piece.
+    const next = piece(1);
+    place(next, px(next, "left"), px(next, "top"), px(next, "width"), px(next, "height"));
+    const b = next.getBoundingClientRect();
+    next.dispatchEvent(pointer("pointerdown", b.left + b.width / 2, b.top + b.height / 2));
+    next.dispatchEvent(pointer("pointermove", home(0).x, home(0).y));
+    expect(over()).toEqual([]);
+    next.dispatchEvent(pointer("pointercancel", 0, 0));
+  });
+
+  it("the finished picture moves to the middle and the button waits beside it", async () => {
+    await open("#/mozaika/play/1");
+    const board = root.querySelector<HTMLElement>(".mz-board")!;
+    for (let i = 0; i < 4; i++) dragPiece(piece(i), home(i));
+    expect(px(board, "top")).toBeGreaterThan(100);
+    expect(px(board, "left") * 2 + px(board, "width")).toBeCloseTo(500, -1);
+    expect(root.querySelector(".stage")!.classList.contains("is-ready")).toBe(false);
+    await vi.advanceTimersByTimeAsync(350);
+    expect(root.querySelector(".stage")!.classList.contains("is-ready")).toBe(true);
+    // Turning the phone lays the picture out again, not the pieces.
+    vi.spyOn(root.querySelector(".mz-area")!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 560, 300));
+    fireResize();
+    expect(px(board, "height")).toBeLessThanOrEqual(268);
+    expect(px(board, "height")).toBeGreaterThan(240);
+  });
+
   it("a wrong cell counts a miss; off the board is free and wobbles back", async () => {
     await open("#/mozaika/play/1");
     dragPiece(piece(0), home(1));
