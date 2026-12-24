@@ -55,6 +55,9 @@ export function mount(root: HTMLElement): () => void {
   );
 }
 
+/** Droplets a bubble bursts into. */
+const DROPS = 10;
+
 type Bubble = {
   spec: BubbleSpec;
   el: HTMLButtonElement;
@@ -82,16 +85,26 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
   let last = 0;
 
   const taskLine = el("span", { class: "bp-task__text", text: taskText(level) });
-  const badge = target
-    ? el("span", { class: "bp-badge", style: { "--b": target.color, "--b-soft": target.soft }, attrs: { "aria-hidden": "true" }, text: target.mark })
-    : null;
+  // The task as a picture: the bubble to look for now (a colour with its mark, or the next number).
+  const badge = level.mode === "free" ? null : el("span", { class: "bp-badge", attrs: { "aria-hidden": "true" } });
+  if (target) showBadge(target.id, target.mark);
+  else if (level.mode === "order") showBadge(startLayout(level)[0]!.color, "1");
   const dots = el(
     "div",
     { class: "bp-dots", attrs: { "aria-hidden": "true" } },
     Array.from({ length: level.goal }, () => el("i")),
   );
-  const field = el("div", { class: "bp-field" });
+  const field = el("div", { class: "bp-field", attrs: { "data-mode": level.mode } });
   stage.append(el("div", { class: "bp-top" }, [el("p", { class: "bp-task" }, [taskLine, badge]), dots]), field);
+
+  function showBadge(color: string, mark: string): void {
+    if (!badge) return;
+    const c = colorById(color);
+    badge.dataset.color = c.id;
+    badge.style.setProperty("--b", c.color);
+    badge.style.setProperty("--b-soft", c.soft);
+    badge.textContent = mark;
+  }
 
   /** A calm grid spot for the i-th bubble (reduced motion, or the starting spread). */
   const spot = (i: number): { x: number; y: number } => ({ x: 16 + (i % 3) * 30 + (i % 2) * 6, y: 16 + Math.floor(i / 3) * 30 });
@@ -121,7 +134,10 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
         },
         style: { "--b": c.color, "--b-soft": c.soft },
       },
-      [el("span", { class: "bp-bubble__mark", attrs: { "aria-hidden": "true" }, text: spec.num !== undefined ? String(spec.num) : c.mark })],
+      [
+        el("span", { class: "bp-bubble__film", attrs: { "aria-hidden": "true" }, style: { "--lag": `${-(bubbles.length % 7) * 0.7}s` } }),
+        el("span", { class: "bp-bubble__mark", attrs: { "aria-hidden": "true" }, text: spec.num !== undefined ? String(spec.num) : c.mark }),
+      ],
     );
     const b: Bubble = { spec, el: node, x, y, vy: 5 + Math.random() * 4, phase: Math.random() * Math.PI * 2, popped: false };
     // Track pointerdown so the follow-up click (including on a wrong bubble, where popped stays false) never counts twice.
@@ -165,8 +181,12 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
   function sparkle(b: Bubble): void {
     const burst = el(
       "span",
-      { class: "bp-sparkle", attrs: { "aria-hidden": "true" }, style: { transform: b.el.style.transform } },
-      Array.from({ length: 6 }, (_, i) => el("i", { style: { "--a": `${i * 60}deg` } })),
+      {
+        class: "bp-sparkle",
+        attrs: { "aria-hidden": "true", "data-color": b.spec.color },
+        style: { transform: b.el.style.transform, "--b": colorById(b.spec.color).color },
+      },
+      Array.from({ length: DROPS }, (_, i) => el("i", { style: { "--a": `${(i * 360) / DROPS}deg` } })),
     );
     field.append(burst);
     scope.later(() => burst.remove(), 700);
@@ -234,7 +254,11 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
     }, 450);
     if (level.mode === "order") {
       next++;
-      if (popped < level.goal) taskLine.textContent = nextTask(next);
+      if (popped < level.goal) {
+        taskLine.textContent = nextTask(next);
+        showBadge(rest.find((s) => s.num === next)!.color, String(next));
+        replayClass(badge!, "is-new");
+      }
     }
     if (popped >= level.goal) win();
   }
