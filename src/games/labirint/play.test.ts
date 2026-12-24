@@ -111,4 +111,17 @@ describe("labirint play", () => {
     // The key places in style.css follow this order.
     expect(names).toEqual(["Стрелка влево", "Стрелка вверх", "Стрелка вниз", "Стрелка вправо", "Убрать стрелку", "Идти!"]);
   });
+
+  it("the maze task sits on its own strip, with the apple count beside it", async () => {
+    await open("l7");
+    const ask = q(".lb-ask");
+    expect(ask.textContent).toContain("Собери яблоки и иди к другу");
+    expect(ask.querySelector(".lb-count")?.textContent).toContain("0 из 2");
+  });
+
+  it("the arrow task sits on its own strip next to the speak button", async () => {
+    await open(ARROW_LEVELS[0]!.id);
+    expect(q(".ar-ask .ar-ask__text").textContent).toContain("Проведи Рыжика");
+    expect(q(".ar-ask").querySelector("button")).toBeTruthy();
+  });
 });

@@ -125,6 +125,13 @@ async function winCard(): Promise<void> {
 }
 
 describe("sortirovka sorting", () => {
+  it("the task sits on its own strip above the baskets", async () => {
+    await openLevel("c1");
+    const ask = root.querySelector(".so-ask");
+    expect(ask?.textContent).toBe("Разложи по цвету: каждую картинку в корзинку своего цвета");
+    expect(ask?.nextElementSibling?.classList.contains("so-baskets")).toBe(true);
+  });
+
   it("c1: hovering lights the basket, pointercancel clears it, a wrong basket is a miss", async () => {
     await openLevel("c1");
     place(basket("red"), 0, 0);
