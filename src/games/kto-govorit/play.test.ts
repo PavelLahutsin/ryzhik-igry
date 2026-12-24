@@ -274,6 +274,59 @@ describe("«Кто так говорит?» — игра на уровне", () 
     expect(root.querySelectorAll(".praise__stars .star.is-on")).toHaveLength(2);
   });
 
+  it("пока звучит голос, на кнопке бегут волны; повтор продлевает их, а не обрывает", async () => {
+    await openLevel(1);
+    const listen = root.querySelector<HTMLButtonElement>(".kg-listen")!;
+    const waves = (): boolean => listen.classList.contains("is-playing");
+    expect(waves()).toBe(false);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(waves()).toBe(true);
+    await vi.advanceTimersByTimeAsync(2000);
+    listen.click();
+    // The first voice would have ended here: the waves belong to the second one now.
+    await vi.advanceTimersByTimeAsync(400);
+    expect(waves()).toBe(true);
+    await vi.advanceTimersByTimeAsync(1900);
+    expect(waves()).toBe(false);
+  });
+
+  it("при выключенном звуке волны не бегут", async () => {
+    const sound = audio as unknown as { enabled?: boolean };
+    sound.enabled = false;
+    try {
+      await openLevel(1);
+      await vi.advanceTimersByTimeAsync(500);
+      expect(playObject).toHaveBeenCalledTimes(1);
+      expect(root.querySelector(".kg-listen.is-playing")).toBeNull();
+    } finally {
+      delete sound.enabled;
+    }
+  });
+
+  it("вокруг верной карточки вылетают звёздочки и сами исчезают; у неверной их нет", async () => {
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false })));
+    await openLevel(1);
+    await vi.advanceTimersByTimeAsync(500);
+    const target = targetOf(1, 0);
+    [...root.querySelectorAll<HTMLButtonElement>(".kg-card")].find((c) => c.dataset.id !== target.id)!.click();
+    expect(root.querySelector(".kg-stars")).toBeNull();
+    const right = card(target.id)!;
+    right.click();
+    expect(right.querySelectorAll(".kg-stars__one")).toHaveLength(8);
+    await vi.advanceTimersByTimeAsync(1100);
+    expect(root.querySelector(".kg-stars")).toBeNull();
+    expect(right.classList.contains("is-right")).toBe(true);
+  });
+
+  it("prefers-reduced-motion: звёздочек нет, раунд засчитан", async () => {
+    await openLevel(1);
+    await vi.advanceTimersByTimeAsync(500);
+    card(targetOf(1, 0).id)!.click();
+    expect(root.querySelector(".kg-stars")).toBeNull();
+    await vi.advanceTimersByTimeAsync(1800);
+    expect(roundNum()).toBe("2 из 3");
+  });
+
   it("после верного ответа лампочка не звучит поверх праздничного звука", async () => {
     await openLevel(1);
     await vi.advanceTimersByTimeAsync(500);
