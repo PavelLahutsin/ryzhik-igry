@@ -144,13 +144,24 @@
   box-shadow: 0 1px 0 color-mix(in srgb, var(--tile) 55%, #8a5a3a);
 }
 
+/* The row runs to the screen edges, so a half-hidden game reads as "there is more". */
 .screen--home .home__recent-list {
-  padding: 2px 2px 10px;
+  margin-inline: -16px;
+  padding: 2px 16px 10px;
+  scroll-padding-inline: 16px;
+  scroll-snap-type: x proximity;
+}
+
+.screen--home .home__recent-item {
+  scroll-snap-align: start;
 }
 
 /* ---------------- game tiles: chunky toy cards with an edge that presses in */
 .screen--home .home__grid {
   gap: 18px 16px;
+  /* A wide tile in the middle of the list may leave a free place before it:
+     the next small tile moves in. */
+  grid-auto-flow: row dense;
 }
 
 .screen--home .game-tile {
@@ -183,9 +194,18 @@
 .screen--home .home__recent-item:focus-visible,
 .screen--home .home__tools .btn:focus-visible,
 .screen--home .home__foot .btn:focus-visible,
-.screen--parent .btn:focus-visible {
+.screen--parent .btn:focus-visible,
+.screen--parent .rules summary:focus-visible,
+.whats-new .btn:focus-visible,
+.whats-new__list:focus-visible {
   outline: 4px solid var(--orange-deep);
   outline-offset: 4px;
+}
+
+/* These two sit against a clipped edge: the ring goes inside. */
+.screen--home .home__recent-item:focus-visible,
+.whats-new__list:focus-visible {
+  outline-offset: -4px;
 }
 
 .screen--home .game-tile__art {
@@ -245,6 +265,17 @@
 
 .screen--home .game-tile__bar i {
   background: linear-gradient(color-mix(in srgb, var(--tile) 65%, #fff), var(--tile));
+}
+
+/* Progress reads as a small medal next to the bar. */
+.screen--home .game-tile__stars {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: linear-gradient(#fffaf0, #fff0cd);
+  box-shadow: inset 0 0 0 2px #f3d48c;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
 }
 
 .screen--home .game-tile__new {
@@ -317,6 +348,17 @@
   box-shadow: inset 0 0 0 2px var(--line), 0 1px 0 var(--edge);
 }
 
+/* From a sideways phone up: four in a row, and a wide tile takes two places
+   instead of a whole screen. */
+@media (min-width: 800px) {
+  .screen--home .home__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .screen--home .game-tile--wide {
+    grid-column: span 2;
+  }
+}
+
 @media (min-width: 720px) {
   .screen--home .home__today-text b { font-size: 26px; }
   .screen--home .home__today-text span { font-size: 17px; }
@@ -356,7 +398,10 @@
   .screen--home .home__hero { width: 58px; }
   .screen--home .home__head .title { font-size: 28px; margin-top: 2px; }
   .screen--home .game-tile__art { aspect-ratio: 16 / 10; }
-  .screen--home .game-tile--wide .game-tile__art { width: clamp(150px, 38%, 280px); }
+  .screen--home .game-tile--wide .game-tile__art { width: clamp(150px, 48%, 280px); }
+  .screen--home .home__grid { gap: 16px 14px; }
+  .screen--home .game-tile__name { font-size: 18px; }
+  .screen--home .game-tile__note { font-size: 14px; }
 }
 
 /* ---------------- gentle motion (none when the device asks for less) */
@@ -446,9 +491,9 @@
 }
 
 .whats-new header .btn {
-  width: 48px;
-  min-width: 48px;
-  min-height: 48px;
+  width: 56px;
+  min-width: 56px;
+  min-height: 56px;
   background: #fff;
   box-shadow: inset 0 0 0 3px var(--line), 0 3px 0 #e6d2b5;
   color: var(--ink-soft);
@@ -491,6 +536,24 @@
 
 .whats-new ul {
   padding-left: 20px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.whats-new .btn--play {
+  flex: none;
+  min-height: 60px;
+}
+
+/* A phone held sideways: a wider card and a slim header leave the height to the text. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .whats-new[open] {
+    width: min(680px, calc(100% - 28px));
+    max-height: calc(100dvh - 20px);
+    gap: 8px;
+    padding: 8px 16px 14px;
+  }
+  .whats-new .btn--play { min-height: 56px; }
 }
 
 .whats-new li::marker {
@@ -570,6 +633,7 @@
 }
 
 .screen--parent .setting .btn {
+  min-height: 56px;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -612,13 +676,57 @@
   transform: scale(1.15);
 }
 
-.screen--parent .rules summary::marker {
-  color: var(--orange);
+.screen--parent .panel p {
+  line-height: 1.5;
+}
+
+/* One row per game: a full-height target and an arrow that turns when it opens. */
+.screen--parent .rules {
+  padding: 0;
+}
+
+.screen--parent .rules summary {
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  border-radius: 14px;
+  list-style: none;
+}
+
+.screen--parent .rules summary::-webkit-details-marker {
+  display: none;
+}
+
+.screen--parent .rules summary::after {
+  content: "";
+  flex: none;
+  width: 11px;
+  height: 11px;
+  margin: 0 8px 5px 0;
+  border: solid var(--orange-deep);
+  border-width: 0 3px 3px 0;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  transition: transform 180ms ease;
+}
+
+.screen--parent .rules[open] summary::after {
+  margin-bottom: -5px;
+  transform: rotate(-135deg);
+}
+
+.screen--parent .rules[open] {
+  padding-bottom: 10px;
+}
+
+.screen--parent .rules p {
+  padding-right: 28px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .screen--parent .gate__keys .btn,
   .screen--parent .setting .btn,
+  .screen--parent .rules summary::after,
   .screen--parent .gate__dots i {
     transition: none;
   }
