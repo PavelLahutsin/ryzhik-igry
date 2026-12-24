@@ -256,10 +256,10 @@
 .bp-bubble.is-hinted {
   z-index: 1;
 }
-.bp-bubble.is-hinted .bp-bubble__film {
+.bp-bubble.is-hinted:not(.is-popped) .bp-bubble__film {
   animation: bp-breathe 3.6s ease-in-out var(--lag, 0s) infinite, bp-hint 1600ms ease;
 }
-.bp-bubble.is-hinted .bp-bubble__mark {
+.bp-bubble.is-hinted:not(.is-popped) .bp-bubble__mark {
   animation: bp-hint-mark 1600ms ease;
 }
 @keyframes bp-hint {
