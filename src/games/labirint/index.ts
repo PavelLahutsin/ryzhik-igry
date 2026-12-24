@@ -83,12 +83,18 @@ function play(stage: HTMLElement, level: LabLevel, _index: number, api: PlayApi)
   const trail: Cell[] = [start];
 
   const svg = svgEl("svg", { viewBox: `-2 -2 ${cols * 10 + 4} ${rows * 10 + 4}`, class: "lb-svg" });
+  const walls = wallsPath(maze);
   svg.innerHTML =
-    `<rect x="0" y="0" width="${cols * 10}" height="${rows * 10}" rx="2" fill="#e9f7dc"/>` +
+    `<rect class="lb-floor" x="0" y="0" width="${cols * 10}" height="${rows * 10}" rx="2"/>` +
+    `<polyline class="lb-glow" points="" fill="none"/>` +
     `<polyline class="lb-hint" points="" fill="none"/>` +
     `<polyline class="lb-trail" points="" fill="none"/>` +
-    `<path class="lb-walls" d="${wallsPath(maze)}" fill="none"/>`;
+    // A hedge in three strokes: dark edge, green body, light top.
+    `<path class="lb-walls lb-walls--edge" d="${walls}" fill="none"/>` +
+    `<path class="lb-walls" d="${walls}" fill="none"/>` +
+    `<path class="lb-walls lb-walls--top" d="${walls}" fill="none"/>`;
   const trailLine = svg.querySelector<SVGPolylineElement>(".lb-trail")!;
+  const glowLine = svg.querySelector<SVGPolylineElement>(".lb-glow")!;
   const hintLine = svg.querySelector<SVGPolylineElement>(".lb-hint")!;
 
   const board = el("div", {
@@ -115,6 +121,11 @@ function play(stage: HTMLElement, level: LabLevel, _index: number, api: PlayApi)
     el("img", { attrs: { src: character(level.goal), alt: "", draggable: "false" } }),
     goal,
   );
+  // The friend glows once the way is free: nothing left to pick up.
+  const paintGoal = (): void => {
+    friend.classList.toggle("is-ready", got.size === apples.length);
+  };
+  paintGoal();
   const fox = sprite("lb-fox", el("img", { attrs: { src: character("ryzhik"), alt: "Рыжик", draggable: "false" } }), start);
 
   const counter = el("span", { class: "lb-count" });
@@ -123,7 +134,7 @@ function play(stage: HTMLElement, level: LabLevel, _index: number, api: PlayApi)
   };
   const wrap = el("div", { class: "lb-wrap" }, [board]);
   const ask = el("p", { class: "lb-ask" }, [
-    level.apples ? `Собери ${level.apples === 1 ? "яблоко" : "яблоки"} и иди к другу` : "Проведи Рыжика по дорожке к другу",
+    el("span", { text: level.apples ? `Собери ${level.apples === 1 ? "яблоко" : "яблоки"} и иди к другу` : "Проведи Рыжика по дорожке к другу" }),
   ]);
   if (apples.length) {
     paintCount();
@@ -143,6 +154,7 @@ function play(stage: HTMLElement, level: LabLevel, _index: number, api: PlayApi)
     at = next;
     place(fox, at);
     trailLine.setAttribute("points", pts(trail));
+    glowLine.setAttribute("points", pts(trail));
     audio.play("tap");
     apples.forEach((a, i) => {
       if (!got.has(i) && same(a, at)) {
@@ -150,6 +162,8 @@ function play(stage: HTMLElement, level: LabLevel, _index: number, api: PlayApi)
         appleNodes[i]!.classList.add("is-got");
         audio.play("snap");
         paintCount();
+        replayClass(counter, "is-plus");
+        paintGoal();
       }
     });
     if (same(at, goal)) {
