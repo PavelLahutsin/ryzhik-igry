@@ -27,6 +27,11 @@
   --shadow-soft: 0 18px 40px -28px rgba(59, 46, 37, 0.55);
   --shadow-btn: 0 14px 26px -14px rgba(233, 103, 26, 0.45);
 
+  /* The same "toy" edge as the shared buttons of the other games. */
+  --toy-face: linear-gradient(#fff, #fff5e6);
+  --toy-rim: #f1dcbd;
+  --toy-edge: #e8c9a0;
+
   --tap: 64px;
   --tap-lg: 88px;
   --gap: 12px;
@@ -52,6 +57,15 @@
 button,
 input {
   touch-action: manipulation;
+}
+
+/* Buttons do not inherit the page font: these fell back to the system one. */
+.tool,
+.magnet,
+.swatch,
+.preview,
+.card {
+  font-family: var(--font-ui);
 }
 
 html,
@@ -88,7 +102,7 @@ img {
 }
 
 :focus-visible {
-  outline: 3px solid var(--emerald-deep);
+  outline: 4px solid var(--emerald-deep);
   outline-offset: 3px;
 }
 
@@ -150,21 +164,26 @@ p {
   width: var(--tap);
   height: var(--tap);
   padding: 0;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--line);
+  color: var(--orange-deep);
+  background: var(--toy-face);
+  border: 2px solid var(--toy-rim);
   border-radius: 999px;
-  box-shadow: var(--shadow-soft);
+  box-shadow: 0 4px 0 var(--toy-edge), 0 12px 16px -12px rgba(59, 46, 37, 0.5);
   cursor: pointer;
-  transition: transform var(--fast) var(--ease);
+  transition: transform var(--fast) var(--ease), box-shadow var(--fast) linear;
 }
 
-.topbar__btn:active {
-  transform: scale(0.95);
+.topbar__btn:not(:disabled):active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--toy-edge);
 }
 
+/* Nothing to undo yet: flat and quiet, but still readable as a button. */
 .topbar__btn:disabled {
-  opacity: 0.4;
+  color: var(--ink-soft);
+  background: var(--surface);
+  box-shadow: none;
+  opacity: 0.5;
   cursor: default;
 }
 
@@ -204,8 +223,14 @@ p {
   min-width: var(--tap-lg);
   padding-inline: 18px;
   color: #fff;
-  background: var(--emerald-btn);
+  background: linear-gradient(#1c8a70, var(--emerald-btn));
   border-color: transparent;
+  box-shadow: 0 4px 0 #0d4f3e, 0 12px 16px -12px rgba(18, 101, 79, 0.8);
+}
+
+.btn--done:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #0d4f3e;
 }
 
 .btn--ghost {
@@ -315,9 +340,14 @@ p {
 .tile--primary {
   min-height: 168px;
   font-size: 1.5rem;
-  background: var(--orange);
+  background: linear-gradient(#ffa862, var(--orange));
   border-color: transparent;
-  box-shadow: var(--shadow-btn);
+  box-shadow: inset 0 0 0 3px #d96a22, 0 6px 0 #c25a17, 0 20px 26px -18px rgba(163, 73, 13, 0.7);
+}
+
+.tile--primary:active {
+  transform: translateY(5px);
+  box-shadow: inset 0 0 0 3px #d96a22, 0 1px 0 #c25a17;
 }
 
 .tile--small {
@@ -383,13 +413,15 @@ p {
   color: var(--ink);
   cursor: pointer;
   background: var(--surface);
-  border: 2px solid var(--orange);
+  border: 3px solid var(--orange);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-soft);
+  box-shadow: 0 5px 0 #e8a06a, var(--shadow-soft);
+  transition: transform var(--fast) var(--ease), box-shadow var(--fast) linear;
 }
 
 .menu__go:active {
-  transform: scale(0.98);
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #e8a06a;
 }
 
 .menu__go-label {
@@ -666,8 +698,8 @@ p {
   top: 0;
   left: 0;
   background: #fff;
-  border-radius: 16px;
-  box-shadow: var(--shadow-card);
+  border-radius: 18px;
+  box-shadow: 0 0 0 3px var(--toy-rim), 0 7px 0 1px var(--toy-edge), var(--shadow-card);
   touch-action: none;
 }
 
@@ -695,10 +727,15 @@ p {
   color: var(--ink-soft);
   cursor: pointer;
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 2px solid var(--toy-rim);
   border-radius: 999px;
-  box-shadow: var(--shadow-soft);
-  transition: background var(--fast) linear, color var(--fast) linear;
+  box-shadow: 0 4px 0 var(--toy-edge);
+  transition: background var(--fast) linear, color var(--fast) linear, transform var(--fast) var(--ease);
+}
+
+.magnet:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--toy-edge);
 }
 
 .magnet__label {
@@ -711,6 +748,7 @@ p {
   color: var(--emerald-deep);
   background: var(--emerald-tint);
   border-color: var(--emerald);
+  box-shadow: 0 4px 0 #8cc7b3;
 }
 
 .magnet__lock {
@@ -764,26 +802,41 @@ p {
   padding: 4px 2px;
   color: var(--ink);
   cursor: pointer;
-  background: var(--surface);
-  border: 2px solid var(--line);
+  background: var(--toy-face);
+  border: 2px solid var(--toy-rim);
   border-radius: var(--radius-md);
-  transition: transform var(--fast) var(--ease), background var(--fast) linear;
+  box-shadow: 0 4px 0 var(--toy-edge);
+  transition: transform var(--fast) var(--ease), background var(--fast) linear, box-shadow var(--fast) linear;
 }
 
 .tool:active {
-  transform: scale(0.96);
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--toy-edge);
 }
 
+/* The tool in hand stays pressed in, with a bold rim. */
 .tool.is-active {
   background: var(--orange-tint);
-  border-color: var(--orange);
+  border-color: var(--orange-deep);
+  box-shadow: inset 0 0 0 2px var(--orange), 0 1px 0 var(--orange-deep);
+  transform: translateY(2px);
+}
+
+.tool.is-active .icon {
+  transform: scale(1.12);
+}
+
+/* The painted part of a tool wears the picked colour. */
+.icon__paint {
+  fill: var(--paint, var(--orange));
 }
 
 .tool__label {
   max-width: 100%;
   overflow: hidden;
-  /* v13: 11 px stays only for the five tools in a 360 px row; wider layouts get 15 px below. */
+  /* v13: small only for the five tools in a 360 px row; wider layouts get 15 px below. */
   font-size: 0.68rem;
+  letter-spacing: -0.03em;
   font-weight: 800;
   line-height: 1.15;
   text-align: center;
@@ -854,26 +907,32 @@ p {
   min-width: 64px;
   min-height: var(--tap);
   cursor: pointer;
-  background: var(--surface);
-  border: 2px solid var(--line);
+  background: var(--toy-face);
+  border: 2px solid var(--toy-rim);
   border-radius: var(--radius-md);
+  box-shadow: 0 4px 0 var(--toy-edge);
 }
 
 .sizes__btn:active {
-  transform: scale(0.96);
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--toy-edge);
 }
 
 .sizes__btn[aria-pressed="true"] {
   background: var(--orange-tint);
-  border-color: var(--orange);
+  border-color: var(--orange-deep);
+  box-shadow: inset 0 0 0 2px var(--orange), 0 1px 0 var(--orange-deep);
+  transform: translateY(2px);
 }
 
+/* The dot shows the real thing: this size in this colour (the rim keeps white visible). */
 .sizes__dot {
   display: block;
   max-width: 34px;
   max-height: 34px;
-  background: var(--ink);
+  background: var(--paint, var(--ink));
   border-radius: 999px;
+  box-shadow: 0 0 0 2px rgba(59, 46, 37, 0.7);
 }
 
 .sizes__clear {
@@ -1467,13 +1526,38 @@ p {
 
 @media (orientation: portrait) and (max-width: 700px) {
   .paint {
-    gap: 4px;
-    padding: 4px;
+    gap: 8px;
+    padding: 6px 10px;
     padding-bottom: calc(4px + env(safe-area-inset-bottom));
   }
 
   .dock {
-    gap: 4px;
+    gap: 8px;
+  }
+
+  /* «Фломастер» needs every pixel of its fifth of the row. */
+  .tools {
+    gap: 5px;
+  }
+
+  .tool {
+    padding-inline: 0;
+  }
+}
+
+/* The controls lie on one paint tray; a 360 px phone has no room for its sides. */
+@media (orientation: portrait) and (min-width: 381px) and (max-width: 700px) {
+  .dock {
+    padding: 10px 8px 6px;
+    background: var(--surface);
+    border-radius: 26px;
+    box-shadow: 0 0 0 3px var(--toy-rim), 0 -10px 24px -18px rgba(59, 46, 37, 0.5);
+  }
+}
+
+@media (orientation: portrait) and (max-width: 380px) {
+  .paint {
+    padding-inline: 5px;
   }
 }
 
@@ -1644,8 +1728,10 @@ p {
   touch-action: none;
 }
 
-/* Pinch and drag are read on the frame around the sheet. */
+/* Pinch and drag are read on the frame around the sheet. Its padding (the engine
+   subtracts it) keeps the paper rim and the edge under it from being cut. */
 .paint__frame {
+  padding: 4px 4px 12px;
   overflow: hidden;
   touch-action: none;
 }
@@ -1707,10 +1793,16 @@ p {
   pointer-events: none;
 }
 
+/* White rim inside, dark ring outside: clear on any colour, and it stays within
+   the gap, so the edge of the palette never cuts it. */
 .swatch.is-active {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--ink);
-  transform: scale(1.05);
+  border: 4px solid #fff;
+  box-shadow: 0 0 0 3px var(--ink);
+  transform: none;
+}
+
+.swatch:active {
+  transform: scale(0.94);
 }
 
 .swatch.is-active .swatch__check {
@@ -1756,8 +1848,22 @@ p {
   box-shadow: var(--shadow-card);
 }
 
+.more__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-left: 6px;
+}
+
+.more__title {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
 .more__close {
-  justify-self: end;
+  flex: none;
 }
 
 .more__grid {
@@ -1765,6 +1871,7 @@ p {
   grid-template-columns: repeat(auto-fill, minmax(var(--tap), 1fr));
   gap: 10px;
   justify-items: center;
+  padding: 4px;
 }
 
 @media (min-width: 720px) {
@@ -1828,6 +1935,14 @@ p {
   height: auto;
 }
 
+/* The colours lie on their own tray, clear of the screen edge. */
+.paint--side .paint__side {
+  padding: 6px;
+  background: var(--surface);
+  border-radius: 28px;
+  box-shadow: inset 0 0 0 3px var(--toy-rim), 0 4px 0 var(--toy-edge);
+}
+
 .paint--side .palette {
   display: grid;
   flex: 1 1 auto;
@@ -1842,10 +1957,50 @@ p {
   max-height: 100%;
   min-height: 0;
   margin: 0;
-  padding: 2px;
+  padding: 4px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+/* Room to breathe, and «В линиях» in its own strip: it used to lie on the drawing. */
+@media (min-height: 561px) {
+  .paint.paint--side {
+    gap: 12px 14px;
+    padding: 12px 14px 14px;
+    padding-left: calc(14px + env(safe-area-inset-left, 0px));
+    padding-right: calc(14px + env(safe-area-inset-right, 0px));
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .paint--side .paint__main {
+    gap: 8px;
+  }
+
+  .paint--side .paint__canvas {
+    padding-right: 84px;
+  }
+
+  .paint--side .palette {
+    gap: 8px;
+  }
+
+  .paint--side .dock {
+    gap: 10px;
+  }
+
+  .paint--side .magnet {
+    flex-direction: column;
+    gap: 3px;
+    width: 76px;
+    height: 76px;
+    padding: 0;
+    border-radius: 24px;
+  }
+
+  .paint--side .magnet__label {
+    font-size: 13px;
+  }
 }
 
 @media (min-width: 1200px) and (min-height: 700px) {
@@ -1895,9 +2050,13 @@ p {
 
   .paint--side .palette {
     grid-template-columns: repeat(2, var(--tap));
-    gap: 4px;
+    gap: 4px 6px;
     align-content: safe center;
-    padding: 0;
+    padding: 0 4px;
+  }
+
+  .paint--side .paint__side {
+    padding: 4px;
   }
 }
 
@@ -1940,6 +2099,42 @@ p {
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
+  }
+}
+
+/* A bit wider (most phones on their side): there is room for 56 px everywhere. */
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 740px) {
+  .paint--side .topbar__btn,
+  .paint--side .magnet {
+    width: 56px;
+    min-width: 56px;
+    height: 56px;
+  }
+
+  .paint--side .btn--done {
+    min-height: 56px;
+  }
+
+  .paint--side .paint__canvas {
+    padding-right: 62px;
+  }
+
+  .paint--side .paint__main {
+    gap: 2px;
+  }
+
+  .paint--side .sizes {
+    grid-template-columns: repeat(4, 56px);
+  }
+
+  .paint--side .sizes__btn,
+  .paint--side .sizes__clear {
+    min-width: 56px;
+  }
+
+  .paint--side .more__close {
+    width: 56px;
+    height: 56px;
   }
 }
 
@@ -2199,41 +2394,82 @@ body[data-route="lullabies"] {
   touch-action: manipulation;
 }
 
-/* The back arrow takes a slot in the header: keep everything on one line on phones. */
+/* Back, the name and «?» on one line. */
+.menu__head {
+  align-items: center;
+}
+
+.menu__head .home-back {
+  display: grid;
+  place-items: center;
+  color: var(--orange-deep);
+  background: var(--toy-face);
+  box-shadow: inset 0 0 0 3px var(--toy-rim), 0 4px 0 var(--toy-edge), 0 12px 18px -12px rgba(59, 46, 37, 0.55);
+}
+
+.menu__head .home-back:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 0 0 3px var(--toy-rim), 0 1px 0 var(--toy-edge);
+}
+
 .menu__head .brand {
   flex: 1;
   min-width: 0;
   gap: 8px;
 }
 
+.menu__head .brand__text {
+  min-width: 0;
+}
+
+.screen--menu > .btn--parent {
+  align-self: center;
+  background: var(--surface);
+}
+
 @media (max-width: 420px) {
   .menu__head .brand__fox {
-    width: 40px;
-    height: 60px;
+    width: 42px;
+    height: 62px;
   }
-  .menu__head .btn--parent {
-    padding: 8px 12px;
-    font-size: 13px;
+  .menu__head .brand__title {
+    font-size: 1.3rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .menu__head .brand__fox {
+    display: none;
+  }
+}
+
+/* A phone held sideways: the big buttons go in two columns instead of one per screen. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .screen--menu {
+    gap: 12px;
+    padding-block: 10px;
+  }
+  .menu__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 760px;
+  }
+  .menu__grid .tile,
+  .menu__grid .tile--primary {
+    min-height: 104px;
+  }
+  .menu__grid .tile--lullaby,
+  .menu__grid .chip {
+    min-height: 88px;
+  }
+  .menu__row .tile--small {
+    min-height: 88px;
   }
 }
 
 /* v13: tablets and wide screens have room for readable tool names. */
 @media (min-width: 600px) {
   .tool__label {
+    letter-spacing: normal;
     font-size: 15px;
-  }
-}
-
-/* v13: phones — back, «Родителям» and «?» share the row with the title; the
-   small fox gives way so «Раскраска с Рыжиком» is not covered. */
-@media (max-width: 420px) {
-  .menu__head .brand__fox {
-    display: none;
-  }
-  .menu__head .brand__text {
-    min-width: 0;
-  }
-  .menu__head .brand__title {
-    font-size: 1.3rem;
   }
 }

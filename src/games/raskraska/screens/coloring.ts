@@ -345,7 +345,7 @@ export function mountPicture(
           dataset: { tool: item.kind },
           on: { click: () => selectTool(item.kind) },
         },
-        [icon(item.glyph, 28), el("span", { class: "tool__label", text: item.label })],
+        [icon(item.glyph, 34), el("span", { class: "tool__label", text: item.label })],
       );
       toolsRow.append(node);
     }
@@ -358,8 +358,12 @@ export function mountPicture(
   };
 
   const closeMore = (): void => {
-    morePanel?.remove();
+    if (!morePanel) return;
+    // Keyboard: the focus goes back to «ещё» instead of getting lost with the sheet.
+    const hadFocus = morePanel.contains(document.activeElement);
+    morePanel.remove();
     morePanel = null;
+    if (hadFocus) paletteRow.querySelector<HTMLElement>(".swatch--more")?.focus({ preventScroll: true });
   };
 
   const pickColor = (entry: ColorEntry): void => {
@@ -411,29 +415,42 @@ export function mountPicture(
     );
     const grid = el(
       "div",
-      { class: "more__grid", attrs: { role: "listbox", "aria-label": "Все цвета" } },
+      { class: "more__grid", attrs: { role: "listbox", "aria-labelledby": "more-title" } },
       ALL_COLORS.map((entry) => swatch(entry)),
     );
     const overlay: HTMLElement = el(
       "div",
       {
         class: "more",
+        attrs: { role: "dialog", "aria-modal": "true", "aria-labelledby": "more-title" },
         on: {
           click: (event) => {
             if (event.target === overlay) closeMore();
           },
         },
       },
-      [el("div", { class: "more__panel" }, [close, grid])],
+      [
+        el("div", { class: "more__panel" }, [
+          el("div", { class: "more__head" }, [
+            el("h2", { class: "more__title", attrs: { id: "more-title" }, text: "Все цвета" }),
+            close,
+          ]),
+          grid,
+        ]),
+      ],
     );
     paint.append(overlay);
     morePanel = overlay;
+    close.focus({ preventScroll: true });
   };
 
   const renderPalette = (): void => {
     // A colour picked from the sheet is shown on the "ещё" button itself, so the
     // current colour is always visible and marked.
     const extra = !MAIN_COLORS.some((entry) => entry.hex === color);
+    // The tools and the size dots wear the picked colour too.
+    paint.style.setProperty("--paint", color);
+    const hadFocus = paletteRow.contains(document.activeElement);
     const more = el(
       "button",
       {
@@ -450,6 +467,7 @@ export function mountPicture(
       ],
     );
     paletteRow.replaceChildren(...MAIN_COLORS.map((entry) => swatch(entry)), more);
+    if (hadFocus) paletteRow.querySelector<HTMLElement>(".swatch.is-active")?.focus({ preventScroll: true });
   };
 
   // --- persistence ----------------------------------------------------------
@@ -723,6 +741,11 @@ export function mountPicture(
 
   // Keyboard shortcuts are for the adult testing on a desktop browser.
   const onKey = (event: KeyboardEvent): void => {
+    if (event.key === "Escape" && morePanel) {
+      event.preventDefault();
+      closeMore();
+      return;
+    }
     if (!(event.ctrlKey || event.metaKey)) return;
     const key = event.key.toLowerCase();
     if (key === "z" && event.shiftKey) {

@@ -75,6 +75,8 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
   // v13: the youngest pictures («Первые рисунки») never lose a star for a slip.
   const gentle = level.world === "first";
 
+  const track = svgEl("path", { class: "rv-track" });
+  guides.append(track);
   for (const s of strokes) guides.append(svgEl("path", { d: s.d, class: "rv-guide" }));
 
   // v22: a child who cannot read yet hears the task and every hint the
@@ -132,6 +134,7 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
       return;
     }
     const s = strokes[current]!;
+    track.setAttribute("d", s.d);
     const at = s.samples[index]!;
     const next = s.samples[Math.min(s.samples.length - 1, index + 4)]!;
     const angle = (Math.atan2(next.y - at.y, next.x - at.x) * 180) / Math.PI;
@@ -304,6 +307,7 @@ export function play(stage: HTMLElement, level: Traceable, _index: number, api: 
       showWord();
       return;
     }
+    say.textContent = `${level.title}!`;
     if (!reducedMotion()) svg.classList.add("is-alive");
     addExtras();
     showContinue();

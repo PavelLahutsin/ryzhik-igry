@@ -244,6 +244,29 @@ describe("recorded object sounds (sfx)", () => {
     expect(made.osc).toBeGreaterThan(before);
   });
 
+  it("playObject still accepts the old arguments and can report when a synth fallback ends", () => {
+    vi.useFakeTimers();
+    let done = false;
+    audio.playObject("no-such-object", "meow", "toy", () => {
+      done = true;
+    });
+    vi.advanceTimersByTime(500);
+    expect(done).toBe(false);
+    vi.advanceTimersByTime(700);
+    expect(done).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it("playObject calls back at once when sounds are off", () => {
+    audio.setEnabled(false);
+    let done = false;
+    audio.playObject("frog", "meow", "toy", () => {
+      done = true;
+    });
+    expect(done).toBe(true);
+    audio.setEnabled(true);
+  });
+
   it("the music still ducks under a toy that has no recording", () => {
     const musicOut = made.gains[1]!;
     musicOut.gain.calls = [];
