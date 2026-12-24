@@ -5,7 +5,10 @@
   justify-content: center;
   gap: 10px;
   margin: 0 auto;
-  padding: 4px 8px;
+  padding: 6px 12px;
+  border-radius: 18px;
+  background: rgba(255, 252, 247, 0.92);
+  box-shadow: 0 0 0 3px #f0d2ae;
 }
 .zv-ask__text {
   margin: 0;
@@ -40,8 +43,8 @@
   gap: 2px;
   padding: 8px 6px 6px;
   border-radius: 22px;
-  background: color-mix(in srgb, #7cc46a 14%, #fff);
-  box-shadow: 0 0 0 3px var(--line);
+  background: linear-gradient(#f7fff4, #eef8e8);
+  box-shadow: 0 0 0 3px var(--line), 0 4px 0 rgba(90, 140, 70, 0.28);
   transition:
     box-shadow 160ms ease,
     scale 160ms ease;
@@ -104,13 +107,13 @@
 }
 .zv-food {
   position: relative;
-  width: min(20vw, 11vh, 96px);
+  width: max(56px, min(20vw, 11vh, 96px));
   aspect-ratio: 1;
   border-radius: 20px;
-  background: var(--surface);
+  background: linear-gradient(#fffefb, #fff4e4);
   box-shadow:
-    0 6px 0 rgba(59, 46, 37, 0.15),
-    0 0 0 3px var(--line);
+    0 6px 0 rgba(196, 150, 96, 0.7),
+    0 0 0 3px #f0d2ae;
   cursor: grab;
   touch-action: none;
   animation: pop-in 320ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
@@ -183,15 +186,20 @@
   padding: 12px;
 }
 .zv-guest {
-  width: min(28vw, 17vh, 150px);
+  width: max(56px, min(28vw, 17vh, 150px));
   aspect-ratio: 1;
   padding: 6px;
   border: 0;
   border-radius: 24px;
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 4px 0 rgba(59, 46, 37, 0.12);
   cursor: pointer;
   touch-action: manipulation;
   animation: pop-in 320ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+}
+.zv-guest:focus-visible {
+  outline: 4px solid var(--yellow);
+  outline-offset: 3px;
 }
 .zv-guest svg {
   width: 100%;

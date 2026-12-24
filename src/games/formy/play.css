@@ -1193,6 +1193,27 @@
   .fm-trial, .fm-trial__i.is-got { animation: none; }
 }
 
+/* Short landscape: the trial card sat on the right answer. Park it above the cards. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .fm-trial {
+    left: 12px;
+    right: auto;
+    top: 4px;
+    transform: none;
+    gap: 8px;
+    padding: 6px 10px;
+    animation: none;
+  }
+  .fm-trial__i {
+    width: 52px;
+    height: 52px;
+  }
+  .fm-layout:has(.fm-trial) > :nth-child(2) {
+    padding-top: 72px;
+    box-sizing: border-box;
+  }
+}
+
 /* Toy stickers: a soft floor shadow under figures and things. */
 .fm-item__art,
 .fm-block__art,

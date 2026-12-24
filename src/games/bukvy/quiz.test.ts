@@ -57,4 +57,10 @@ describe("«На какую букву?» v23", () => {
     for (const w of allWorlds) expect(allLevels.some((l) => l.world === w.id), w.id).toBe(true);
     expect(allWorlds.map((w) => w.id)).toEqual(["digits", "schitaem", "skolko", "bolshe", "letters1", "letters2", "azbuka", "pervaya", "strochnye"]);
   });
+  it("letter cards stay large enough to tap and show a focus ring", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toMatch(/\.bq-card \{[\s\S]*min-height: 56px/);
+    expect(css).toContain(".bq-card:focus-visible");
+  });
 });

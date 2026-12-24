@@ -111,4 +111,11 @@ describe("teni helpers over their whole domain", () => {
     expect(hintTarget(["a", "b"], new Set(["a", "b"]))).toBeNull();
     expect(hintTarget([], new Set())).toBeNull();
   });
+
+  it("tray pictures stay at least 56px and show a focus ring", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(new URL("./play.css", import.meta.url), "utf8");
+    expect(css).toMatch(/\.tn-item \{[\s\S]*max\(56px/);
+    expect(css).toContain(".tn-item:focus-visible");
+  });
 });

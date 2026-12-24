@@ -360,3 +360,12 @@ describe("skolko roundScope listener cleanup", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe("skolko answer buttons", () => {
+  it("keeps answer buttons at least 56px and focus-visible", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("src/games/skolko/style.css", "utf8");
+    expect(css).toMatch(/\.sk-opt \{[\s\S]*min-width: 56px/);
+    expect(css).toContain(".sk-opt:focus-visible");
+  });
+});
