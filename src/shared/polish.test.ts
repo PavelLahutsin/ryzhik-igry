@@ -104,6 +104,27 @@ describe("tap targets for small fingers", () => {
   });
 });
 
+describe("phone titles, press and hints", () => {
+  it("a long level name is not cut to a few lines", () => {
+    const phone = media(base, /max-width:\s*520px/);
+    const title = bodies(phone, ".toolbar .toolbar__title").join("");
+    expect(title).not.toMatch(/line-clamp/);
+    expect(title).not.toMatch(/overflow:\s*hidden/);
+  });
+
+  it("pressing a button does not scale a transform offset", () => {
+    const press = bodies(overlays, 'button:not(:disabled):not(.is-dragging):not(.btn--play):active').join("");
+    expect(press).not.toMatch(/scale:/);
+    expect(press).toMatch(/filter:\s*brightness/);
+  });
+
+  it("the hint toast sits at the bottom of the stage", () => {
+    const hint = bodies(base, ".hint").join("");
+    expect(hint).toMatch(/bottom:\s*10px/);
+    expect(hint).toMatch(/top:\s*auto/);
+  });
+});
+
 describe("no outside resources", () => {
   it("shared, home and drawing styles load nothing from the network", () => {
     for (const css of [base, home, overlays, ...drawing.map(([, s]) => s)]) {

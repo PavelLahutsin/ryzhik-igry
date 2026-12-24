@@ -580,16 +580,36 @@ export const audio = {
   /**
    * A touched object in «Нажми и послушай»: public/audio/sfx/<id>.mp3
    * when we have a good recording, otherwise the old synth (`fallback`).
+   * The optional `onEnded` runs once when that sound finishes, or at once
+   * when nothing will play. Older calls with three arguments stay the same.
    */
-  playObject(id: string, fallback: SoundKind, channel = "toy"): void {
+  playObject(id: string, fallback: SoundKind, channel = "toy", onEnded?: () => void): void {
+    let finished = false;
+    const done = (): void => {
+      if (finished) return;
+      finished = true;
+      onEnded?.();
+    };
+    if (!enabled) {
+      done();
+      return;
+    }
     if (!this.hasSfx(id)) {
       this.play(fallback, channel);
+      setTimeout(done, CHANNEL_DUCK_SECONDS * 1000);
       return;
     }
     const c = ready();
     if (!c || !fx) {
       const w = enabled ? context() : null;
-      if (w && w.state !== "running") void resume(w).then(() => w.state === "running" && audio.playObject(id, fallback, channel));
+      if (w && w.state !== "running") {
+        void resume(w).then(() => {
+          if (w.state === "running") audio.playObject(id, fallback, channel, onEnded);
+          else done();
+        });
+        return;
+      }
+      done();
       return;
     }
     const url = fileUrl("sfx", id);
@@ -600,19 +620,30 @@ export const audio = {
     g.gain.value = channel === "tapni" ? 0.9 : CHANNEL_GAIN;
     g.connect(fx);
     channels.set(channel, g);
-    voiceBuffer(c, url)
-      .then((buffer) => {
-        if (channels.get(channel) !== g || !fx) return;
+    void voiceBuffer(c, url).then(
+      (buffer) => {
+        if (channels.get(channel) !== g || !fx) {
+          done();
+          return;
+        }
         duck(DUCK_FX, buffer.duration + 0.15);
         const src = c.createBufferSource();
         src.buffer = buffer;
         src.connect(g);
+        src.onended = done;
         src.start();
-      })
-      .catch(() => {
-        if (channels.get(channel) !== g) return;
+        // A cut-off or a missing ended event must still finish the callback.
+        setTimeout(done, (buffer.duration + 0.25) * 1000);
+      },
+      () => {
+        if (channels.get(channel) !== g) {
+          done();
+          return;
+        }
         recipe(fallback)(c, g, c.currentTime);
-      });
+        setTimeout(done, CHANNEL_DUCK_SECONDS * 1000);
+      },
+    );
   },
   /** The i-th star of a praise card lighting up (rising chime). */
   star(i: number): void {
