@@ -57,5 +57,42 @@ export const WEATHER_BG: Record<Weather, string> = {
   wind: "linear-gradient(#cfeefc, #eaf7e3)",
 };
 
+/** Colours of the dressing stage: far hill, near hill, the lawn Ryzhik stands on, tree crown. */
+const LAND: Record<Weather, { far: string; mid: string; lawn: string; edge: string; crown: string; light: string }> = {
+  sun: { far: "#bfe3a0", mid: "#9ed47c", lawn: "#84c463", edge: "#6aac4b", crown: "#7cc05a", light: "#a6dc86" },
+  rain: { far: "#b3c9bb", mid: "#93b79a", lawn: "#7da884", edge: "#638d6b", crown: "#6f9f79", light: "#93bb9a" },
+  snow: { far: "#d3e3f1", mid: "#e3eef8", lawn: "#f9fcff", edge: "#c3d7e8", crown: "#7fae93", light: "#ffffff" },
+  wind: { far: "#e8d79a", mid: "#d9c274", lawn: "#c5b25e", edge: "#a8954a", crown: "#ea9a3e", light: "#f6bd66" },
+};
+
+/** Hills and the lawn, stretched along the bottom of the scene. */
+export function landSvg(w: Weather): string {
+  const c = LAND[w];
+  return (
+    `<svg viewBox="0 0 400 160" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">` +
+    `<path d="M0 62 C 60 14 130 20 190 54 C 250 12 340 10 400 48 V160 H0 Z" fill="${c.far}"/>` +
+    `<path d="M0 82 C 70 44 150 58 215 80 C 280 52 350 50 400 74 V160 H0 Z" fill="${c.mid}"/>` +
+    `<path d="M0 104 C 90 78 310 78 400 104 V160 H0 Z" fill="${c.lawn}"/>` +
+    `<path d="M0 104 C 90 78 310 78 400 104" fill="none" stroke="${c.edge}" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>`
+  );
+}
+
+/** A storybook tree for the side of the stage: round in warm weather, a fir in the snow. */
+export function treeSvg(w: Weather): string {
+  const c = LAND[w];
+  const trunk = `<path d="M52 104 H68 L72 156 H48 Z" fill="#a9713f"/>`;
+  if (w === "snow") {
+    const tier = (y: number, half: number): string =>
+      `<path d="M60 ${y} L${60 + half} ${y + 44} Q60 ${y + 54} ${60 - half} ${y + 44} Z" fill="${c.crown}"/>` +
+      `<path d="M60 ${y} L${60 + half * 0.55} ${y + 24} Q${60 + half * 0.2} ${y + 18} 60 ${y + 27} Q${60 - half * 0.2} ${y + 18} ${60 - half * 0.55} ${y + 24} Z" fill="${c.light}"/>`;
+    return `<svg viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg"><path d="M53 128 H67 V156 H53 Z" fill="#a9713f"/>${tier(78, 46)}${tier(44, 38)}${tier(10, 29)}</svg>`;
+  }
+  return (
+    `<svg viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg">${trunk}` +
+    `<circle cx="38" cy="78" r="30" fill="${c.crown}"/><circle cx="82" cy="78" r="30" fill="${c.crown}"/><circle cx="60" cy="48" r="38" fill="${c.crown}"/>` +
+    `<circle cx="48" cy="38" r="14" fill="${c.light}"/><circle cx="30" cy="72" r="9" fill="${c.light}"/><circle cx="84" cy="68" r="10" fill="${c.light}"/></svg>`
+  );
+}
+
 // v29: painted weather pictures.
 for (const w of Object.keys(WEATHER_ART) as Weather[]) if (hasArt(`wx-${w}`)) WEATHER_ART[w] = artImg(`wx-${w}`);
