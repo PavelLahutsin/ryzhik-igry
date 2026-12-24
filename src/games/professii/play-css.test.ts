@@ -39,6 +39,13 @@ describe("play.css — удобные касания и фокус", () => {
     }
   });
 
+  it("на низком экране монетка остаётся не меньше 56px", () => {
+    const short = css.match(/@media \(max-height: 500px\) \{([\s\S]*?)\n\}/);
+    expect(short).not.toBeNull();
+    expect(short![1]).toMatch(/\.pr-coin\s*\{[^}]*width:\s*56px/);
+    expect(short![1]).toMatch(/\.pr-coin\s*\{[^}]*height:\s*56px/);
+  });
+
   it("вещь с клавиатуры показывает зону фокуса", () => {
     expect(css).toContain(".pr-thing:focus-visible .pr-thing__hit");
   });

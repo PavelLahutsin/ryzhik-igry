@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("../../shared/audio", () => ({
@@ -54,6 +55,7 @@ it("меню показывает оба режима; карточка откр
   expect(target().getAttribute("aria-label")).toBe("Снежок");
   expect(target().classList.contains("zm-ball")).toBe(true);
   expect(target().querySelector(".zm-finger")).not.toBeNull();
+  expect(root.querySelector(".game--zima")?.classList.contains("screen--play")).toBe(true);
 });
 
 it("неизвестный режим возвращает меню, а не пустой экран", async () => {
@@ -61,6 +63,7 @@ it("неизвестный режим возвращает меню, а не п�
   stop = mount(root);
   expect(root.querySelectorAll(".zm-card")).toHaveLength(2);
   expect(root.querySelector(".zm-field")).toBeNull();
+  expect(root.querySelector(".game--zima")?.classList.contains("screen--list")).toBe(true);
 });
 
 it("build: каждый тап растит снеговик, палец исчезает после первого, 3 тапа — победа", async () => {
@@ -198,4 +201,11 @@ it("stop() снимает роутер: смена хэша после выхо�
   expect(root.children).toHaveLength(0);
   expect(say).not.toHaveBeenCalled();
   expect(play).not.toHaveBeenCalled();
+});
+
+it("поле игры тянется на весь экран, спокойное движение гасит бег снеговика", () => {
+  const css = readFileSync("src/games/zima/style.css", "utf8");
+  expect(css).toContain(".game--zima.screen--play");
+  expect(css).toMatch(/\.zm-field \{[\s\S]*?flex: 1 1 auto/);
+  expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.zm-runner/);
 });

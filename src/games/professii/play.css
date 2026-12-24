@@ -304,9 +304,10 @@
 
 .pr-tool {
   width: 78px;
+  min-height: 78px;
   padding: 6px 4px 4px;
   border-radius: 18px;
-  background: var(--surface);
+  background: linear-gradient(180deg, #fffefb, #fff4e4);
   box-shadow: 0 0 0 3px var(--line), 0 4px 0 var(--line);
   display: flex;
   flex-direction: column;
@@ -315,6 +316,10 @@
   cursor: grab;
   user-select: none;
   z-index: 1;
+}
+.pr-tool:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 3px var(--line), 0 2px 0 var(--line);
 }
 
 .pr-tool.is-dragging {
@@ -728,9 +733,9 @@
 
 @media (max-height: 500px) {
   .pr-coin {
-    /* Keep the coin a comfortable touch target (≥44px) even on short screens. */
-    width: 44px;
-    height: 44px;
+    /* Short screens still keep a kid-sized coin. */
+    width: 56px;
+    height: 56px;
   }
   .pr-pay {
     padding: 6px;

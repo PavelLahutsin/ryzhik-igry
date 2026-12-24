@@ -1,6 +1,7 @@
 /* «Зима» */
 .game--zima { gap: 12px; }
-.zm-note { margin: 0; font: 700 17px/1.35 var(--font-ui); text-align: center; color: var(--ink-soft); }
+.game--zima.screen--play { overflow: hidden; }
+.zm-note { margin: 0; font: 700 17px/1.35 var(--font-ui); text-align: center; color: var(--ink); }
 .zm-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -11,25 +12,31 @@
   appearance: none;
   border: 0;
   display: grid;
-  gap: 4px;
+  gap: 6px;
   justify-items: center;
-  padding: 10px 10px 12px;
+  min-height: 148px;
+  padding: 12px 10px 14px;
   border-radius: 22px;
-  background: var(--surface);
-  box-shadow: 0 0 0 3px #bcd9f0, 0 10px 20px -14px rgba(59, 46, 37, 0.5);
+  background: linear-gradient(180deg, #fff 0%, #f3f9ff 100%);
+  box-shadow: 0 0 0 3px #9ec7e6, 0 6px 0 #d5e8f6, 0 12px 20px -14px rgba(59, 46, 37, 0.5);
   color: var(--ink);
   cursor: pointer;
   text-align: center;
+  transition: transform 140ms ease, box-shadow 140ms ease;
 }
-.zm-card:active { transform: scale(0.97); }
+.zm-card:active {
+  transform: translateY(3px) scale(0.98);
+  box-shadow: 0 0 0 3px #9ec7e6, 0 2px 0 #d5e8f6, 0 8px 14px -12px rgba(59, 46, 37, 0.45);
+}
+.zm-card:focus-visible {
+  outline: 4px solid #ffc94a;
+  outline-offset: 3px;
+}
 .zm-card__art {
   width: 100%;
   aspect-ratio: 4 / 3;
   border-radius: 16px;
   overflow: hidden;
-  display: block;
-}
-.zm-card__art {
   display: grid;
   place-items: center;
   background: radial-gradient(circle at 18% 22%, #fff 0 2px, transparent 3px) 0 0 / 28px 28px, linear-gradient(#cfe6f7 0 70%, #f4f8ff 70% 100%);
@@ -39,15 +46,69 @@
 .zm-card__game { font: 700 14px/1.2 var(--font-ui); color: var(--ink-soft); }
 .zm-card__free { font: 700 13px/1.2 var(--font-ui); color: var(--ink-soft); }
 .zm-card__stars { height: 22px; }
-.zm-picture,.zm-finished { font-size: 64px; }
-.zm-field { position: relative; display: grid; place-items: center; flex: 1; min-height: 116px; border-radius: 24px; overflow: hidden; background: linear-gradient(#cce9ff 65%, #fff 65%); }
-.zm-field button { border: none; background: transparent; cursor: pointer; font-size: 56px; min-height: 80px; min-width: 80px; }
+.zm-picture { font-size: 64px; line-height: 1; }
+.zm-finished { font-size: clamp(72px, 18vw, 120px); line-height: 1; }
+.zm-field {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 1 1 auto;
+  min-height: 180px;
+  border-radius: 24px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 18% 22%, #fff 0 3px, transparent 4px) 0 0 / 36px 36px,
+    linear-gradient(#b9e0fb 0 62%, #f7fbff 62% 100%);
+  box-shadow: 0 0 0 4px #fffaf0, 0 0 0 7px #c5def0, 0 14px 28px -20px rgba(54, 120, 171, 0.55);
+}
+.zm-field button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: clamp(72px, 16vw, 112px);
+  min-height: 96px;
+  min-width: 96px;
+  line-height: 1;
+  filter: drop-shadow(0 8px 0 rgba(59, 46, 37, 0.12));
+}
+.zm-field button:focus-visible {
+  outline: 4px solid #ffc94a;
+  outline-offset: 4px;
+  border-radius: 24px;
+}
 .zm-runner { position: absolute; animation: zm-run 4s ease-in-out infinite alternate; }
-@keyframes zm-run { from { left: 2%; } to { left: calc(98% - 84px); } }
-.zm-field.is-hit::after { left: calc(var(--hit-x) - 15px); top: calc(50% - 15px); width: 30px; height: 30px; background: white; border: 2px solid #8db7d4; border-radius: 50%; content: ''; pointer-events: none; position: absolute; font-size: 70px; color: #3678ab; animation: zm-hit .42s both; }
+@keyframes zm-run { from { left: 3%; } to { left: calc(97% - 112px); } }
+.zm-field.is-hit::after {
+  left: calc(var(--hit-x) - 18px);
+  top: calc(50% - 18px);
+  width: 36px;
+  height: 36px;
+  background: white;
+  border: 3px solid #6aa4cc;
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  animation: zm-hit .42s both;
+}
 @keyframes zm-hit { from { transform: translateY(65px) scale(1.4); } to { transform: translateY(0) scale(.6); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .zm-runner { animation: none; } }
 
 .zm-ball { position: relative; }
-.zm-finger { position: absolute; right: -8px; bottom: -4px; font-size: 32px; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .zm-field.is-hit::after { animation: none; display: none; } }
+.zm-finger { position: absolute; right: -10px; bottom: -2px; font-size: 36px; pointer-events: none; }
+.game--zima .btn--play { min-height: 64px; }
+
+@media (max-height: 500px) {
+  .game--zima { gap: 6px; }
+  .zm-note { font-size: 15px; }
+  .zm-field { min-height: 120px; }
+  .zm-field button { font-size: clamp(64px, 18vh, 96px); min-height: 80px; min-width: 80px; }
+  .zm-card { min-height: 112px; padding: 8px; }
+  .zm-picture { font-size: 52px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zm-runner,
+  .zm-card,
+  .zm-field.is-hit::after { animation: none; transition: none; }
+  .zm-field.is-hit::after { display: none; }
+}

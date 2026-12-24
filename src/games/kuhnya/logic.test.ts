@@ -46,6 +46,12 @@ describe("kuhnya", () => {
     expect(css).toContain("overflow-x: auto");
     expect(css).not.toContain("repeat(7, minmax(0, 1fr))");
   });
+  it("keeps guest faces off the fox on short phones", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toContain("flex-direction: row");
+    expect(css).toContain("grid-template-columns: 56px 56px");
+    expect(css).toMatch(/\.kt-picker__btn \{ width: 56px; height: 56px; \}/);
+  });
   it("every guest can reach every reaction", () => {
     for (const g of Object.keys(GUESTS) as Array<keyof typeof GUESTS>) {
       const seen = new Set<string>();

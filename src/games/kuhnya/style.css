@@ -608,9 +608,35 @@
     padding: 6px;
     border-radius: 16px;
   }
-  .kt-picker { gap: 4px; left: 6px; top: 6px; }
+  /* Five faces in a column covered the guest; two short columns stay tappable. */
+  .kt-picker {
+    display: grid;
+    grid-template-columns: 56px 56px;
+    gap: 4px;
+    left: 6px;
+    top: 6px;
+  }
   .kt-bin { width: 56px; }
-  .kt-plate { width: min(150px, 48%); top: -40%; }
+  .kt-plate { width: min(132px, 46%); top: -36%; }
+  .kt-meter { top: 8px; bottom: auto; right: 8px; }
+}
+
+/* Portrait phones: a row of guests, otherwise the column covers the fox. */
+@media (max-width: 600px) and (max-aspect-ratio: 5/4) {
+  .kt-picker {
+    flex-direction: row;
+    flex-wrap: wrap;
+    left: 8px;
+    right: 8px;
+    top: 8px;
+    gap: 6px;
+    max-width: calc(100% - 16px);
+  }
+  .kt-picker__btn { width: 56px; height: 56px; }
+  .kt-bubble { top: 18%; }
+  .kt-guest__stand { top: 22%; }
+  .kt-plate { width: min(148px, 46%); }
+  .kt-meter { top: auto; bottom: 6px; }
 }
 
 /* ---------------- keyframes */
