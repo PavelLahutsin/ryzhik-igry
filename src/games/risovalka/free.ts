@@ -45,6 +45,7 @@ export function freeRoute(root: HTMLElement): () => void {
     thick.classList.toggle("is-on", !erasing && width === BRUSH.thick);
     thin.classList.toggle("is-on", !erasing && width === BRUSH.thin);
     eraser.classList.toggle("is-on", erasing);
+    for (const b of [...colorBtns, thick, thin, eraser]) b.setAttribute("aria-pressed", String(b.classList.contains("is-on")));
     view.style.setProperty("--brush", color);
   }
   function pickColor(c: string): void {
