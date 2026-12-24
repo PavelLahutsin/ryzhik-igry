@@ -1,178 +1,364 @@
-.game--povtori-melodiyu .stage {
+.game--povtori-melodiyu {
+  --wood: #e9bb7c;
+  --wood-light: #f8dcae;
+  --wood-dark: #c48a4c;
+  --wood-edge: #96602f;
+  --grain: rgba(122, 72, 28, 0.09);
+}
+
+/* The board takes whatever height the stage has, so the xylophone always fits
+   without guessing the height of the bars above it. */
+.pm-board {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: space-evenly;
-  gap: 10px;
+  gap: 12px;
 }
 
 .pm-top {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
   gap: 12px;
 }
 
 .pm-listen {
-  gap: 8px;
-  font-size: 18px;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 24px;
+  font-size: 20px;
+}
+.pm-listen__icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
 }
 
 .pm-round {
-  padding: 8px 14px;
-  border-radius: var(--radius-lg);
+  padding: 10px 14px;
+  border-radius: 999px;
   background: var(--surface);
-  box-shadow: 0 0 0 3px var(--line);
+  box-shadow: inset 0 0 0 3px var(--rim), 0 3px 0 var(--edge);
   font-size: 17px;
+  font-weight: 700;
   color: var(--ink-soft);
+  white-space: nowrap;
 }
 .pm-round__num {
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 800;
   color: var(--orange-deep);
+}
+
+/* ---------- Whose turn: blue ear = listen, green mallet = play ---------- */
+.pm-cue {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.pm-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 20px 7px 10px;
+  border-radius: 999px;
+  background: #dff1fb;
+  box-shadow: inset 0 0 0 3px #6db3d4, 0 3px 0 #4d93b5;
+  transition: background 220ms ease, box-shadow 220ms ease;
+}
+.pm-state__icon {
+  display: none;
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+.pm-board[data-phase="listen"] .pm-state__icon--listen,
+.pm-board[data-phase="play"] .pm-state__icon--play,
+.pm-board[data-phase="done"] .pm-state__icon--done {
+  display: block;
+}
+.pm-board[data-phase="play"] .pm-state {
+  background: #e4f6dd;
+  box-shadow: inset 0 0 0 3px #7cc46a, 0 3px 0 #579b47;
+}
+.pm-board[data-phase="done"] .pm-state {
+  background: var(--yellow-tint);
+  box-shadow: inset 0 0 0 3px var(--yellow), 0 3px 0 #d89a16;
 }
 
 .pm-note {
   margin: 0;
-  min-height: 1.3em;
-  text-align: center;
-  font-size: 16px;
-  line-height: 1.3;
-  color: var(--ink-soft);
-}
-
-/* The tune's name, reserved even when untitled so the layout never shifts. */
-.pm-song {
-  margin: 0;
-  min-height: 1.2em;
-  text-align: center;
-  font-size: 13px;
+  font-size: 20px;
+  font-weight: 800;
   line-height: 1.2;
-  color: var(--ink-soft);
+  color: var(--ink);
 }
 
+/* The tune's name on a ribbon. Its place stays reserved for untitled tunes, so the layout never shifts. */
+.pm-song {
+  position: relative;
+  margin: 0;
+  min-height: 32px;
+  padding: 7px 18px;
+  border-radius: 6px;
+  background: linear-gradient(#ffb887, #ff9f66);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  color: var(--orange-ink);
+}
+.pm-song::before,
+.pm-song::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 5px;
+  width: 22px;
+  height: 100%;
+  background: #d9733a;
+}
+.pm-song::before {
+  right: calc(100% - 9px);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 40% 50%);
+}
+.pm-song::after {
+  left: calc(100% - 9px);
+  clip-path: polygon(0 0, 100% 0, 60% 50%, 100% 100%, 0 100%);
+}
+.pm-cue {
+  isolation: isolate;
+}
+.pm-song:empty {
+  visibility: hidden;
+}
+
+/* ---------- One bead per note ---------- */
 .pm-dots {
   display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 14px;
+  gap: 9px;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 3px var(--rim);
 }
 .pm-dots i {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: var(--line);
-  transition: background 200ms ease, scale 200ms ease;
+  background: #e2cfb3;
+  box-shadow: inset 0 2px 0 rgba(59, 46, 37, 0.14);
+  transition: background 200ms ease, scale 200ms ease, box-shadow 200ms ease;
+}
+.pm-dots i.is-now {
+  background: #6db3d4;
+  scale: 1.3;
+}
+.pm-dots i.is-next {
+  background: #fff;
+  box-shadow: inset 0 0 0 3px #579b47;
+  scale: 1.2;
 }
 .pm-dots i.is-done {
-  background: #7cc46a;
+  background: radial-gradient(circle at 35% 30%, #fff 0 12%, transparent 32%), var(--key);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--key) 60%, #6b3410);
   scale: 1.15;
 }
 
-/* The xylophone: rainbow plates on two wooden planks, low До to high Си. */
+/* ---------- The xylophone: a wooden tray, two rails, rainbow plates ---------- */
 .pm-xylo {
   position: relative;
+  flex: 1 1 auto;
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  height: min(38dvh, 300px);
-  padding: 18px 12px 22px;
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-  box-shadow: 0 0 0 3px var(--line);
-  overflow-x: auto;
+  width: min(100%, calc(var(--n, 4) * 116px + 44px));
+  min-height: 140px;
+  max-height: 440px;
+  margin-bottom: 8px;
+  padding: 20px 22px 24px;
+  border-radius: 30px;
+  background:
+    repeating-linear-gradient(1.2deg, var(--grain) 0 2px, transparent 2px 11px, rgba(122, 72, 28, 0.05) 11px 12px, transparent 12px 27px),
+    linear-gradient(var(--wood-light), var(--wood));
+  box-shadow:
+    inset 0 0 0 4px var(--wood-dark),
+    inset 0 7px 0 rgba(255, 255, 255, 0.45),
+    0 8px 0 var(--wood-edge),
+    0 20px 24px -14px rgba(59, 46, 37, 0.6);
+  transition: box-shadow 260ms ease;
 }
-.pm-xylo::before,
-.pm-xylo::after {
+/* The child's turn: the whole instrument lights up. */
+.pm-board[data-phase="play"] .pm-xylo {
+  box-shadow:
+    inset 0 0 0 4px var(--wood-dark),
+    inset 0 7px 0 rgba(255, 255, 255, 0.45),
+    0 0 0 5px #a6dd95,
+    0 8px 0 5px #579b47,
+    0 20px 24px -14px rgba(59, 46, 37, 0.6);
+}
+
+.pm-deck {
+  --a: var(--r0);
+  --b: var(--r1);
+  position: relative;
+  flex: var(--count) 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+/* Two rails cut from one box; they follow the plates, which get shorter to the right. */
+.pm-deck::before,
+.pm-deck::after {
   content: "";
   position: absolute;
-  left: 8px;
-  right: 8px;
-  height: 12px;
-  border-radius: 8px;
-  background: linear-gradient(#d9a066, #b97f47);
-  box-shadow: inset 0 -2px 0 rgba(59, 46, 37, 0.25);
+  inset: 0;
+  background: #7d4c22;
+  clip-path: polygon(
+    0 calc(var(--a) - 7px),
+    100% calc(var(--b) - 7px),
+    100% calc(var(--b) + 7px),
+    0 calc(var(--a) + 7px),
+    0 calc(100% - var(--a) - 7px),
+    100% calc(100% - var(--b) - 7px),
+    100% calc(100% - var(--b) + 7px),
+    0 calc(100% - var(--a) + 7px)
+  );
 }
-.pm-xylo::before {
-  top: 26%;
+.pm-deck::before {
+  translate: 0 4px;
+  opacity: 0.55;
 }
-.pm-xylo::after {
-  bottom: 14%;
+.pm-deck::after {
+  background: #b0743c;
 }
 
 .pm-key {
+  --side: color-mix(in srgb, var(--key) 62%, #6b3410);
+  --rest: inset 0 0 0 3px var(--side), inset 0 8px 0 rgba(255, 255, 255, 0.42), 0 7px 0 var(--side), 0 13px 12px -4px rgba(59, 46, 37, 0.45);
   position: relative;
   z-index: 1;
-  flex: 0 0 auto;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  width: clamp(56px, calc((100vw - 64px) / var(--n, 4) - 8px), 92px);
+  flex: 1 1 0;
+  min-width: 0;
   height: var(--h, 80%);
   min-height: 56px;
-  padding: 0 0 10px;
+  margin: 0 3px;
+  padding: 0;
   border: none;
-  border-radius: 14px;
-  background: linear-gradient(color-mix(in srgb, var(--key) 70%, #fff), var(--key));
-  box-shadow: 0 5px 0 rgba(59, 46, 37, 0.18), inset 0 0 0 3px rgba(255, 255, 255, 0.35);
+  border-radius: 16px;
+  background:
+    linear-gradient(90deg, transparent 8%, rgba(255, 255, 255, 0.5) 17%, rgba(255, 255, 255, 0.12) 30%, transparent 42%),
+    repeating-linear-gradient(88.5deg, rgba(107, 52, 16, 0.1) 0 1.5px, transparent 1.5px 9px, rgba(107, 52, 16, 0.06) 9px 10px, transparent 10px 21px),
+    linear-gradient(color-mix(in srgb, var(--key) 80%, #fff), var(--key) 55%, color-mix(in srgb, var(--key) 88%, #a3490d));
+  box-shadow: var(--rest);
+  filter: saturate(1.3);
   font: inherit;
   color: var(--ink);
   cursor: pointer;
   touch-action: manipulation;
-  transition: scale 150ms ease, filter 150ms ease;
+  transition: translate 90ms ease, box-shadow 90ms ease, filter 240ms ease;
 }
-/* The little pin that holds a plate on the plank. */
-.pm-key::before {
+/* Brass pegs with a slot: one on each rail. */
+.pm-key::before,
+.pm-key::after {
   content: "";
   position: absolute;
-  top: 8px;
   left: 50%;
-  translate: -50% 0;
-  width: 8px;
-  height: 8px;
+  width: 14px;
+  height: 14px;
+  translate: -50% -50%;
+  rotate: -32deg;
   border-radius: 50%;
-  background: rgba(59, 46, 37, 0.35);
+  background:
+    linear-gradient(transparent 42%, #7d4c22 42% 58%, transparent 58%),
+    radial-gradient(circle at 38% 30%, #fff3cf, #e0a63f 55%, #a86f1f);
+  box-shadow: 0 0 0 1.5px rgba(84, 46, 14, 0.55), 0 2px 2px 1px rgba(59, 46, 37, 0.25);
 }
-.pm-key__name {
-  font-weight: 700;
-  font-size: 17px;
-  pointer-events: none;
+.pm-key::before {
+  top: 12%;
 }
-.pm-key:active {
-  scale: 0.96;
+.pm-key::after {
+  top: 88%;
+  rotate: 24deg;
 }
 
+.pm-key__name {
+  position: absolute;
+  top: 60%;
+  left: 50%;
+  translate: -50% -50%;
+  min-width: 34px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(255, 252, 247, 0.92);
+  box-shadow: 0 0 0 2px var(--side);
+  font-weight: 800;
+  font-size: 17px;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.pm-key:active {
+  translate: 0 6px;
+  box-shadow: inset 0 0 0 3px var(--side), inset 0 6px 8px rgba(59, 46, 37, 0.2), 0 1px 0 var(--side);
+}
+.pm-key:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* Ryzhik's turn: the plates rest in pale colours, only the sounding one shines. */
 .pm-xylo.is-demo .pm-key {
   cursor: default;
 }
 .pm-xylo.is-demo .pm-key:not(.is-playing) {
-  filter: saturate(0.85);
+  filter: saturate(0.7) brightness(1.04);
 }
 
 .pm-key.is-playing {
-  filter: brightness(1.15) saturate(1.2);
-  box-shadow: 0 0 0 5px color-mix(in srgb, var(--key) 60%, #fff), 0 5px 0 rgba(59, 46, 37, 0.18);
-  animation: pm-bounce 430ms ease;
+  z-index: 2;
+  filter: saturate(1.5) brightness(1.06);
+  box-shadow: 0 0 0 6px #fff, 0 0 0 10px #6db3d4, inset 0 0 0 3px var(--side), 0 7px 0 var(--side);
+  animation: pm-strike 380ms ease;
 }
-@keyframes pm-bounce {
+@keyframes pm-strike {
   0%,
   100% {
     translate: 0 0;
   }
-  35% {
-    translate: 0 -10px;
+  22% {
+    translate: 0 7px;
+  }
+  55% {
+    translate: 0 -5px;
   }
 }
 
 .pm-key.is-hit {
-  animation: pm-glow 500ms ease;
+  z-index: 2;
+  animation: pm-glow 520ms ease;
 }
 @keyframes pm-glow {
   0%,
   100% {
-    box-shadow: 0 5px 0 rgba(59, 46, 37, 0.18), inset 0 0 0 3px rgba(255, 255, 255, 0.35);
+    translate: 0 0;
+    box-shadow: var(--rest);
   }
-  40% {
-    box-shadow: 0 0 0 6px rgba(124, 196, 106, 0.9), 0 5px 0 rgba(59, 46, 37, 0.18);
+  18% {
+    translate: 0 6px;
+  }
+  45% {
+    translate: 0 -3px;
+    box-shadow: inset 0 0 0 3px var(--side), 0 0 0 7px rgba(124, 196, 106, 0.95), 0 7px 0 var(--side);
   }
 }
 
@@ -181,61 +367,250 @@
 }
 
 .pm-key.is-hinted {
+  z-index: 2;
   animation: pm-hint 1600ms ease;
 }
 @keyframes pm-hint {
   0%,
   100% {
-    box-shadow: 0 5px 0 rgba(59, 46, 37, 0.18), inset 0 0 0 3px rgba(255, 255, 255, 0.35);
+    box-shadow: var(--rest);
   }
   20%,
   70% {
-    box-shadow: 0 0 0 6px rgba(255, 201, 74, 0.95), 0 5px 0 rgba(59, 46, 37, 0.18);
+    box-shadow: inset 0 0 0 3px var(--side), 0 0 0 7px var(--yellow), 0 7px 0 var(--side);
     scale: 1.05;
   }
 }
 
-/* Small picture on the level card: the level's own plates. */
+/* ---------- Notes that fly off a plate ---------- */
+.pm-fly {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  pointer-events: none;
+}
+.pm-fly__note {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  margin: -30px 0 0 -15px;
+  opacity: 0;
+  animation: pm-fly 900ms cubic-bezier(0.2, 0.7, 0.4, 1) var(--wait, 0ms) both;
+}
+.pm-fly__note svg {
+  overflow: visible;
+  fill: var(--side);
+  stroke: #fffcf7;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+@keyframes pm-fly {
+  0% {
+    opacity: 0;
+    transform: translate(0, 24px) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 0), -46px) rotate(var(--tilt, 0deg)) scale(1.05);
+  }
+}
+
+/* The speaker on the button «breathes» while the melody sounds. */
+.pm-board[data-phase="listen"] .pm-wave {
+  animation: pm-wave 900ms ease-in-out infinite;
+}
+.pm-board[data-phase="listen"] .pm-wave + .pm-wave {
+  animation-delay: 160ms;
+}
+@keyframes pm-wave {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+.pm-board[data-phase="play"] .pm-state__icon--play {
+  transform-origin: 20% 85%;
+  animation: pm-tap 1100ms ease-in-out infinite;
+}
+@keyframes pm-tap {
+  0%,
+  60%,
+  100% {
+    rotate: 0deg;
+  }
+  30% {
+    rotate: 22deg;
+  }
+}
+
+/* Small picture on the level card: the level's own plates on a wooden board. */
 .pm-thumb {
+  position: relative;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  gap: 4%;
+  gap: 3%;
   width: 100%;
   height: 100%;
-  padding: 12% 10%;
-  background: color-mix(in srgb, #8ecae6 14%, #fff);
+  padding: 9% 10%;
+  background:
+    repeating-linear-gradient(1.2deg, rgba(122, 72, 28, 0.09) 0 1px, transparent 1px 8px),
+    linear-gradient(#f8dcae, #e9bb7c);
+}
+.pm-thumb::before {
+  content: "";
+  position: absolute;
+  inset: 32% 5%;
+  border: solid #b0743c;
+  border-width: 5px 0;
 }
 .pm-thumb i {
-  flex: 1;
+  position: relative;
+  flex: 0 1 22%;
   height: var(--h, 70%);
-  border-radius: 4px;
-  background: var(--key);
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4);
+  border-radius: 6px;
+  background: linear-gradient(color-mix(in srgb, var(--key) 78%, #fff), var(--key) 60%);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--key) 65%, #6b3410), 0 3px 0 color-mix(in srgb, var(--key) 65%, #6b3410);
+  filter: saturate(1.3);
+}
+
+/* A narrow phone: seven plates in two decks, each plate wider than a finger. */
+@media (max-width: 480px) {
+  .pm-xylo {
+    padding: 18px 14px 22px;
+  }
+  .pm-xylo[data-keys="7"] {
+    flex-direction: column;
+    gap: 20px;
+  }
+  .pm-xylo[data-keys="7"] .pm-deck {
+    --a: var(--own-r0);
+    --b: var(--own-r1);
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .pm-xylo[data-keys="7"] .pm-key {
+    height: var(--own-h, 80%);
+  }
+}
+@media (max-width: 380px) {
+  .pm-xylo {
+    padding-inline: 11px;
+  }
+  .pm-key {
+    margin: 0 2px;
+  }
+}
+/* The smallest phones cannot hold five plates in a row either. */
+@media (max-width: 358px) {
+  .pm-xylo[data-keys="5"] {
+    flex-direction: column;
+    gap: 20px;
+  }
+  .pm-xylo[data-keys="5"] .pm-deck {
+    --a: var(--own-r0);
+    --b: var(--own-r1);
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .pm-xylo[data-keys="5"] .pm-key {
+    height: var(--own-h, 80%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .pm-key.is-playing,
   .pm-key.is-hit,
   .pm-key.is-wrong,
+  .pm-key.is-hinted,
+  .pm-board .pm-wave,
+  .pm-board .pm-state__icon {
+    animation: none !important;
+  }
+  .pm-key,
+  .pm-xylo,
+  .pm-state,
+  .pm-dots i {
+    transition: none;
+  }
   .pm-key.is-hinted {
-    animation: none;
+    box-shadow: inset 0 0 0 3px var(--side), 0 0 0 7px var(--yellow), 0 7px 0 var(--side);
+  }
+  .pm-fly {
+    display: none;
   }
 }
 
+/* A phone held sideways: everything above the plates shares one row. */
 @media (orientation: landscape) and (max-height: 560px) {
-  .game--povtori-melodiyu .stage {
-    gap: 6px;
+  .pm-board {
+    gap: 8px;
   }
-  .pm-xylo {
-    height: calc(100dvh - 212px);
-    min-height: 120px;
-    padding: 10px 12px 14px;
+  .pm-top {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    width: 100%;
+  }
+  .pm-listen {
+    min-height: 64px;
+    padding: 0 18px;
+    font-size: 18px;
+  }
+  .pm-cue {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 4px;
+  }
+  .pm-round {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .pm-state {
+    padding: 2px 16px 2px 8px;
+  }
+  .pm-state__icon {
+    width: 26px;
+    height: 26px;
   }
   .pm-note {
-    font-size: 14px;
+    font-size: 17px;
   }
   .pm-song {
-    font-size: 12px;
+    min-height: 24px;
+    padding: 4px 14px;
+    font-size: 14px;
+    line-height: 16px;
+  }
+  .pm-dots {
+    min-height: 24px;
+  }
+  .pm-dots i {
+    width: 13px;
+    height: 13px;
+  }
+  .pm-xylo {
+    min-height: 0;
+    padding: 12px 20px 18px;
+    border-radius: 24px;
+  }
+  .pm-key {
+    border-radius: 14px;
+  }
+  .pm-key__name {
+    top: 50%;
+  }
+  .pm-key::before,
+  .pm-key::after {
+    width: 11px;
+    height: 11px;
   }
 }

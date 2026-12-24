@@ -254,6 +254,41 @@ describe("«Лопни пузырики» — игра на уровне", () =>
     expect(root.querySelectorAll(".praise__stars .star.is-on")).toHaveLength(3);
   });
 
+  it("bp9: значок задания показывает следующую цифру в цвете её пузырика; ошибка его не меняет", async () => {
+    await openLevel(9);
+    const badge = root.querySelector<HTMLElement>(".bp-badge")!;
+    const shown = (): Array<string | null | undefined> => [badge.textContent, badge.dataset.color];
+    const bubble = (n: number): Array<string | null> => [String(n), byNum(n).getAttribute("data-color")];
+    expect(shown()).toEqual(bubble(1));
+    tap(byNum(3));
+    expect(shown()).toEqual(bubble(1));
+    tap(byNum(1));
+    expect(shown()).toEqual(bubble(2));
+    await vi.advanceTimersByTimeAsync(450);
+    tap(byNum(2));
+    expect(shown()).toEqual(bubble(3));
+    await vi.advanceTimersByTimeAsync(450);
+    tap(byNum(3));
+    expect(badge.textContent).toBe("3");
+  });
+
+  it("bp1: в свободном уровне значка нет — лопать можно любой пузырик", async () => {
+    await openLevel(1);
+    expect(root.querySelector(".bp-badge")).toBeNull();
+  });
+
+  it("брызги — цвета лопнувшего пузырика, на его месте, и сами исчезают", async () => {
+    await openLevel(5);
+    const b = reds()[0]!;
+    tap(b);
+    const burst = root.querySelector<HTMLElement>(".bp-sparkle")!;
+    expect(burst.dataset.color).toBe("red");
+    expect(burst.style.transform).toBe(b.style.transform);
+    expect(burst.childElementCount).toBe(10);
+    await vi.advanceTimersByTimeAsync(700);
+    expect(root.querySelector(".bp-sparkle")).toBeNull();
+  });
+
   it("bp9: лампочка подсвечивает следующий пузырь и стоит одну звезду", async () => {
     await openLevel(9);
     const lamp = root.querySelector<HTMLButtonElement>(".btn--hint")!;
