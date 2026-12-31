@@ -1,5 +1,6 @@
 import type { LevelInfo } from "../../shared/levelgame";
 import type { CountThing } from "./things";
+import { COUNT_EXTRA, MORE_EXTRA } from "./levels-extra";
 
 /**
  * v23 «Сколько?» (in «Цифры и буквы»): count the things and tap the number;
@@ -108,5 +109,8 @@ export const MORE_LEVELS: MoreLevel[] = [
   M("g14", "Домики и листики", "less", [[6, 8], [8, 5], [5, 7], [7, 6]], ["house", "leaf"], true, "Здорово!"),
   M("g15", "Солнце и звёзды", "less", [[7, 8], [9, 7], [8, 9], [9, 8]], ["sun", "star"], true, "Ура!"),
 ];
+
+COUNT_LEVELS.push(...COUNT_EXTRA);
+MORE_LEVELS.push(...MORE_EXTRA);
 
 export const SKOLKO_LEVELS: SkolkoLevel[] = [...COUNT_LEVELS, ...MORE_LEVELS];

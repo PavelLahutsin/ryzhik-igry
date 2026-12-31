@@ -135,4 +135,10 @@ export const LEVEL_META: LevelMeta[] = [
   { id: "s60", title: "Круассан", world: "big", color: "#ffba58", n: 22 },
   { id: "s61", title: "Пальма", world: "big", color: "#efa54e", n: 30 },
   { id: "s62", title: "Крокодильчик", world: "big", color: "#f6b648", n: 25 },
+  { id: "z1", title: "Снежинка", world: "big", color: "#d7eefc", n: 24 },
+  { id: "z2", title: "Варежка", world: "big", color: "#f27aa0", n: 18 },
+  { id: "z3", title: "Санки", world: "big", color: "#e8463a", n: 20 },
+  { id: "z4", title: "Подарок", world: "big", color: "#6db3d4", n: 22 },
+  { id: "z5", title: "Колокольчик", world: "big", color: "#ffd54a", n: 20 },
+  { id: "z6", title: "Зимняя шапка", world: "big", color: "#3a8fd4", n: 19 },
 ];

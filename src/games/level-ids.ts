@@ -267,7 +267,13 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "s58",
     "s60",
     "s61",
-    "s62"
+    "s62",
+    "z1",
+    "z2",
+    "z3",
+    "z4",
+    "z5",
+    "z6"
   ],
   "professii": [
     "vrach-zayka",
@@ -325,7 +331,13 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "b7",
     "b4",
     "b1",
-    "b3"
+    "b3",
+    "b10",
+    "b11",
+    "b12",
+    "b13",
+    "b14",
+    "b15"
   ],
   "formy": [
     "c1",
@@ -426,7 +438,13 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "k2",
     "n21",
     "f8",
-    "x2"
+    "x2",
+    "x3",
+    "x4",
+    "x5",
+    "x6",
+    "x7",
+    "x8"
   ],
   "mozaika": [
     "m1",
@@ -467,7 +485,13 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "m36",
     "m37",
     "m38",
-    "m39"
+    "m39",
+    "m40",
+    "m41",
+    "m42",
+    "m43",
+    "m44",
+    "m45"
   ],
   "sliyanie": [
     "s1",
@@ -522,6 +546,12 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "r9",
     "r10",
     "r11",
+    "r12",
+    "r13",
+    "r14",
+    "r15",
+    "r16",
+    "r17",
     "nw1",
     "nw2",
     "nw3",
@@ -533,7 +563,10 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "nw9",
     "nw10",
     "nw11",
-    "nw12"
+    "nw12",
+    "nw13",
+    "nw14",
+    "nw15"
   ],
   "teni": [
     "t1",
@@ -601,7 +634,13 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "t46",
     "t55",
     "t56",
-    "t33"
+    "t33",
+    "t67",
+    "t68",
+    "t69",
+    "t70",
+    "t71",
+    "t72"
   ],
   "kto-govorit": [
     "kg1",
@@ -748,6 +787,12 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "x1",
     "x2",
     "x3",
+    "x4",
+    "x5",
+    "x6",
+    "x7",
+    "x8",
+    "x9",
     "kf1",
     "kf2",
     "kf3",
@@ -759,7 +804,11 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "kf9",
     "kf10",
     "kf11",
-    "kf12"
+    "kf12",
+    "kf13",
+    "kf14",
+    "kf15",
+    "kf16"
   ],
   "labirint": [
     "l1",
@@ -800,6 +849,12 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "l18",
     "l37",
     "l38",
+    "l39",
+    "l40",
+    "l41",
+    "l42",
+    "l43",
+    "l44",
     "a1",
     "a2",
     "a3",
@@ -860,6 +915,9 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "sc16",
     "sc17",
     "sc18",
+    "sc19",
+    "sc20",
+    "sc21",
     "sg1",
     "sg2",
     "sg3",
@@ -875,6 +933,9 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "sg13",
     "sg14",
     "sg15",
+    "sg16",
+    "sg17",
+    "sg18",
     "b1",
     "b2",
     "b3",
@@ -943,6 +1004,12 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "fl22",
     "fl23",
     "fl24",
+    "fl25",
+    "fl26",
+    "fl27",
+    "fl28",
+    "fl29",
+    "fl30",
     "c1",
     "c2",
     "c3",

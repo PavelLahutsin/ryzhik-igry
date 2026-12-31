@@ -12,10 +12,11 @@ import { DOWN } from "./levels-down";
 import { SKIP } from "./levels-skip";
 import { ABC } from "./levels-abc";
 import { BIG } from "./levels-big";
+import { EXTRA } from "./levels-extra";
 
 export { worlds, WORLD_ORDER, type Alive, type Count, type DotPicture, type LevelMeta } from "./meta";
 
-const ALL: DotPicture[] = [...TEN, ...MORE, ...FUN, ...DOWN, ...SKIP, ...ABC, ...BIG];
+const ALL: DotPicture[] = [...TEN, ...MORE, ...FUN, ...DOWN, ...SKIP, ...ABC, ...BIG, ...EXTRA];
 
 /** Worlds go from easy to hard (tests check the mean difficulty rises world by world). */
 export const levels: DotPicture[] = inWorldOrder(ALL, WORLD_ORDER);

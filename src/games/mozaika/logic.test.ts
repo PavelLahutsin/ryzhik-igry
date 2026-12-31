@@ -96,7 +96,7 @@ describe("mozaika", () => {
     expect(starsFor(5, 4, 2).stars).toBe(1);
   });
   it("v10: new worlds — upside-down and extra pieces — keep ids and get harder", () => {
-    expect([...levels.map((l) => l.id)].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))).toEqual(Array.from({ length: 39 }, (_, i) => `m${i + 1}`));
+    expect([...levels.map((l) => l.id)].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))).toEqual(Array.from({ length: 45 }, (_, i) => `m${i + 1}`));
     const order = [...new Set(levels.map((l) => l.world))];
     const mean = (w: string): number => {
       const ls = levels.filter((l) => l.world === w);

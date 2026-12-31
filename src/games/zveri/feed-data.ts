@@ -112,7 +112,9 @@ const L = (id: string, world: FeedLevel["world"], title: string, animals: string
   done,
 });
 
-export const FEED_LEVELS: FeedLevel[] = [
+import { FEED_EXTRA } from "./feed-extra";
+
+const FEED_BASE: FeedLevel[] = [
   L("kf1", "feed1", "Под ёлкой", ["squirrel", "hare"], ["carrot", "nut"], [], "Угости белочку и зайку!", "Зайка хрустит морковкой, а белочка грызёт орешек!"),
   L("kf2", "feed1", "Тёплый двор", ["sheep", "dog"], ["bone", "hay"], [], "Кому сено, а кому косточку?", "Овечка жуёт сено, собачка грызёт косточку!"),
   L("kf3", "feed1", "Пёстрые миски", ["mouse", "cat"], ["milk", "cheese2"], [], "Что дать мышке? А кошке?", "Мышке — сыр, кошке — молоко!"),
@@ -162,6 +164,8 @@ export const FEED_LEVELS: FeedLevel[] = [
     "Ням-ням, все сыты!",
   ),
 ];
+
+export const FEED_LEVELS: FeedLevel[] = [...FEED_BASE, ...FEED_EXTRA];
 
 /** The animal in this level that eats the food, or null. */
 export const eaterOf = (level: FeedLevel, food: string): string | null => level.animals.find((a) => EATS[a]?.includes(food)) ?? null;

@@ -1,6 +1,7 @@
 import type { LevelInfo } from "../../shared/levelgame";
 import { inWorldOrder } from "../../shared/order";
 import type { ObjectColor, ObjectId } from "../../shared/objects";
+import { EXTRA_LEVELS } from "./levels-extra";
 
 /**
  * A thing on the table: an object, or an object drawn big or small
@@ -430,7 +431,7 @@ const ALL: SortLevel[] = [
 ];
 
 /** Worlds in the order of the list; the new ones come after the old three. */
-export const levels: SortLevel[] = inWorldOrder(ALL, ["colors", "more", "kinds", "trip", "size", "count", "cross"]);
+export const levels: SortLevel[] = inWorldOrder([...ALL, ...EXTRA_LEVELS], ["colors", "more", "kinds", "trip", "size", "count", "cross"]);
 
 /** v13: «Собираемся» sits after «Что куда?», and «Большое и маленькое» still opens after k6 as before. */
 export const AFTER: Record<string, string> = { z1: "k6" };

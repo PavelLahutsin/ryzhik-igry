@@ -6,7 +6,7 @@ import { basketOf, hintFor, judge, starsFor, targetFor } from "./logic";
 
 describe("sortirovka", () => {
   it("has 28 levels, each thing in exactly one basket (counting baskets: any)", () => {
-    expect(levels).toHaveLength(36);
+    expect(levels).toHaveLength(42);
     for (const level of levels) {
       const all = level.baskets.flatMap((b) => b.items);
       if (level.world !== "count") expect(new Set(all).size, level.id).toBe(all.length);

@@ -3,6 +3,7 @@ import { OBJECTS, type ObjectId } from "../../shared/objects";
 import type { LevelInfo } from "../../shared/levelgame";
 import { getShape } from "./shape-registry";
 import { TENI_V23, TENI_V23_AFTER } from "./levels-v23";
+import { EXTRA_LEVELS } from "./levels-extra";
 
 /** Where a shadow hides behind something: a bush, a cloud or a box. */
 export type Hide = "bush" | "cloud" | "box" | "fir";
@@ -211,7 +212,7 @@ export const levels: TeniLevel[] = (() => {
     const [l] = left.splice(i, 1);
     out.splice(out.findIndex((b) => b.id === TENI_V23_AFTER[l!.id]) + 1, 0, l!);
   }
-  return out;
+  return [...out, ...EXTRA_LEVELS];
 })();
 
 /** All rounds of a level, the first one included. */

@@ -84,4 +84,10 @@ export const LEVEL_META: LevelMeta[] = [
   { id: "b4", title: "Трактор с прицепом", world: "big", cols: 12, rows: 5, n: 15 },
   { id: "b1", title: "Автобус", world: "big", cols: 8, rows: 4, n: 14 },
   { id: "b3", title: "Замок", world: "big", cols: 7, rows: 6, n: 15 },
+  { id: "b10", title: "Снеговик из кубиков", world: "big", cols: 6, rows: 6, n: 13 },
+  { id: "b11", title: "Ёлочка из кубиков", world: "big", cols: 7, rows: 6, n: 13 },
+  { id: "b12", title: "Зимний домик", world: "big", cols: 7, rows: 6, n: 15 },
+  { id: "b13", title: "Сани с подарком", world: "big", cols: 8, rows: 5, n: 15 },
+  { id: "b14", title: "Праздничная башня", world: "big", cols: 6, rows: 7, n: 15 },
+  { id: "b15", title: "Пряничный домик", world: "big", cols: 8, rows: 6, n: 15 },
 ];

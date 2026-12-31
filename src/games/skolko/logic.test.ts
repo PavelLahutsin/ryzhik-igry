@@ -7,9 +7,9 @@ import { COUNT_THINGS, countArt } from "./things";
 import { OBJECTS } from "../../shared/objects";
 
 describe("«Сколько?» v23", () => {
-  it("has 18 count levels and 15 compare levels with unique ids and titles", () => {
-    expect(COUNT_LEVELS.length).toBe(18);
-    expect(MORE_LEVELS.length).toBe(15);
+  it("has 21 count levels and 18 compare levels with unique ids and titles", () => {
+    expect(COUNT_LEVELS.length).toBe(21);
+    expect(MORE_LEVELS.length).toBe(18);
     expect(new Set(SKOLKO_LEVELS.map((l) => l.id)).size).toBe(SKOLKO_LEVELS.length);
     expect(new Set(SKOLKO_LEVELS.map((l) => l.title)).size).toBe(SKOLKO_LEVELS.length);
     for (const l of SKOLKO_LEVELS) {
