@@ -10,17 +10,23 @@ export type SwEnv = {
   base?: string;
   location?: { protocol: string; hostname: string };
   /** null simulates a browser without serviceWorker support. */
-  sw?: { register: (url: string, options?: { scope?: string }) => Promise<unknown> } | null;
+  sw?: {
+    register: (url: string, options?: { scope?: string }) => Promise<unknown>;
+    controller?: unknown;
+    addEventListener?: (type: string, fn: () => void) => void;
+  } | null;
+  reload?: () => void;
   native?: boolean;
 };
 
-function resolveEnv(env: SwEnv): Required<Pick<SwEnv, "prod" | "base" | "location" | "native">> & { sw: SwEnv["sw"] } {
+function resolveEnv(env: SwEnv): Required<Pick<SwEnv, "prod" | "base" | "location" | "native">> & { sw: SwEnv["sw"]; reload: () => void } {
   return {
     prod: env.prod ?? Boolean(import.meta.env.PROD),
     base: env.base ?? import.meta.env.BASE_URL,
     location: env.location ?? window.location,
     sw: env.sw !== undefined ? env.sw : typeof navigator === "undefined" ? null : (navigator.serviceWorker ?? null),
     native: env.native ?? isCapacitorNative(),
+    reload: env.reload ?? (() => window.location.reload()),
   };
 }
 
@@ -42,6 +48,16 @@ export function registerSw(env: SwEnv = {}): void {
   const r = resolveEnv(env);
   const register = (): void => {
     try {
+      // First visit: claim() also fires controllerchange — do not reload then.
+      // A later update takes over an already controlled page: reload so the
+      // old hashed chunks are not requested after the previous shell is gone.
+      const hadController = Boolean(r.sw!.controller);
+      let refreshing = false;
+      r.sw!.addEventListener?.("controllerchange", () => {
+        if (!hadController || refreshing) return;
+        refreshing = true;
+        r.reload();
+      });
       void r.sw!.register(`${r.base}sw.js`, { scope: r.base }).catch(() => {});
     } catch {
       /* Registration must never break the app. */

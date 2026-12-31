@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { runInNewContext } from "node:vm";
 import { fileURLToPath } from "node:url";
 import type { ConfigEnv, Rollup, UserConfig } from "vite";
-import { cacheVersion, collectPrecache, renderSw, sw } from "../../sw.plugin";
+import { cacheVersion, collectPrecache, collectWarm, renderSw, sw } from "../../sw.plugin";
 import viteConfig from "../../vite.config";
 
 const publicDir = fileURLToPath(new URL("../../public/", import.meta.url));
@@ -21,6 +21,7 @@ function makeBundle(): Rollup.OutputBundle {
     "assets/index.css": asset("assets/index.css", "body{}"),
     "assets/font.woff2": asset("assets/font.woff2", "FONT"),
     "assets/tapni-icon.webp": asset("assets/tapni-icon.webp", "WEBP", "/repo/src/home/icons/tapni.webp"),
+    "assets/ryzhik-hero.webp": asset("assets/ryzhik-hero.webp", "WEBP", "/repo/src/home/ryzhik-hero.webp"),
     "assets/scene.webp": asset("assets/scene.webp", "WEBP", "/repo/src/shared/assets/levels/scene.webp"),
     "audio/voice/v01.mp3": asset("audio/voice/v01.mp3", "MP3"),
   } as unknown as Rollup.OutputBundle;
@@ -39,6 +40,7 @@ describe("collectPrecache", () => {
       "assets/index.css",
       "assets/font.woff2",
       "assets/tapni-icon.webp",
+      "assets/ryzhik-hero.webp",
     ]) {
       expect(urls, url).toContain(url);
     }
@@ -63,6 +65,14 @@ describe("collectPrecache", () => {
     expect(urls).not.toContain("assets/game-y.js");
     expect(urls).not.toContain("assets/scene.webp");
     expect(urls.some((u) => u.startsWith("audio/"))).toBe(false);
+  });
+});
+
+describe("collectWarm", () => {
+  it("берёт ленивые чанки входа: игры и общие экраны, без самой оболочки", () => {
+    const bundle = makeBundle();
+    (bundle["assets/index-abc.js"] as { dynamicImports: string[] }).dynamicImports = ["assets/game-y.js"];
+    expect(collectWarm(bundle)).toEqual(["assets/game-y.js"]);
   });
 });
 
@@ -255,7 +265,7 @@ describe("sw.js activate", () => {
     await s.caches.open("unrelated-cache");
     await s.activate();
     expect(s.calls.claim).toBe(1);
-    expect([...s.stores.keys()].sort()).toEqual([AUDIO, "unrelated-cache"].sort());
+    expect([...s.stores.keys()].sort()).toEqual([AUDIO, "ryzhik-igry-assets-v1", "unrelated-cache"].sort());
   });
 });
 

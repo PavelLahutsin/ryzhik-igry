@@ -119,4 +119,35 @@ describe("registerSw", () => {
     window.dispatchEvent(new Event("load"));
     expect(env.sw!.register).not.toHaveBeenCalled();
   });
+
+  it("после обновления перезагружает уже открытую страницу, на первом визите — нет", () => {
+    readyState("complete");
+    const listeners: Array<() => void> = [];
+    const reload = vi.fn();
+    const first = prod({
+      reload,
+      sw: {
+        register: vi.fn(() => Promise.resolve({})),
+        controller: null,
+        addEventListener: (_type, fn) => listeners.push(fn),
+      },
+    });
+    registerSw(first);
+    listeners[0]!();
+    expect(reload).not.toHaveBeenCalled();
+
+    const later: Array<() => void> = [];
+    const updated = prod({
+      reload,
+      sw: {
+        register: vi.fn(() => Promise.resolve({})),
+        controller: {},
+        addEventListener: (_type, fn) => later.push(fn),
+      },
+    });
+    registerSw(updated);
+    later[0]!();
+    later[0]!();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
 });

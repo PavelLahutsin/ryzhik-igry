@@ -244,6 +244,13 @@ function voiceBuffer(c: AudioContext, url: string): Promise<AudioBuffer> {
       .then((data) => new Promise<AudioBuffer>((ok, fail) => void c.decodeAudioData(data, ok, fail)));
     p.catch(() => voiceBuffers.delete(url));
     voiceBuffers.set(url, p);
+    // Decoded clips stay for the session; a long visit must not keep every
+    // animal and letter in memory. Oldest entries leave first.
+    while (voiceBuffers.size > 32) {
+      const oldest = voiceBuffers.keys().next().value;
+      if (oldest === undefined || oldest === url) break;
+      voiceBuffers.delete(oldest);
+    }
   }
   return p;
 }
@@ -415,6 +422,13 @@ function clearDisconnectTimers(): void {
 
 /** The delayed «v05» cheer after a miss: cancelled by stopVoice / mute. */
 let missVoiceTimer: ReturnType<typeof setTimeout> | null = null;
+/** The win jingle media element, stopped when the child leaves the screen. */
+let jingleEl: HTMLAudioElement | null = null;
+function stopJingle(): void {
+  if (!jingleEl) return;
+  jingleEl.pause();
+  jingleEl = null;
+}
 
 let queued: string | null = null;
 let lastSaid = { id: "", at: 0 };
@@ -470,6 +484,7 @@ export const audio = {
     void platform.storage.set(KEY, value);
     if (!value) {
       stopVoice();
+      stopJingle();
       clearDisconnectTimers();
     }
     syncMusic();
@@ -487,6 +502,15 @@ export const audio = {
     theme = id;
     musicStep = 0;
     syncMusic();
+  },
+  /**
+   * Leaving a screen: cut the voice and the win jingle so they do not keep
+   * playing over the next game. The music theme is switched separately.
+   */
+  leave(): void {
+    stopVoice();
+    stopJingle();
+    pendingSay = null;
   },
   get theme(): string {
     return theme;
@@ -557,8 +581,10 @@ export const audio = {
     if (kind === "win") {
       const jingle = fileUrl("music", WIN_JINGLE);
       if (fileKnown(jingle)) {
+        stopJingle();
         const a = new Audio(jingle);
         a.volume = 0.6;
+        jingleEl = a;
         void a.play().catch(() => {});
         return;
       }
@@ -795,7 +821,13 @@ if (typeof document !== "undefined") {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       stopVoice();
+      stopJingle();
       track?.pause();
-    } else syncMusic();
+      // A background tab must not keep the audio thread awake.
+      if (ctx && ctx.state === "running") void ctx.suspend().catch(() => undefined);
+    } else {
+      if (ctx && heardGesture && ctx.state !== "running") void resume(ctx).then(syncMusic);
+      else syncMusic();
+    }
   });
 }
