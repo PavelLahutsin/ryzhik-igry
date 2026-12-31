@@ -89,8 +89,23 @@ it("stays usable without localStorage", () => {
   expect(view.childElementCount).toBe(0);
 });
 
-it("tells about the visual polish of games and shared screens in v20", () => {
+it("tells about new levels, winter coloring and a faster home in v21", () => {
   const newest = releases[0]!;
+  expect(newest.version).toBe(21);
+  expect(newest.date).toBe("31.12.2026");
+  const text = [newest.title, ...newest.items].join(" ");
+  expect(text).toContain("С Новым годом");
+  expect(text).toContain("Повтори мелодию");
+  expect(text).toContain("Раскраске");
+  expect(text).toContain("ёлочку");
+  expect(text).not.toMatch(/3[DdдД]/);
+  for (const word of ["молодец", "умница", "мастер", "сыщик", "сынок"]) {
+    expect(text.toLowerCase()).not.toContain(word);
+  }
+});
+
+it("tells about the visual polish of games and shared screens in v20", () => {
+  const newest = releases.find((r) => r.version === 20)!;
   expect(newest.version).toBe(20);
   expect(newest.date).toBe("24.12.2026");
   const text = [newest.title, ...newest.items].join(" ");
