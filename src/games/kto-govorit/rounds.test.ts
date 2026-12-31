@@ -10,22 +10,27 @@ import { ITEMS, LEVELS, LEVEL_ID_LIST, WORLDS, buildRound, itemsOf } from "./rou
 const SFX_DIR = fileURLToPath(new URL("../../../public/audio/sfx/", import.meta.url));
 
 describe("«Кто так говорит?» — уровни", () => {
-  it("20 уровней kg1…kg20: пять миров по 4 уровня, карточки 2/2/3/4, по 3 раунда", () => {
+  it("25 уровней kg1…kg25: старые миры по 4 уровня, «Ферма» — 5 в конце", () => {
     expect(LEVELS.map((l) => l.id)).toEqual([
       "kg1", "kg2", "kg3", "kg4", "kg5", "kg6", "kg7", "kg8", "kg9", "kg10", "kg11", "kg12",
       "kg13", "kg14", "kg15", "kg16", "kg17", "kg18", "kg19", "kg20",
+      "kg21", "kg22", "kg23", "kg24", "kg25",
     ]);
-    expect(new Set(LEVELS.map((l) => l.id)).size).toBe(20);
-    expect(WORLDS.map((w) => w.id)).toEqual(["zveri", "transport", "dom", "les", "more"]);
+    expect(new Set(LEVELS.map((l) => l.id)).size).toBe(25);
+    expect(WORLDS.map((w) => w.id)).toEqual(["zveri", "transport", "dom", "les", "more", "ferma"]);
     expect(LEVELS.slice(0, 12).map((l) => l.id)).toEqual([
       "kg1", "kg2", "kg3", "kg4", "kg5", "kg6", "kg7", "kg8", "kg9", "kg10", "kg11", "kg12",
     ]);
-    for (const world of WORLDS) {
+    for (const world of WORLDS.filter((w) => w.id !== "ferma")) {
       const levels = LEVELS.filter((l) => l.world === world.id);
       expect(levels.map((l) => l.id), world.id).toHaveLength(4);
       expect(levels.map((l) => l.choices), world.id).toEqual([2, 2, 3, 4]);
       for (const level of levels) expect(level.rounds, level.id).toBe(3);
     }
+    const farm = LEVELS.filter((l) => l.world === "ferma");
+    expect(farm.map((l) => l.id)).toEqual(["kg21", "kg22", "kg23", "kg24", "kg25"]);
+    expect(farm.map((l) => l.choices)).toEqual([2, 2, 3, 4, 4]);
+    for (const level of farm) expect(level.rounds, level.id).toBe(3);
   });
 
   it("LEVEL_ID_LIST совпадает с LEVELS и с LEVEL_IDS «kto-govorit»", () => {
@@ -41,8 +46,9 @@ describe("«Кто так говорит?» — предметы", () => {
     expect(itemsOf("dom")).toHaveLength(6);
     expect(itemsOf("les")).toHaveLength(5);
     expect(itemsOf("more")).toHaveLength(6);
+    expect(itemsOf("ferma")).toHaveLength(6);
     const all = WORLDS.flatMap((w) => itemsOf(w.id));
-    expect(all).toHaveLength(31);
+    expect(all).toHaveLength(37);
     expect(new Set(all.map((i) => i.id)).size).toBe(all.length);
     expect(Object.keys(ITEMS).sort()).toEqual(all.map((i) => i.id).sort());
     for (const item of all) {
@@ -60,7 +66,7 @@ describe("«Кто так говорит?» — предметы", () => {
   });
 
   it("внутри мира «Лес» и «Море» у каждой картинки свой звук — иначе нельзя понять, кто говорит", () => {
-    for (const world of ["les", "more"] as const) {
+    for (const world of ["les", "more", "ferma"] as const) {
       const sounds = itemsOf(world).map((item) => item.sound);
       expect(new Set(sounds).size, world).toBe(sounds.length);
     }

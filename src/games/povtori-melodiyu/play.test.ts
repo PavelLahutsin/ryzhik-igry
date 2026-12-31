@@ -531,7 +531,7 @@ it("pm20 is winnable: three titled concert tunes, then the praise card", async (
   }
 });
 
-it("pm25 is winnable: three titled New Year tunes, then the praise card", async () => {
+it("pm25 is winnable: Shchedryk stays last in the New Year world", async () => {
   const { root, stop } = await openLevel(25, LEVELS.slice(0, 24).map((l) => l.id));
   try {
     const level = LEVELS[24]!;
@@ -628,6 +628,31 @@ it("stop() removes the keyboard listener: keys after leaving play nothing", asyn
   expect(audio.play).not.toHaveBeenCalled();
   expect(root.querySelector(".pm-xylo")).toBeNull();
   close(root, stop);
+});
+
+it("уход в фон останавливает показ мелодии, возврат играет её сначала", async () => {
+  const { root, stop } = await openLevel(1);
+  const hidden = vi.spyOn(document, "hidden", "get");
+  try {
+    await vi.advanceTimersByTimeAsync(510);
+    expect(xyloFreqs()).toEqual([659.25]);
+    hidden.mockReturnValue(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    vi.mocked(audio.xyloNote).mockClear();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(audio.xyloNote).not.toHaveBeenCalled();
+    expect(root.querySelector(".pm-note")?.textContent).toBe("Слушай мелодию…");
+
+    hidden.mockReturnValue(false);
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(xyloFreqs()).toEqual([659.25]);
+    await vi.advanceTimersByTimeAsync(showMs([2, 2]));
+    expect(root.querySelector(".pm-note")?.textContent).toBe("Теперь повтори!");
+  } finally {
+    hidden.mockRestore();
+    close(root, stop);
+  }
 });
 
 it("playNote and the xylophone never throw without AudioContext or with sound off (real audio module)", async () => {

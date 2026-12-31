@@ -5,7 +5,7 @@ import { createScope } from "../../shared/lifecycle";
 import { mountLevelGame, type PlayApi } from "../../shared/levelgame";
 import { reducedMotion, useStyles } from "../../shared/style";
 import { createAutoHint } from "../../shared/autoHint";
-import { confetti, hint, praiseWord, svgNode } from "../../shared/ui";
+import { confetti, hintStop, praiseWord, svgNode } from "../../shared/ui";
 import { rate } from "../../shared/stars";
 import baseCss from "../../shared/base.css?inline";
 import css from "./style.css?inline";
@@ -65,10 +65,16 @@ function play(stage: HTMLElement, level: MelodyLevel, _index: number, api: PlayA
   // letting two playbacks overlap.
   let roundScope = createScope();
   let demoScope = createScope();
+  let stopHint = (): void => {};
   scope.add(() => {
+    stopHint();
     roundScope.dispose();
     demoScope.dispose();
   });
+  const say = (text: string, ms?: number): void => {
+    stopHint();
+    stopHint = hintStop(stage, text, ms);
+  };
   let misses = 0;
   let hints = 0;
   const autoHint = createAutoHint();
@@ -260,11 +266,11 @@ function play(stage: HTMLElement, level: MelodyLevel, _index: number, api: PlayA
     stage.append(burst);
     roundScope.later(() => burst.remove(), 2600);
     if (round === level.melodies.length - 1) {
-      hint(stage, `${praiseWord()} Все мелодии сыграны!`, 1300);
+      say(`${praiseWord()} Все мелодии сыграны!`, 1300);
       roundScope.later(() => api.win(rate(misses, hints)), 900);
       return;
     }
-    hint(stage, `${praiseWord()} Дальше — новая мелодия!`, 1300);
+    say(`${praiseWord()} Дальше — новая мелодия!`, 1300);
     round++;
     roundScope.later(startRound, 1400);
   }
@@ -287,7 +293,7 @@ function play(stage: HTMLElement, level: MelodyLevel, _index: number, api: PlayA
     misses++;
     replayClass(key, "is-wrong");
     audio.play("boing");
-    hint(stage, "Послушай ещё разок!");
+    say("Послушай ещё разок!");
     // A wrong note cancels a replay already scheduled by an earlier miss.
     demoScope.dispose();
     demoScope = createScope();
@@ -309,6 +315,23 @@ function play(stage: HTMLElement, level: MelodyLevel, _index: number, api: PlayA
   api.setHint(showHint);
   api.setDemo(() => {
     if (!transitioning) showTap(centre(listenBtn), stage);
+  });
+
+  // In the background the tune goes quiet. On return the child hears it again from the start.
+  let replayOnShow = false;
+  scope.listen(document, "visibilitychange", () => {
+    if (document.hidden) {
+      if (!playingDemo || transitioning) return;
+      replayOnShow = true;
+      demoScope.dispose();
+      demoScope = createScope();
+      clearProgress();
+      setPhase("listen", "Слушай мелодию…");
+      return;
+    }
+    if (!replayOnShow || transitioning) return;
+    replayOnShow = false;
+    playDemo();
   });
 
   startRound();

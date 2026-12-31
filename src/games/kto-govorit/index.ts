@@ -7,7 +7,7 @@ import { mountLevelGame, type PlayApi } from "../../shared/levelgame";
 import { createRng } from "../../shared/rng";
 import { rate } from "../../shared/stars";
 import { reducedMotion, useStyles } from "../../shared/style";
-import { hint, praiseWord, svgNode } from "../../shared/ui";
+import { hintStop, praiseWord, svgNode } from "../../shared/ui";
 import baseCss from "../../shared/base.css?inline";
 import css from "./style.css?inline";
 import { LEVELS, WORLDS, buildRound, type KgItem, type KgLevel } from "./rounds";
@@ -42,7 +42,15 @@ const STARS = 8;
 function play(stage: HTMLElement, level: KgLevel, _index: number, api: PlayApi): () => void {
   const scope = createScope();
   let roundScope = createScope();
-  scope.add(() => roundScope.dispose());
+  let stopHint = (): void => {};
+  scope.add(() => {
+    stopHint();
+    roundScope.dispose();
+  });
+  const say = (text: string, ms?: number): void => {
+    stopHint();
+    stopHint = hintStop(stage, text, ms);
+  };
   let misses = 0;
   let hints = 0;
   const autoHint = createAutoHint();
@@ -150,7 +158,7 @@ function play(stage: HTMLElement, level: KgLevel, _index: number, api: PlayApi):
       misses++;
       replayClass(card, "is-wrong");
       audio.play("boing");
-      hint(stage, "Послушай ещё разок!");
+      say("Послушай ещё разок!");
       const gen = ++replayGen;
       roundScope.later(() => {
         if (!answered && gen === replayGen) sayTarget();
@@ -170,7 +178,7 @@ function play(stage: HTMLElement, level: KgLevel, _index: number, api: PlayApi):
       node.inert = true;
     }
     audio.play("sparkle");
-    hint(stage, praiseWord(), 1200);
+    say(praiseWord(), 1200);
     roundScope.later(sayTarget, 350);
     roundScope.later(() => {
       if (current === level.rounds - 1) {
@@ -196,6 +204,12 @@ function play(stage: HTMLElement, level: KgLevel, _index: number, api: PlayApi):
   api.setHint(showHint);
   api.setDemo(() => {
     if (!answered && listen.isConnected) showTap(centre(listen), stage);
+  });
+
+  // The animal sound stops in the background. When the child comes back, it plays again.
+  scope.listen(document, "visibilitychange", () => {
+    if (document.hidden || answered || !listen.isConnected) return;
+    sayTarget();
   });
 
   showRound();

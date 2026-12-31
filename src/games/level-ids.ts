@@ -662,7 +662,12 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "kg17",
     "kg18",
     "kg19",
-    "kg20"
+    "kg20",
+    "kg21",
+    "kg22",
+    "kg23",
+    "kg24",
+    "kg25"
   ],
   "povtori-melodiyu": [
     "pm1",

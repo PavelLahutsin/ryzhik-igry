@@ -565,6 +565,7 @@ export const audio = {
    * cuts the one still ringing there, so fast taps do not pile up.
    */
   play(kind: SoundKind, channel?: string): void {
+    if (typeof document !== "undefined" && document.hidden) return;
     const c = ready();
     if (!c || !fx) {
       // The very first tap: the context is still waking up, play once it is.
@@ -643,7 +644,7 @@ export const audio = {
       finished = true;
       onEnded?.();
     };
-    if (!enabled) {
+    if (!enabled || (typeof document !== "undefined" && document.hidden)) {
       done();
       return;
     }
@@ -708,18 +709,21 @@ export const audio = {
   },
   /** One soft note (toy piano, radio). */
   tone(freq: number, length = 0.22): void {
+    if (typeof document !== "undefined" && document.hidden) return;
     const c = ready();
     if (!c || !fx) return;
     softNote(c, fx, c.currentTime, freq, length, "triangle", 0.12);
   },
   /** A warm wooden xylophone plate; `length` is the ringing tail in seconds. */
   xyloNote(freq: number, length = 0.6): void {
+    if (typeof document !== "undefined" && document.hidden) return;
     const c = ready();
     if (!c || !fx) return;
     xyloStrike(c, fx, c.currentTime, freq, length, 0.2);
   },
   /** A soft chord, slightly arpeggiated; each plate is quieter than a solo note. */
   xyloChord(freqs: number[], length = 1.1): void {
+    if (typeof document !== "undefined" && document.hidden) return;
     const c = ready();
     if (!c || !fx) return;
     const bus = fx;

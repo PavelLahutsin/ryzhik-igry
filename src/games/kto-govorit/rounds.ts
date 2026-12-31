@@ -15,6 +15,7 @@ export const WORLDS: World[] = [
   { id: "dom", title: "Дом и игрушки", color: "#f2a65a" },
   { id: "les", title: "Лес", color: "#c48a4c" },
   { id: "more", title: "Море", color: "#4aa3c7" },
+  { id: "ferma", title: "Ферма", color: "#e0b15a" },
 ];
 
 const WORLD_ITEMS: Record<string, string[]> = {
@@ -23,6 +24,7 @@ const WORLD_ITEMS: Record<string, string[]> = {
   dom: ["clock", "teapot", "drum", "guitar", "robot", "tambourine"],
   les: ["rabbit", "hedgehog", "bear", "snail", "butterfly"],
   more: ["fish", "dolphin", "crab", "jelly", "starfish", "wave"],
+  ferma: ["farmBell", "farmBucket", "farmWateringCan", "farmBroom", "farmGate", "farmCarrot"],
 };
 
 // Pictures, sounds and words come from «Мир звуков»; a couple of names read warmer here.
@@ -56,18 +58,31 @@ const TITLES: Record<string, string[]> = {
   dom: ["Кто звучит?", "Слушай дом", "Три картинки", "Четыре картинки"],
   les: ["Кто в лесу?", "Слушай лес", "Три лесных звука", "Четыре лесных звука"],
   more: ["Кто на море?", "Слушай море", "Три морских звука", "Четыре морских звука"],
+  ferma: ["Кто на ферме?", "Слушай ферму", "Три звука фермы", "Четыре звука фермы", "Вся ферма"],
 };
 const CHOICES = [2, 2, 3, 4];
+const FARM_CHOICES = [2, 2, 3, 4, 4];
 
-export const LEVELS: KgLevel[] = WORLDS.flatMap((world, wi) =>
-  CHOICES.map((choices, li) => ({
-    id: `kg${wi * 4 + li + 1}`,
-    title: TITLES[world.id]![li]!,
-    world: world.id,
+const earlierWorlds = WORLDS.filter((world) => world.id !== "ferma");
+
+export const LEVELS: KgLevel[] = [
+  ...earlierWorlds.flatMap((world, wi) =>
+    CHOICES.map((choices, li) => ({
+      id: `kg${wi * 4 + li + 1}`,
+      title: TITLES[world.id]![li]!,
+      world: world.id,
+      choices,
+      rounds: 3,
+    })),
+  ),
+  ...FARM_CHOICES.map((choices, li) => ({
+    id: `kg${21 + li}`,
+    title: TITLES.ferma![li]!,
+    world: "ferma",
     choices,
     rounds: 3,
   })),
-);
+];
 
 export const LEVEL_ID_LIST = LEVELS.map((level) => level.id);
 
