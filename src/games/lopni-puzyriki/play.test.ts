@@ -5,6 +5,7 @@ vi.mock("../../shared/audio", () => ({
   NOTES: [523, 587, 659, 698, 784, 880, 988, 1046],
   audio: {
     tone: vi.fn(),
+    xyloNote: vi.fn(),
     play: vi.fn(),
     unlock: vi.fn(),
     say: vi.fn(),
@@ -242,6 +243,51 @@ describe("«Лопни пузырики» — игра на уровне", () =>
     await winCard();
     expect(root.querySelector(".praise__card")).not.toBeNull();
     expect(doneDots()).toBe(7);
+  });
+
+  it("bp21: снежинки лопаются все, звучит праздничный хлопок", async () => {
+    await openLevel(21);
+    expect(root.querySelector(".bp-task__text")?.textContent).toBe("Лопай снежинки!");
+    expect(root.querySelector(".bp-field")?.getAttribute("data-toy")).toBe("snowflake");
+    expect(bubbles()).toHaveLength(FIELD_BUBBLES);
+    expect(bubbles()[0]?.querySelector(".bp-bubble__toy svg")).not.toBeNull();
+    expect(bubbles()[0]?.querySelector(".bp-bubble__film")).toBeNull();
+    for (let i = 0; i < 6; i++) tap(live()[0]!);
+    expect(audio.xyloNote).toHaveBeenCalled();
+    await winCard();
+    expect(root.querySelector(".praise__card")).not.toBeNull();
+    expect(doneDots()).toBe(6);
+  });
+
+  it("bp23: чужой шарик качается, красные ведут к победе", async () => {
+    await openLevel(23);
+    expect(root.querySelector(".bp-task__text")?.textContent).toBe("Лопни красный шарик!");
+    const wrong = live().find((b) => b.getAttribute("data-color") !== "red")!;
+    tap(wrong);
+    expect(wrong.classList.contains("is-wobble")).toBe(true);
+    expect(root.querySelector(".hint")?.textContent).toBe("Это другой шарик. Лопни красный!");
+    for (let i = 0; i < 3; i++) {
+      tap(reds()[0]!);
+      await vi.advanceTimersByTimeAsync(450);
+    }
+    tap(reds()[0]!);
+    await winCard();
+    expect(root.querySelector(".praise__card")).not.toBeNull();
+  });
+
+  it("bp25: звёздочки 1…5 лопаются по порядку", async () => {
+    await openLevel(25);
+    expect(root.querySelector(".bp-task__text")?.textContent).toBe("Звёздочки: 1, 2, 3…");
+    expect(bubbles().map((b) => b.getAttribute("data-num"))).toEqual(["1", "2", "3", "4", "5"]);
+    tap(byNum(2));
+    expect(root.querySelector(".hint")?.textContent).toBe("Сначала лопни звёздочку 1!");
+    for (const n of [1, 2, 3, 4, 5]) {
+      tap(byNum(n));
+      await vi.advanceTimersByTimeAsync(450);
+    }
+    await winCard();
+    expect(root.querySelector(".praise__card")).not.toBeNull();
+    expect(doneDots()).toBe(5);
   });
 
   it("bp20: задание «Лопни звёздочку!», уровень проходится", async () => {

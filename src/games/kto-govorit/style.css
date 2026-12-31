@@ -3,6 +3,26 @@
   gap: 14px;
 }
 
+/* The level list is long: Back stays on screen, and the world chips stick just under it. */
+.game--kto-govorit.screen--list .toolbar {
+  position: sticky;
+  top: -16px;
+  z-index: 6;
+  padding-bottom: 6px;
+  background: var(--bg);
+}
+.game--kto-govorit.screen--list .world-chips {
+  top: calc(-16px + var(--icon) + 6px);
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .game--kto-govorit.screen--list .toolbar {
+    top: -8px;
+  }
+  .game--kto-govorit.screen--list .world-chips {
+    top: calc(-8px + var(--icon) + 6px);
+  }
+}
+
 .kg-head {
   flex: none;
   display: flex;

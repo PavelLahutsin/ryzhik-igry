@@ -15,6 +15,7 @@ import {
   WORLDS,
   colorById,
   nextTask,
+  playFestivePop,
   playPop,
   respawn,
   startLayout,
@@ -22,6 +23,7 @@ import {
   targetOf,
   targetShapeOf,
   taskText,
+  toySvg,
   type BubbleLevel,
   type BubbleSpec,
 } from "./bubbles";
@@ -33,7 +35,7 @@ export function mount(root: HTMLElement): () => void {
     {
       id: "lopni-puzyriki",
       title: "Лопни пузырики",
-      subtitle: "Лопай мыльные пузырики, лови цвет и фигурку",
+      subtitle: "Лопай пузырики, снежинки и шарики",
       levels: LEVELS,
       worlds: WORLDS,
       thumb: (level) => {
@@ -43,10 +45,11 @@ export function mount(root: HTMLElement): () => void {
             : ["red", "blue", "yellow"];
         return el(
           "span",
-          { class: "bp-thumb", attrs: { "aria-hidden": "true" } },
+          { class: "bp-thumb", attrs: { "aria-hidden": "true", ...(level.toy ? { "data-toy": level.toy } : {}) } },
           ids.map((id, i) => {
-            const mark =
-              level.mode === "order"
+            const mark = level.toy
+              ? svgNode(toySvg(level.toy), "bp-thumb__toy")
+              : level.mode === "order"
                 ? String(i + 1)
                 : level.mode === "shape"
                   ? svgNode(shapeById(i === 1 ? level.targetShape! : SHAPE_THUMBS[i]!).svg, "bp-thumb__shape")
@@ -56,11 +59,17 @@ export function mount(root: HTMLElement): () => void {
         );
       },
       caption: (level) =>
-        level.mode === "order"
-          ? `Цифры 1…${level.max}`
-          : level.mode === "color" || level.mode === "shape"
-            ? `${level.goal} нужных пузырьков`
-            : `${level.goal} пузырьков`,
+        level.toy === "star"
+          ? `Звёздочки 1…${level.max}`
+          : level.toy === "bauble"
+            ? `${level.goal} красных шариков`
+            : level.toy === "snowflake"
+              ? `${level.goal} снежинок`
+              : level.mode === "order"
+                ? `Цифры 1…${level.max}`
+                : level.mode === "color" || level.mode === "shape"
+                  ? `${level.goal} нужных пузырьков`
+                  : `${level.goal} пузырьков`,
       play,
     },
     root,
@@ -101,9 +110,10 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
   const taskLine = el("span", { class: "bp-task__text", text: taskText(level) });
   // The task as a picture: the bubble to look for now (a colour with its mark, or the next number).
   const badge = level.mode === "free" ? null : el("span", { class: "bp-badge", attrs: { "aria-hidden": "true" } });
-  if (target) showBadge(target.id, target.mark);
+  if (target) showBadge(target.id, level.toy === "bauble" ? "" : target.mark);
   else if (targetShape) showShapeBadge(targetShape.id);
   else if (level.mode === "order") showBadge(startLayout(level)[0]!.color, "1");
+  if (level.toy === "bauble" && badge) badge.append(svgNode(toySvg("bauble"), "bp-badge__toy"));
   const dots = el(
     "div",
     { class: "bp-dots", attrs: { "aria-hidden": "true" } },
@@ -113,6 +123,7 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
     class: "bp-field",
     attrs: {
       "data-mode": level.mode,
+      ...(level.toy ? { "data-toy": level.toy } : {}),
       ...(level.mode === "order" && (level.max ?? 3) >= 7 ? { "data-count": String(level.max) } : {}),
     },
   });
@@ -143,7 +154,7 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
     x: cols === 4 ? 12 + (i % 4) * 24 : 16 + (i % 3) * 30 + (i % 2) * 6,
     y: (cols === 4 ? 28 : 22) + Math.floor(i / cols) * (cols === 4 ? 36 : 28),
   });
-  const packedStart = level.mode === "shape" || (level.mode === "order" && (level.max ?? 3) >= 7);
+  const packedStart = level.mode === "shape" || !!level.toy || (level.mode === "order" && (level.max ?? 3) >= 7);
 
   function place(b: Bubble, t: number): void {
     // jsdom has no layout: fall back to a phone-sized field so the game still works.
@@ -162,7 +173,20 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
     const mark = el("span", { class: "bp-bubble__mark", attrs: { "aria-hidden": "true" } });
     if (spec.num !== undefined) mark.textContent = String(spec.num);
     else if (shape) mark.append(svgNode(shape.svg, "bp-bubble__shape"));
-    else mark.textContent = c.mark;
+    else if (!level.toy) mark.textContent = c.mark;
+    const toy = level.toy ? svgNode(toySvg(level.toy), "bp-bubble__toy") : null;
+    const label =
+      level.toy === "snowflake"
+        ? "Снежинка"
+        : level.toy === "bauble"
+          ? `Шарик: ${c.name}`
+          : level.toy === "star"
+            ? `Звёздочка ${spec.num}`
+            : spec.num !== undefined
+              ? `Пузырик ${spec.num}`
+              : shape
+                ? `Пузырик: ${shape.name}`
+                : `Пузырик: ${c.name}`;
     const node = el(
       "button",
       {
@@ -172,13 +196,15 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
           "data-color": spec.color,
           "data-num": spec.num !== undefined ? String(spec.num) : null,
           "data-shape": spec.shape ?? null,
-          "aria-label":
-            spec.num !== undefined ? `Пузырик ${spec.num}` : shape ? `Пузырик: ${shape.name}` : `Пузырик: ${c.name}`,
+          "data-toy": level.toy ?? null,
+          "aria-label": label,
         },
         style: { "--b": c.color, "--b-soft": c.soft },
       },
       [
-        el("span", { class: "bp-bubble__film", attrs: { "aria-hidden": "true" }, style: { "--lag": `${-(bubbles.length % 7) * 0.7}s` } }),
+        level.toy
+          ? toy
+          : el("span", { class: "bp-bubble__film", attrs: { "aria-hidden": "true" }, style: { "--lag": `${-(bubbles.length % 7) * 0.7}s` } }),
         mark,
       ],
     );
@@ -271,7 +297,8 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
     b.popped = true;
     b.el.classList.add("is-popped");
     b.el.disabled = true;
-    playPop();
+    if (level.toy) playFestivePop();
+    else playPop();
     if (!calm) sparkle(b);
     popped++;
     dots.children[popped - 1]?.classList.add("is-done");
@@ -310,7 +337,7 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
   function attempt(b: Bubble): void {
     if (won || b.popped) return;
     if (level.mode === "color" && b.spec.color !== target!.id) {
-      miss(b, `Это другой цвет. Лопни ${target!.name}!`);
+      miss(b, level.toy === "bauble" ? "Это другой шарик. Лопни красный!" : `Это другой цвет. Лопни ${target!.name}!`);
       return;
     }
     if (level.mode === "shape" && b.spec.shape !== targetShape!.id) {
@@ -318,7 +345,7 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
       return;
     }
     if (level.mode === "order" && b.spec.num !== next) {
-      miss(b, `Сначала лопни ${next}!`);
+      miss(b, level.toy === "star" ? `Сначала лопни звёздочку ${next}!` : `Сначала лопни ${next}!`);
       return;
     }
     pop(b);

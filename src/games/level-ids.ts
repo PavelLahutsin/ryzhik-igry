@@ -711,7 +711,12 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "bp17",
     "bp18",
     "bp19",
-    "bp20"
+    "bp20",
+    "bp21",
+    "bp22",
+    "bp23",
+    "bp24",
+    "bp25"
   ],
   "odezhda": [
     "o1",
