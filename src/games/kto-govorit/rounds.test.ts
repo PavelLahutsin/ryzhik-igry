@@ -59,6 +59,13 @@ describe("«Кто так говорит?» — предметы", () => {
     expect(itemsOf("les").every((item) => item.svg.startsWith("<img") || item.svg.startsWith("<svg"))).toBe(true);
   });
 
+  it("внутри мира «Лес» и «Море» у каждой картинки свой звук — иначе нельзя понять, кто говорит", () => {
+    for (const world of ["les", "more"] as const) {
+      const sounds = itemsOf(world).map((item) => item.sound);
+      expect(new Set(sounds).size, world).toBe(sounds.length);
+    }
+  });
+
   it("у каждого предмета есть настоящая запись public/audio/sfx/<id>.mp3", () => {
     for (const item of Object.values(ITEMS)) {
       expect(existsSync(join(SFX_DIR, `${item.id}.mp3`)), `нет записи для ${item.id}`).toBe(true);

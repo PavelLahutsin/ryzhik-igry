@@ -244,6 +244,22 @@ describe("«Лопни пузырики» — игра на уровне", () =>
     expect(doneDots()).toBe(7);
   });
 
+  it("bp20: задание «Лопни звёздочку!», уровень проходится", async () => {
+    await openLevel(20);
+    expect(root.querySelector(".bp-task__text")?.textContent).toBe("Лопни звёздочку!");
+    const stars = (): HTMLButtonElement[] => live().filter((b) => b.getAttribute("data-shape") === "star");
+    expect(stars().length).toBeGreaterThanOrEqual(MIN_TARGET);
+    for (let i = 0; i < 6; i++) {
+      tap(stars()[0]!);
+      await vi.advanceTimersByTimeAsync(450);
+      expect(stars().length).toBeGreaterThanOrEqual(MIN_TARGET);
+    }
+    tap(stars()[0]!);
+    await winCard();
+    expect(root.querySelector(".praise__card")).not.toBeNull();
+    expect(doneDots()).toBe(7);
+  });
+
   it("bp15: задание «Лопни кружок!», чужая фигурка качается, кружки ведут к победе", async () => {
     await openLevel(15);
     expect(root.querySelector(".bp-task__text")?.textContent).toBe("Лопни кружок!");
