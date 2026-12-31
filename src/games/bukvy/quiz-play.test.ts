@@ -330,6 +330,7 @@ describe("данные «Цифры и буквы»", () => {
     expect(ABC_LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 11 }, (_, i) => `az${i + 1}`));
     expect(ABC_LEVELS.flatMap((l) => l.letters.map((x) => x.letter))).toEqual(ABC.map((x) => x.letter));
     expect(FIRST_LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 30 }, (_, i) => `fl${i + 1}`));
+    expect(FIRST_LEVELS.find((l) => l.id === "fl25")!.title).toBe("Зимние слова");
     for (const l of FIRST_LEVELS) {
       expect(l.rounds.length).toBeGreaterThanOrEqual(2);
       for (const r of l.rounds) {

@@ -110,6 +110,10 @@ beforeEach(() => {
   }));
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => fakeCtx());
   HTMLElement.prototype.scrollIntoView = function scrollIntoView() {};
+  // jsdom has no SVG path length; «Буквы» measures the tracing line on the first level.
+  const svgProto = SVGElement.prototype as SVGElement & { getTotalLength?: () => number; getPointAtLength?: (at: number) => DOMPoint };
+  svgProto.getTotalLength = () => 40;
+  svgProto.getPointAtLength = (at: number) => ({ x: at, y: 0 }) as DOMPoint;
 
   rafs = [];
   let nextRaf = 1;

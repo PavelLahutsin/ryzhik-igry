@@ -254,25 +254,10 @@ async function probe(id: string): Promise<string[]> {
   return leaks;
 }
 
-/** Games outside this branch that still leave a timer after the first level. Code is not changed here. */
-const KNOWN_LEAKS: Record<string, string> = {
-  domik: "после #/domik/dom остаётся таймер подсказки",
-  kuhnya: "после первого экрана остаётся таймер подсказки",
-};
-
 describe("утечки после первого уровня", () => {
   for (const game of games) {
-    const title = `${game.id}: play/1, ответ и уход`;
-    const known = KNOWN_LEAKS[game.id];
-    if (known) {
-      // it.fails: the leak is real, the suite stays green, the game code is untouched.
-      it.fails(`${title} (${known})`, async () => {
-        expect(await probe(game.id), game.id).toEqual([]);
-      });
-    } else {
-      it(title, async () => {
-        expect(await probe(game.id), game.id).toEqual([]);
-      });
-    }
+    it(`${game.id}: play/1, ответ и уход`, async () => {
+      expect(await probe(game.id), game.id).toEqual([]);
+    });
   }
 });
