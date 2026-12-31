@@ -85,4 +85,34 @@ describe("tipOnce", () => {
     expect(left).toBeGreaterThanOrEqual(12);
     expect(left + width).toBeLessThanOrEqual(378);
   });
+
+  it("steps aside when the bubble would cover the home «today» card", async () => {
+    const btn = document.createElement("button");
+    btn.getBoundingClientRect = () =>
+      ({ x: 300, y: 40, width: 72, height: 72, top: 40, left: 300, bottom: 112, right: 372, toJSON: () => ({}) }) as DOMRect;
+    const card = document.createElement("button");
+    card.className = "home__today-card";
+    card.getBoundingClientRect = () =>
+      ({ x: 16, y: 140, width: 358, height: 100, top: 140, left: 16, bottom: 240, right: 374, toJSON: () => ({}) }) as DOMRect;
+    document.body.append(btn, card);
+    vi.stubGlobal("innerWidth", 390);
+    vi.stubGlobal("innerHeight", 844);
+    const proto = HTMLElement.prototype;
+    const original = proto.getBoundingClientRect;
+    proto.getBoundingClientRect = function () {
+      if (this.classList.contains("tip")) {
+        return { x: 84, y: 126, width: 300, height: 112, top: 126, left: 84, bottom: 238, right: 384, toJSON: () => ({}) } as DOMRect;
+      }
+      return original.call(this);
+    };
+
+    try {
+      await show(btn);
+      const tip = document.querySelector<HTMLElement>(".tip")!;
+      expect(tip.classList.contains("tip--side")).toBe(true);
+      expect(Number.parseFloat(tip.style.left)).toBeLessThan(300);
+    } finally {
+      proto.getBoundingClientRect = original;
+    }
+  });
 });

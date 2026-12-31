@@ -653,6 +653,21 @@
   transition: transform 90ms ease, box-shadow 90ms ease;
 }
 
+.screen--parent .setting > span {
+  min-width: 0;
+  flex: 1 1 auto;
+  line-height: 1.35;
+}
+
+@media (max-width: 420px) {
+  .screen--parent .setting {
+    flex-wrap: wrap;
+  }
+  .screen--parent .setting > span {
+    flex: 1 1 100%;
+  }
+}
+
 .screen--parent .setting .btn {
   min-height: 56px;
   white-space: nowrap;

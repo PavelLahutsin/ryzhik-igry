@@ -79,7 +79,7 @@ function next(): void {
   // `.tn-note`), park it to the left of the target instead.
   const coversAsk = (): boolean => {
     const b = bubble.getBoundingClientRect();
-    for (const n of document.querySelectorAll(".fm-say, .tn-note, .lb-ask, .so-ask")) {
+    for (const n of document.querySelectorAll(".fm-say, .tn-note, .lb-ask, .so-ask, .home__today-card, .home__today-go")) {
       const q = n.getBoundingClientRect();
       if (q.width < 8 || q.height < 8) continue;
       if (b.right > q.left && b.left < q.right && b.bottom > q.top && b.top < q.bottom) return true;
