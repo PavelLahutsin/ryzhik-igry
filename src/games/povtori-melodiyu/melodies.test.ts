@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { BEAT_MS, KEYS, LEVELS, LEVEL_ID_LIST, WORLDS, playNote, type Melody } from "./melodies";
 import { LEVEL_IDS } from "../level-ids";
 
-const IDS = ["pm1", "pm2", "pm3", "pm4", "pm5", "pm6", "pm7", "pm8", "pm9", "pm10", "pm11", "pm12"];
+const IDS = [
+  "pm1", "pm2", "pm3", "pm4", "pm5", "pm6", "pm7", "pm8", "pm9", "pm10", "pm11", "pm12",
+  "pm13", "pm14", "pm15", "pm16", "pm17", "pm18", "pm19", "pm20",
+];
 
 /** The verified folk / public-domain table: notes, beats and titles must match exactly. */
 const TABLE: Record<string, Melody[]> = {
@@ -60,26 +63,81 @@ const TABLE: Record<string, Melody[]> = {
     { notes: [0, 0, 1, 2, 1, 0, 0], beats: [1, 1, 1, 1, 1.5, 0.5, 2], title: "Ода к радости (финал)" },
     { notes: [0, 0, 4, 4, 5, 5, 4], beats: [1, 1, 1, 1, 1, 1, 2], title: "Звёздочка" },
   ],
+  pm13: [
+    { notes: [2, 2, 1, 0], beats: [1, 1, 1, 2], title: "Ладушки" },
+    { notes: [2, 2, 1, 0, 2, 2, 1, 0], beats: [1, 1, 1, 1, 1, 1, 1, 2], title: "Ладушки (у бабушки)" },
+    { notes: [2, 2, 2, 2, 2, 2, 3, 3, 4], beats: [1, 1, 1, 1, 1, 1, 1, 1, 2], title: "Петушок" },
+  ],
+  pm14: [
+    { notes: [0, 0, 3, 3, 5, 5, 4], beats: [1, 1, 1, 1, 1, 1, 2], title: "Каравай" },
+    { notes: [4, 4, 1, 4, 4, 2], beats: [1, 1, 1, 1, 1, 2], title: "Каравай (вот такой вышины)" },
+    { notes: [2, 2, 1, 0, 1, 2, 2, 1, 0], beats: [1, 1, 1, 1, 1, 1, 1, 1, 2], title: "Заинька" },
+  ],
+  pm15: [
+    { notes: [2, 2, 1, 2, 3, 4], beats: [1, 1, 1, 1, 1, 2], title: "Во саду ли, в огороде" },
+    { notes: [4, 4, 4, 3, 2, 1, 1], beats: [1, 1, 1, 1, 1, 1, 2], title: "Во саду ли (девица гуляла)" },
+    { notes: [2, 2, 2, 1, 0], beats: [1, 1, 1, 1, 2], title: "Ах вы, сени" },
+  ],
+  pm16: [
+    { notes: [2, 1, 0, 1, 2, 2, 2], beats: [1, 1, 1, 1, 1, 1, 2], title: "У Мэри был барашек" },
+    { notes: [0, 0, 0, 1, 2], beats: [1, 1, 0.5, 0.5, 2], title: "Плыви, плыви, кораблик" },
+    { notes: [2, 1, 2, 3, 4], beats: [1, 1, 1, 1, 2], title: "Плыви, плыви, кораблик (дальше)" },
+  ],
+  pm17: [
+    { notes: [4, 5, 4, 3, 2, 3, 4], beats: [1, 1, 1, 1, 1, 1, 2], title: "Лондонский мост" },
+    { notes: [2, 1, 0, 2, 1, 0], beats: [1, 1, 2, 1, 1, 2], title: "Горячие булочки" },
+    { notes: [1, 1, 1, 2, 4, 4], beats: [1, 1, 2, 1, 1, 2], title: "У Мэри был барашек (дальше)" },
+  ],
+  pm18: [
+    { notes: [4, 0, 0, 1, 2, 0, 2, 2, 1], beats: [1, 1, 1, 1, 1, 1, 1, 1, 2], title: "Янки Дудл" },
+    { notes: [2, 2, 2, 2, 2, 2, 2, 4, 0], beats: [1, 1, 2, 1, 1, 2, 1, 1, 2], title: "Бубенцы звенят" },
+    { notes: [4, 0, 0, 0, 1, 2, 2], beats: [1, 1, 1, 1, 1, 1, 2], title: "Паучок" },
+  ],
+  pm19: [
+    { notes: [2, 2, 3, 4], beats: [1, 1, 1, 2], title: "Ах вы, сени (новые)" },
+    { notes: [4, 4, 3, 2, 1, 0], beats: [1, 1, 1, 1, 1, 2], title: "Ах вы, сени (решетчатые)" },
+    { notes: [4, 3, 2, 1, 0], beats: [1, 1, 1, 1, 2], title: "Во саду ли (румяное личко)" },
+  ],
+  pm20: [
+    { notes: [4, 4, 2, 3, 2, 1, 0], beats: [1, 1, 1, 1, 1, 1, 2], title: "Каравай (вот такой ширины)" },
+    { notes: [4, 4, 4, 1, 2, 2, 1], beats: [1, 1, 1, 1, 1, 1, 2], title: "На ферме" },
+    { notes: [0, 1, 2, 4, 4, 5, 4, 2, 0], beats: [1, 1, 1, 1, 1, 1, 1, 1, 2], title: "О, Сюзанна" },
+  ],
 };
 
 describe("«Повтори мелодию»: уровни и пластины", () => {
-  it("ровно 12 уровней pm1…pm12 по порядку, как в общем списке id", () => {
+  it("ровно 20 уровней pm1…pm20 по порядку, как в общем списке id", () => {
     expect(LEVELS.map((l) => l.id)).toEqual(IDS);
     expect(LEVEL_ID_LIST).toEqual(IDS);
     expect(LEVEL_IDS["povtori-melodiyu"]).toEqual(IDS);
+    expect(new Set(IDS).size).toBe(IDS.length);
   });
 
-  it("3 мира по 4 уровня, каждый уровень ссылается на существующий мир", () => {
-    expect(WORLDS.map((w) => w.id)).toEqual(["utro", "raduga", "koncert"]);
+  it("ранние уровни pm1…pm12 стоят на прежних местах", () => {
+    expect(LEVELS.slice(0, 12).map((l) => l.id)).toEqual(IDS.slice(0, 12));
+  });
+
+  it("4 мира: первые три по 4 уровня, «Песенки» — 8 новых уровней после них", () => {
+    expect(WORLDS.map((w) => w.id)).toEqual(["utro", "raduga", "koncert", "pesenki"]);
     const worldIds = new Set(WORLDS.map((w) => w.id));
     for (const level of LEVELS) expect(worldIds.has(level.world)).toBe(true);
     expect(LEVELS.filter((l) => l.world === "utro").map((l) => l.id)).toEqual(["pm1", "pm2", "pm3", "pm4"]);
     expect(LEVELS.filter((l) => l.world === "raduga").map((l) => l.id)).toEqual(["pm5", "pm6", "pm7", "pm8"]);
     expect(LEVELS.filter((l) => l.world === "koncert").map((l) => l.id)).toEqual(["pm9", "pm10", "pm11", "pm12"]);
+    expect(LEVELS.filter((l) => l.world === "pesenki").map((l) => l.id)).toEqual(["pm13", "pm14", "pm15", "pm16", "pm17", "pm18", "pm19", "pm20"]);
   });
 
-  it("число пластин: 4 в «Утре», 5 в «Радуге», 7 в «Концерте»", () => {
-    expect(LEVELS.map((l) => l.keys)).toEqual([4, 4, 4, 4, 5, 5, 5, 5, 7, 7, 7, 7]);
+  it("число пластин: 4 в «Утре», 5 в «Радуге», 7 в «Концерте» и «Песенках»", () => {
+    expect(LEVELS.map((l) => l.keys)).toEqual([4, 4, 4, 4, 5, 5, 5, 5, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7]);
+  });
+
+  it("у каждой новой мелодии pm13…pm20 есть название песенки", () => {
+    for (const level of LEVELS.filter((l) => l.world === "pesenki")) {
+      for (const melody of level.melodies) {
+        expect(melody.title, level.id).toBeTruthy();
+        expect(melody.title!.length).toBeGreaterThan(2);
+      }
+    }
   });
 
   it("в каждом уровне 2–3 мелодии, и они различны", () => {

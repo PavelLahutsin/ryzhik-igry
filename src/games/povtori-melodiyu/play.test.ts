@@ -496,10 +496,46 @@ it("prefers-reduced-motion: no flying notes, the melody is played and won as usu
   }
 });
 
+it("pm13 shows the folk-song title and seven plates", async () => {
+  const { root, stop } = await openLevel(13, LEVELS.slice(0, 12).map((l) => l.id));
+  try {
+    expect(root.querySelector(".pm-song")?.textContent).toBe("♪ «Ладушки»");
+    expect([...root.querySelectorAll(".pm-key")]).toHaveLength(7);
+    await showDone([1, 1, 1, 2]);
+    playMelody(root, [2, 2, 1, 0]);
+    expect(root.querySelector(".pm-note")?.textContent).toBe("Получилось!");
+  } finally {
+    close(root, stop);
+  }
+});
+
+it("pm20 is winnable: three titled concert tunes, then the praise card", async () => {
+  const { root, stop } = await openLevel(20, LEVELS.slice(0, 19).map((l) => l.id));
+  try {
+    const level = LEVELS[19]!;
+    expect(level.id).toBe("pm20");
+    for (const melody of level.melodies) {
+      expect(root.querySelector(".pm-song")?.textContent).toBe(`♪ «${melody.title}»`);
+      await showDone(melody.beats);
+      playMelody(root, melody.notes);
+      expect(root.querySelector(".pm-note")?.textContent).toBe("Получилось!");
+      await vi.advanceTimersByTimeAsync(1400);
+    }
+    await vi.advanceTimersByTimeAsync(900 + 700);
+    await microtasks();
+    expect(root.querySelector(".praise__card")).not.toBeNull();
+    const progress = await gameProgress("povtori-melodiyu").load();
+    expect(progress.completed).toContain("pm20");
+  } finally {
+    close(root, stop);
+  }
+});
+
 it.each([
   [1, 4, [2, 2]],
   [5, 5, [3, 2]],
   [9, 7, [4, 3]],
+  [13, 7, [4, 3]],
 ])("level %i: %i plates keep the До–Си order over two decks, low notes on the longer plates", async (level, count, sizes) => {
   const { root, stop } = await openLevel(level, LEVELS.slice(0, level - 1).map((l) => l.id));
   try {

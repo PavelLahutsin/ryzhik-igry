@@ -94,7 +94,47 @@ describe("«Кто так говорит?» — игра на уровне", () 
     expect(playObject).toHaveBeenCalledWith(target.id, target.sound, "kto");
   });
 
-  it.each([[1, 2], [3, 3], [4, 4]])("на уровне %i ровно %i карточки, все из своего мира", async (levelNumber, count) => {
+  it("новый уровень kg13 проходится: три верных ответа из лесных картинок", async () => {
+    await openLevel(13);
+    expect(LEVELS[12]!.id).toBe("kg13");
+    for (let round = 0; round < 3; round++) {
+      await vi.advanceTimersByTimeAsync(500);
+      const target = targetOf(13, round);
+      expect(itemsOf("les").map((i) => i.id)).toContain(target.id);
+      card(target.id)!.click();
+      await vi.advanceTimersByTimeAsync(1800);
+      await microtasks();
+    }
+    await vi.advanceTimersByTimeAsync(700);
+    await microtasks();
+    expect(root.querySelector(".praise__card")).not.toBeNull();
+    const progress = await gameProgress("kto-govorit").load();
+    expect(progress.completed).toContain("kg13");
+  });
+
+  it("новый уровень kg20 проходится: четыре морские картинки, три разных цели", async () => {
+    await openLevel(20);
+    expect(LEVELS[19]!.id).toBe("kg20");
+    expect(root.querySelectorAll(".kg-card")).toHaveLength(4);
+    const seen = new Set<string>();
+    for (let round = 0; round < 3; round++) {
+      await vi.advanceTimersByTimeAsync(500);
+      const target = targetOf(20, round);
+      expect(itemsOf("more").map((i) => i.id)).toContain(target.id);
+      seen.add(target.id);
+      card(target.id)!.click();
+      await vi.advanceTimersByTimeAsync(1800);
+      await microtasks();
+    }
+    expect(seen.size).toBe(3);
+    await vi.advanceTimersByTimeAsync(700);
+    await microtasks();
+    expect(root.querySelector(".praise__card")).not.toBeNull();
+    const progress = await gameProgress("kto-govorit").load();
+    expect(progress.completed).toContain("kg20");
+  });
+
+  it.each([[1, 2], [3, 3], [4, 4], [13, 2], [16, 4], [20, 4]])("на уровне %i ровно %i карточки, все из своего мира", async (levelNumber, count) => {
     await openLevel(levelNumber);
     const cards = [...root.querySelectorAll<HTMLButtonElement>(".kg-card")];
     expect(cards).toHaveLength(count);

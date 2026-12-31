@@ -11,14 +11,18 @@ import {
   LEVELS,
   LEVEL_ID_LIST,
   MIN_TARGET,
+  SHAPES,
   WORLDS,
   colorById,
   levelColors,
+  levelShapes,
   nextTask,
   playPop,
   respawn,
+  shapeById,
   startLayout,
   targetOf,
+  targetShapeOf,
   taskText,
   type BubbleLevel,
 } from "./bubbles";
@@ -31,30 +35,37 @@ beforeEach(() => {
 });
 
 describe("уровни и миры", () => {
-  it("ровно 12 уровней bp1…bp12 по порядку; списки id совпадают с level-ids", () => {
-    const expected = Array.from({ length: 12 }, (_, i) => `bp${i + 1}`);
+  it("ровно 20 уровней bp1…bp20 по порядку; списки id совпадают с level-ids", () => {
+    const expected = Array.from({ length: 20 }, (_, i) => `bp${i + 1}`);
     expect(LEVELS.map((l) => l.id)).toEqual(expected);
     expect(LEVEL_ID_LIST).toEqual(expected);
     expect(LEVEL_IDS["lopni-puzyriki"]).toEqual(expected);
+    expect(new Set(expected).size).toBe(expected.length);
     for (const [game, ids] of Object.entries(LEVEL_IDS)) {
       if (game === "lopni-puzyriki") continue;
       expect(ids.filter((id) => id.startsWith("bp"))).toEqual([]);
     }
   });
 
-  it("3 мира по 4 уровня, каждый уровень ссылается на существующий мир", () => {
-    expect(WORLDS.map((w) => w.id)).toEqual(["oblachko", "tsvet", "poryadok"]);
-    const worldIds = new Set(WORLDS.map((w) => w.id));
-    for (const level of LEVELS) expect(worldIds.has(level.world)).toBe(true);
-    for (const world of WORLDS) {
-      expect(LEVELS.filter((l) => l.world === world.id)).toHaveLength(4);
-    }
+  it("ранние уровни bp1…bp12 стоят на прежних местах", () => {
+    expect(LEVELS.slice(0, 12).map((l) => l.id)).toEqual(Array.from({ length: 12 }, (_, i) => `bp${i + 1}`));
   });
 
-  it("режимы: bp1–bp4 free, bp5–bp8 color, bp9–bp12 order", () => {
+  it("4 мира: первые три по 4 уровня, счёт продолжается, затем фигурки", () => {
+    expect(WORLDS.map((w) => w.id)).toEqual(["oblachko", "tsvet", "poryadok", "figurki"]);
+    const worldIds = new Set(WORLDS.map((w) => w.id));
+    for (const level of LEVELS) expect(worldIds.has(level.world)).toBe(true);
+    expect(LEVELS.filter((l) => l.world === "oblachko")).toHaveLength(4);
+    expect(LEVELS.filter((l) => l.world === "tsvet")).toHaveLength(4);
+    expect(LEVELS.filter((l) => l.world === "poryadok").map((l) => l.id)).toEqual(["bp9", "bp10", "bp11", "bp12", "bp13", "bp14"]);
+    expect(LEVELS.filter((l) => l.world === "figurki").map((l) => l.id)).toEqual(["bp15", "bp16", "bp17", "bp18", "bp19", "bp20"]);
+  });
+
+  it("режимы: bp1–bp4 free, bp5–bp8 color, bp9–bp14 order, bp15–bp20 shape", () => {
     expect(LEVELS.slice(0, 4).map((l) => l.mode)).toEqual(["free", "free", "free", "free"]);
     expect(LEVELS.slice(4, 8).map((l) => l.mode)).toEqual(["color", "color", "color", "color"]);
-    expect(LEVELS.slice(8, 12).map((l) => l.mode)).toEqual(["order", "order", "order", "order"]);
+    expect(LEVELS.slice(8, 14).map((l) => l.mode)).toEqual(["order", "order", "order", "order", "order", "order"]);
+    expect(LEVELS.slice(14, 20).map((l) => l.mode)).toEqual(["shape", "shape", "shape", "shape", "shape", "shape"]);
   });
 
   it("цели свободного мира: 5, 7, 9, 12", () => {
@@ -74,6 +85,24 @@ describe("уровни и миры", () => {
   it("счётный мир: max 3, 4, 5, 6 и goal равен max", () => {
     expect(LEVELS.slice(8, 12).map((l) => l.max)).toEqual([3, 4, 5, 6]);
     for (const level of LEVELS.slice(8, 12)) expect(level.goal).toBe(level.max);
+  });
+
+  it("новые счётные уровни: max 7 и 8, goal равен max, без таймера", () => {
+    expect(LEVELS.slice(12, 14).map((l) => l.max)).toEqual([7, 8]);
+    for (const level of LEVELS.slice(12, 14)) {
+      expect(level.goal).toBe(level.max);
+      expect(level).not.toHaveProperty("timer");
+    }
+  });
+
+  it("мир фигурок: цели растут мягко, targetShape есть в палитре уровня", () => {
+    expect(LEVELS.slice(14, 20).map((l) => l.shapes)).toEqual([2, 3, 3, 4, 4, 4]);
+    expect(LEVELS.slice(14, 20).map((l) => l.goal)).toEqual([4, 5, 5, 6, 6, 7]);
+    for (const level of LEVELS.slice(14, 20)) {
+      const palette = levelShapes(level).map((s) => s.id);
+      expect(palette).toContain(level.targetShape);
+      expect(targetShapeOf(level)!.id).toBe(level.targetShape);
+    }
   });
 });
 
@@ -95,6 +124,24 @@ describe("цвета", () => {
   });
 });
 
+describe("фигурки", () => {
+  it("4 фигурки с уникальными id, названиями и SVG", () => {
+    expect(SHAPES).toHaveLength(4);
+    expect(SHAPES.map((s) => s.id)).toEqual(["circle", "square", "star", "triangle"]);
+    expect(SHAPES.map((s) => s.ask)).toEqual(["кружок", "квадратик", "звёздочку", "треугольник"]);
+    expect(new Set(SHAPES.map((s) => s.id)).size).toBe(4);
+    for (const s of SHAPES) {
+      expect(s.svg).toMatch(/^<svg /);
+      expect(s.name).toBe(s.name.toLowerCase());
+    }
+  });
+
+  it("shapeById находит каждую фигурку и возвращает первую для неизвестного id", () => {
+    for (const s of SHAPES) expect(shapeById(s.id)).toBe(s);
+    expect(shapeById("net-takogo")).toBe(SHAPES[0]);
+  });
+});
+
 describe("startLayout", () => {
   it.each(seeds)("color: при seed %i ровно FIELD_BUBBLES пузырей, не меньше MIN_TARGET целевых, только палитра уровня", (seed) => {
     for (const level of LEVELS.slice(4, 8)) {
@@ -109,10 +156,24 @@ describe("startLayout", () => {
   });
 
   it.each(seeds)("order: при seed %i ровно номера 1…max без повторов", (seed) => {
-    for (const level of LEVELS.slice(8, 12)) {
+    for (const level of LEVELS.filter((l) => l.mode === "order")) {
       const specs = startLayout(level, createRng(seed));
       expect(specs.map((s) => s.num)).toEqual(Array.from({ length: level.max! }, (_, i) => i + 1));
       expect(new Set(specs.map((s) => s.num)).size).toBe(level.max);
+    }
+  });
+
+  it.each(seeds)("shape: при seed %i ровно FIELD_BUBBLES пузырей, не меньше MIN_TARGET целевых фигурок", (seed) => {
+    for (const level of LEVELS.filter((l) => l.mode === "shape")) {
+      const rand = createRng(seed);
+      const specs = startLayout(level, rand);
+      expect(specs).toHaveLength(FIELD_BUBBLES);
+      const palette = new Set(levelShapes(level).map((s) => s.id));
+      for (const spec of specs) {
+        expect(palette.has(spec.shape!)).toBe(true);
+        expect(COLORS.some((c) => c.id === spec.color)).toBe(true);
+      }
+      expect(specs.filter((s) => s.shape === level.targetShape).length).toBeGreaterThanOrEqual(MIN_TARGET);
     }
   });
 
@@ -128,7 +189,7 @@ describe("startLayout", () => {
 
 describe("respawn", () => {
   it("order: всегда null — счётные пузыри не возвращаются", () => {
-    for (const level of LEVELS.slice(8, 12)) {
+    for (const level of LEVELS.filter((l) => l.mode === "order")) {
       expect(respawn(level, { color: "red", num: 1 }, [], createRng(1))).toBeNull();
       expect(respawn(level, { color: "blue", num: 2 }, [{ color: "red", num: 3 }], createRng(9))).toBeNull();
     }
@@ -180,6 +241,32 @@ describe("respawn", () => {
       }
     }
   });
+
+  it.each(seeds)("shape: после лопанья целевой фигурки с остатком меньше MIN_TARGET возвращается целевая (seed %i)", (seed) => {
+    for (const level of LEVELS.filter((l) => l.mode === "shape")) {
+      const onScreen = [{ color: "blue", shape: level.targetShape! }];
+      const spec = respawn(level, { color: "red", shape: level.targetShape! }, onScreen, createRng(seed));
+      expect(spec?.shape).toBe(level.targetShape);
+    }
+  });
+
+  it("инвариант: уровень с фигурками всегда можно закончить — целевые фигурки не кончаются", () => {
+    for (const level of LEVELS.filter((l) => l.mode === "shape")) {
+      for (const seed of seeds.slice(0, 10)) {
+        const rand = createRng(seed);
+        const field = startLayout(level, rand);
+        for (let step = 0; step < level.goal; step++) {
+          const i = field.findIndex((s) => s.shape === level.targetShape);
+          expect(i).toBeGreaterThanOrEqual(0);
+          const [popped] = field.splice(i, 1);
+          const spec = respawn(level, popped!, field, rand);
+          expect(spec).not.toBeNull();
+          field.push(spec!);
+          expect(field).toHaveLength(FIELD_BUBBLES);
+        }
+      }
+    }
+  });
 });
 
 describe("тексты задания", () => {
@@ -194,6 +281,15 @@ describe("тексты задания", () => {
     for (const level of LEVELS.slice(0, 4)) expect(taskText(level)).toBe("Лопай пузырики!");
     expect(taskText(byId("bp9"))).toBe("Лопай по порядку: 1, 2, 3…");
     expect(taskText(byId("bp12"))).toBe("Лопай по порядку: 1, 2, 3…");
+    expect(taskText(byId("bp13"))).toBe("Лопай по порядку: 1, 2, 3…");
+  });
+
+  it("shape: «Лопни <фигурка>!» для каждого уровня фигурок", () => {
+    expect(taskText(byId("bp15"))).toBe("Лопни кружок!");
+    expect(taskText(byId("bp16"))).toBe("Лопни квадратик!");
+    expect(taskText(byId("bp17"))).toBe("Лопни звёздочку!");
+    expect(taskText(byId("bp18"))).toBe("Лопни треугольник!");
+    expect(taskText(byId("bp20"))).toBe("Лопни звёздочку!");
   });
 
   it("nextTask называет следующий номер", () => {
