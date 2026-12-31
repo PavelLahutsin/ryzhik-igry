@@ -98,6 +98,8 @@ it("tells about new levels, winter coloring and a faster home in v21", () => {
   expect(text).toContain("Повтори мелодию");
   expect(text).toContain("Раскраске");
   expect(text).toContain("ёлочку");
+  expect(text).toContain("девятнадцать новых");
+  expect(text).toContain("без сети");
   expect(text).not.toMatch(/3[DdдД]/);
   for (const word of ["молодец", "умница", "мастер", "сыщик", "сынок"]) {
     expect(text.toLowerCase()).not.toContain(word);
