@@ -70,7 +70,7 @@ export const levels: OdezhdaLevel[] = [
   { id: "o42", world: "more", title: "Лужа у калитки", weather: "rain", wear: ["rainboots"], extra: ["sunglasses", "cap"] },
   { id: "o43", world: "more", title: "Тёплый ветерок", weather: "wind", wear: ["jacket"], extra: ["panama", "sandals", "bucket"] },
   { id: "o44", world: "more", title: "Ягоды на солнышке", weather: "sun", wear: ["panama", "tshirt", "bucket"], extra: ["scarf", "mittens"] },
-  { id: "o45", world: "more", title: "Дождик и сапожки", weather: "rain", wear: ["raincoat"], extra: ["sandals", "sunglasses", "bucket"] },
+  { id: "o45", world: "more", title: "Дождик и сапожки", weather: "rain", wear: ["raincoat", "rainboots"], extra: ["sandals", "sunglasses", "bucket"] },
   { id: "o46", world: "more", title: "Шапка и варежки", weather: "snow", wear: ["hat", "mittens", "winterboots"], extra: ["cap", "tshirt"] },
 ];
 

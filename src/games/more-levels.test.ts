@@ -5,8 +5,9 @@ import { ITEMS } from "./odezhda/items";
 import { dressed } from "./odezhda/logic";
 import { levels as professii } from "./professii/data";
 import { coinsNeeded } from "./professii/logic";
-import { pictures } from "./risovalka/pictures";
+import { curriculum, pictures } from "./risovalka/pictures";
 import { loadPicture } from "./risovalka/load";
+import { levelOpen } from "../shared/progress";
 
 /** Old play/<n> routes keep the level they had on main. New ids are only appended. */
 const MAIN_TAIL = {
@@ -44,6 +45,15 @@ describe("extra levels stay after the old play routes", () => {
       expect(level.list.every((line) => level.shelf.includes(line.id)), level.id).toBe(true);
       expect(coinsNeeded(level.list), level.id).toBe(level.list.reduce((sum, line) => sum + line.n, 0));
     }
+  });
+
+  it("does not lock an already open Корзинка when the new pictures arrive", () => {
+    const basket = curriculum.findIndex((picture) => picture.id === "r119");
+    expect(basket).toBeGreaterThan(0);
+    const won = curriculum.slice(0, basket).map((picture) => picture.id);
+    expect(levelOpen(curriculum, "r119", won)).toBe(true);
+    expect(curriculum.findIndex((picture) => picture.id === "r173")).toBeGreaterThan(basket);
+    expect(pictures.findIndex((picture) => picture.id === "r119")).toBe(118);
   });
 
   it("gives each new tracing picture lines that can be finished", async () => {

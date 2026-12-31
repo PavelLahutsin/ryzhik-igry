@@ -6,7 +6,7 @@ export const shopExtra: ShopLevel[] = [
     id: "magazin-9",
     world: "shop2",
     kind: "shop",
-    title: "Яблоки для ёжика",
+    title: "Яблоки и груша",
     icon: "apple",
     voice: "v302",
     list: [
@@ -34,7 +34,7 @@ export const shopExtra: ShopLevel[] = [
     id: "magazin-11",
     world: "shop2",
     kind: "shop",
-    title: "Шарики и звёздочки",
+    title: "Шарики, звёздочки и мяч",
     icon: "balloon",
     voice: "v302",
     list: [
@@ -43,7 +43,7 @@ export const shopExtra: ShopLevel[] = [
       { id: "ball", n: 1 },
     ],
     shelf: ["star", "ball", "balloon", "kite", "car", "cup", "flower", "leaf"],
-    done: "Шарики и звёздочки уже в корзинке!",
+    done: "Шарики, звёздочки и мяч уже в корзинке!",
   },
   {
     id: "magazin-12",
@@ -77,7 +77,7 @@ export const shopExtra: ShopLevel[] = [
     id: "magazin-14",
     world: "shop2",
     kind: "shop",
-    title: "Чашки и вишенки",
+    title: "Чашки, вишенки и банан",
     icon: "cup",
     voice: "v302",
     list: [
