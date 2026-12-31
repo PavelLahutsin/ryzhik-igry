@@ -299,17 +299,41 @@ function welcome(): void {
 
 if (typeof document !== "undefined") {
   void fetchClips();
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") sound.stop();
+}
+
+let lifecycleBound = false;
+
+function onHidden(): void {
+  if (document.visibilityState === "hidden") sound.stop();
+}
+
+function onPageHide(): void {
+  sound.stop();
+}
+
+function onBackground(): void {
+  sound.stop();
+  document.querySelectorAll("audio").forEach((node) => {
+    if (node instanceof HTMLAudioElement) node.pause();
   });
-  window.addEventListener("pagehide", () => sound.stop());
-  window.addEventListener("ryzhik:background", () => {
-    sound.stop();
-    document.querySelectorAll("audio").forEach((node) => {
-      if (node instanceof HTMLAudioElement) node.pause();
-    });
-    if (ctx && ctx.state === "running") void ctx.suspend().catch(() => undefined);
-  });
+  if (ctx && ctx.state === "running") void ctx.suspend().catch(() => undefined);
+}
+
+/** Attach while a colouring screen is open, so leaving the game drops the listeners. */
+export function bindSoundLifecycle(): void {
+  if (lifecycleBound || typeof document === "undefined") return;
+  lifecycleBound = true;
+  document.addEventListener("visibilitychange", onHidden);
+  window.addEventListener("pagehide", onPageHide);
+  window.addEventListener("ryzhik:background", onBackground);
+}
+
+export function unbindSoundLifecycle(): void {
+  if (!lifecycleBound) return;
+  lifecycleBound = false;
+  document.removeEventListener("visibilitychange", onHidden);
+  window.removeEventListener("pagehide", onPageHide);
+  window.removeEventListener("ryzhik:background", onBackground);
 }
 
 export const sound = {

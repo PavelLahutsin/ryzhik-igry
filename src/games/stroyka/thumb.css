@@ -8,6 +8,17 @@
   z-index: 8;
   background: var(--bg);
 }
+/* The world strip stays under «Назад», so a child can still pick a world. */
+.screen--list > .world-chips {
+  top: var(--icon);
+  z-index: 7;
+}
+/* On a narrow phone the list bar wraps onto two rows. */
+@media (max-width: 520px) and (max-aspect-ratio: 5/4) {
+  .screen--list > .world-chips {
+    top: 150px;
+  }
+}
 
 /* The cream plate stays solid, so a doodle behind it cannot hide a letter. */
 .game--stroyka .toolbar__title {

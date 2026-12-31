@@ -356,6 +356,13 @@
     width: 52px;
     height: 52px;
   }
+  /* The first card shows Рыжик, not the small «Новое» icon: keep him short
+     so «Играть» stays whole on a sideways phone. */
+  .intro__hero {
+    width: auto;
+    height: 44px;
+    max-height: 44px;
+  }
   .intro__eyebrow {
     font-size: 13px;
   }

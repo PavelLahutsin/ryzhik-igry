@@ -79,3 +79,8 @@
   z-index: 8;
   background: var(--bg);
 }
+/* The world strip stays under «Назад», so a child can still pick a world. */
+.screen--list > .world-chips {
+  top: var(--icon);
+  z-index: 7;
+}

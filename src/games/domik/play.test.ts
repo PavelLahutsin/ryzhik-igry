@@ -450,6 +450,20 @@ describe("«Домик Рыжика» — игра на сцене", () => {
     expect(oldWorld.querySelectorAll(".dm-fx")).toHaveLength(0);
   });
 
+  it("уход сразу после первой комнаты снимает таймер подсказки", async () => {
+    localStorage.removeItem(FINDS_KEY);
+    await openList();
+    go("#/domik/dom");
+    await microtasks();
+    expect(root.querySelector(".hint")?.textContent).toContain("Жми на картинки");
+    stop!();
+    stop = undefined;
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(root.querySelector(".hint")).toBeNull();
+  });
+
   it("dispose из mount: сцена удалена, таймеры очищены, через 30 с нет активности", async () => {
     await open("dom");
     root.querySelector<HTMLElement>(".dm-prop--clock")!.click(); // отложенные «динь» и эффекты

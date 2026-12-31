@@ -237,6 +237,7 @@ describe("«По точкам» — защиты игры", () => {
 
   it("keeps «Назад» on screen when the next card is centred", () => {
     expect(css).toMatch(/\.screen--list > \.toolbar \{[\s\S]*?position: sticky/);
+    expect(css).toMatch(/\.screen--list > \.world-chips \{[\s\S]*?top: var\(--icon\)/);
   });
 
   it("кнопка «Как считать?» — мишень не ниже 56px", () => {

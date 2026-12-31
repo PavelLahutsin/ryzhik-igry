@@ -2,7 +2,7 @@ import { useStyles } from "../../shared/style";
 import { isParentUnlocked } from "./screens/gate-state";
 import { renderMenu } from "./screens/menu";
 import { navigate, startRouter, type Route } from "./router";
-import { sound } from "./sound";
+import { bindSoundLifecycle, sound, unbindSoundLifecycle } from "./sound";
 import { store } from "./storage";
 import { el } from "./ui/dom";
 import css from "./style.css?inline";
@@ -137,12 +137,14 @@ export function mount(root: HTMLElement): () => void {
   document.addEventListener("pointerdown", armAudio, { once: true });
   document.addEventListener("keydown", armAudio, { once: true });
 
+  bindSoundLifecycle();
   const stop = startRouter(render);
   return () => {
     gone = true;
     token += 1;
     document.removeEventListener("pointerdown", armAudio);
     document.removeEventListener("keydown", armAudio);
+    unbindSoundLifecycle();
     stop();
     cleanup?.();
     cleanup = null;

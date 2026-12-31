@@ -5,7 +5,7 @@ import { draggable, dropSelectedAt, pickedNode, selectPiece, unpick, type Point 
 import { gameFinds } from "../../shared/finds";
 import { goHome } from "../../shared/router";
 import { reducedMotion, useStyles } from "../../shared/style";
-import { confirmLeave, hint, svgNode, toolbar } from "../../shared/ui";
+import { confirmLeave, svgNode, toolbar } from "../../shared/ui";
 import { voiceIdFor } from "../../shared/voice-lines";
 import { centre, showDrag, showTap, whenIdle } from "../../shared/guide";
 import baseCss from "../../shared/base.css?inline";
@@ -98,11 +98,40 @@ export function mount(root: HTMLElement): () => void {
 
   const INTRO_HINT = "Положи еду на сковородку или в кастрюлю и угости гостя! Лишнее можно убрать в ведро.";
   let started = false;
+  let hintTimer = 0;
+  let hintGone = 0;
+  /** Same toast as the shared hint, but the timers die with the kitchen. */
+  function showHint(text: string, ms: number): void {
+    window.clearTimeout(hintTimer);
+    window.clearTimeout(hintGone);
+    view.querySelector(".hint")?.remove();
+    const node = el("p", { class: "hint", attrs: { role: "status" }, text });
+    view.append(node);
+    node.classList.add("is-open");
+    hintTimer = window.setTimeout(() => {
+      hintTimer = 0;
+      if (!node.isConnected) return;
+      node.classList.remove("is-open");
+      hintGone = window.setTimeout(() => {
+        hintGone = 0;
+        node.remove();
+      }, 300);
+    }, ms);
+  }
+  function clearHint(): void {
+    window.clearTimeout(hintTimer);
+    window.clearTimeout(hintGone);
+    hintTimer = 0;
+    hintGone = 0;
+  }
   /** The intro hint asks for the first move; once it is made, the hint has nothing left to say. */
   function startPlaying(): void {
     started = true;
     const node = view.querySelector(".hint");
-    if (node?.textContent === INTRO_HINT) node.remove();
+    if (node?.textContent === INTRO_HINT) {
+      clearHint();
+      node.remove();
+    }
   }
 
   const score = el("span", { class: "list__score" });
@@ -115,7 +144,7 @@ export function mount(root: HTMLElement): () => void {
     found = list.filter((id) => all.includes(id)).length;
     paintScore();
     // The child may have already put food in a tool while the list was loading.
-    if (list.length === 0 && !started) hint(view, INTRO_HINT, 4200);
+    if (list.length === 0 && !started) showHint(INTRO_HINT, 4200);
   });
 
   // ------------------------------------------------ guest
@@ -408,7 +437,7 @@ export function mount(root: HTMLElement): () => void {
       if (r === "yuck" || r === "raw") {
         later(() => {
           if (guest !== who) return;
-          hint(view, "Нажми на гостя — снова обычный вид.", 2800);
+          showHint("Нажми на гостя — снова обычный вид.", 2800);
           speak("Нажми на гостя — снова обычный вид.");
         }, 1600);
       }
@@ -455,7 +484,7 @@ export function mount(root: HTMLElement): () => void {
   const binAction = (): void => {
     audio.unlock();
     audio.play("tap");
-    hint(view, "Сюда тащи, что не нужно.", 2600);
+    showHint("Сюда тащи, что не нужно.", 2600);
     speak("Сюда тащи, что не нужно.");
   };
   const bin = el(
@@ -525,7 +554,7 @@ export function mount(root: HTMLElement): () => void {
   function put(t: ToolRun, dish: Dish): boolean {
     if (t.done && t.op !== "boil") {
       // A finished dish is still there: make room first.
-      hint(view, "Сначала забери готовое!", 1400);
+      showHint("Сначала забери готовое!", 1400);
       audio.play("miss");
       return false;
     }
@@ -755,6 +784,7 @@ export function mount(root: HTMLElement): () => void {
 
   return () => {
     scope.dispose();
+    clearHint();
     for (const t of tools) window.clearTimeout(t.timer);
     view.remove();
   };
