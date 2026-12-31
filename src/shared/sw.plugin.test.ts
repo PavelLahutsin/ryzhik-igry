@@ -340,6 +340,21 @@ describe("sw.js activate", () => {
     await s.message({ type: "warm", opened: [] });
     expect(s.calls.fetch.length).toBe(again);
   });
+
+  it("сначала качает уже открытую игру", async () => {
+    const warm = ["assets/alpha.js", "assets/beta.js"];
+    const s = runSw(
+      renderSw("testversion", ["./", "index.html"], warm, {
+        games: { alpha: ["assets/alpha.js"], beta: ["assets/beta.js"] },
+        shared: [],
+      }),
+    );
+    await s.install();
+    const before = s.calls.fetch.length;
+    await s.message({ type: "warm", opened: ["beta"] });
+    const warmed = s.calls.fetch.slice(before).filter((url) => url.includes("/assets/"));
+    expect(warmed[0]).toContain("assets/beta.js");
+  });
 });
 
 describe("sw.js fetch", () => {

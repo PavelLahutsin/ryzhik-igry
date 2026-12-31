@@ -147,11 +147,10 @@ export function collectWarm(bundle: Rollup.OutputBundle): string[] {
   const groups = collectWarmGroups(bundle);
   const warm = new Set<string>(groups.shared);
   for (const files of Object.values(groups.games)) for (const file of files) warm.add(file);
-  // Fixtures without game ids still warm every lazy chunk of the entry.
-  if (warm.size === 0) {
-    const entry = entryChunk(bundle);
-    for (const file of walkWarm(bundle, entry?.dynamicImports ?? [])) warm.add(file);
-  }
+  // Keep the full lazy graph too: a picture named only from the shell still
+  // has to be there when a game opens offline.
+  const entry = entryChunk(bundle);
+  for (const file of walkWarm(bundle, entry?.dynamicImports ?? [])) warm.add(file);
   return [...warm].sort();
 }
 

@@ -59,7 +59,8 @@ export function schedulePrefetch(connection: ConnectionHint | null = readConnect
     void loadPlayed()
       .then((played) => {
         if (!prefetchAllowed(readConnection())) return;
-        post({ type: "warm", opened: played.opened });
+        const opened = [...played.recent, ...played.opened.filter((id) => !played.recent.includes(id))];
+        post({ type: "warm", opened });
       })
       .catch(() => undefined);
   };
