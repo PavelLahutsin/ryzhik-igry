@@ -51,6 +51,34 @@
         {
           "id": "ryzhik_kacheli",
           "title": "Рыжик на качелях"
+        },
+        {
+          "id": "zima_elka",
+          "title": "Рыжик наряжает ёлочку"
+        },
+        {
+          "id": "zima_podarok",
+          "title": "Рыжик с подарком"
+        },
+        {
+          "id": "zima_snegovik_sharf",
+          "title": "Рыжик повязывает шарф снеговику"
+        },
+        {
+          "id": "zima_okno",
+          "title": "Рыжик смотрит на снег за окном"
+        },
+        {
+          "id": "zima_kakao",
+          "title": "Рыжик пьёт какао"
+        },
+        {
+          "id": "zima_konki",
+          "title": "Рыжик на коньках"
+        },
+        {
+          "id": "zima_mishka_zvezda",
+          "title": "Рыжик и Мишка вешают звезду"
         }
       ]
     },
@@ -84,6 +112,14 @@
         {
           "id": "mama_kniga",
           "title": "Мама читает Рыжику"
+        },
+        {
+          "id": "zima_mama_elka",
+          "title": "Мама и Рыжик вешают звезду на ёлку"
+        },
+        {
+          "id": "zima_papa_sanki",
+          "title": "Папа везёт Рыжика на санках"
         }
       ]
     },
