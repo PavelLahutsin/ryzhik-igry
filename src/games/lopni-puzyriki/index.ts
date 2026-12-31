@@ -109,7 +109,13 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
     { class: "bp-dots", attrs: { "aria-hidden": "true" } },
     Array.from({ length: level.goal }, () => el("i")),
   );
-  const field = el("div", { class: "bp-field", attrs: { "data-mode": level.mode } });
+  const field = el("div", {
+    class: "bp-field",
+    attrs: {
+      "data-mode": level.mode,
+      ...(level.mode === "order" && (level.max ?? 3) >= 7 ? { "data-count": String(level.max) } : {}),
+    },
+  });
   stage.append(el("div", { class: "bp-top" }, [el("p", { class: "bp-task" }, [taskLine, badge]), dots]), field);
 
   function showBadge(color: string, mark: string): void {
@@ -131,11 +137,13 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
     badge.replaceChildren(svgNode(shape.svg, "bp-badge__shape"));
   }
 
-  /** A calm grid spot for the i-th bubble (reduced motion, or the starting spread). */
+  /** A calm grid spot for the i-th bubble (reduced motion, or a crowded starting spread). */
+  const cols = level.mode === "order" && (level.max ?? 3) >= 7 ? 4 : 3;
   const spot = (i: number): { x: number; y: number } => ({
-    x: 16 + (i % 3) * 30 + (i % 2) * 6,
-    y: 12 + Math.floor(i / 3) * (level.mode === "order" && (level.max ?? 3) > 6 ? 24 : 30),
+    x: cols === 4 ? 12 + (i % 4) * 24 : 16 + (i % 3) * 30 + (i % 2) * 6,
+    y: (cols === 4 ? 28 : 22) + Math.floor(i / cols) * (cols === 4 ? 36 : 28),
   });
+  const packedStart = level.mode === "shape" || (level.mode === "order" && (level.max ?? 3) >= 7);
 
   function place(b: Bubble, t: number): void {
     // jsdom has no layout: fall back to a phone-sized field so the game still works.
@@ -274,7 +282,7 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
       removeBubble(b);
       if (won || !spec) return;
       if (calm) {
-        const slots = Array.from({ length: 9 }, (_, i) => spot(i));
+        const slots = Array.from({ length: cols === 4 ? 8 : 9 }, (_, i) => spot(i));
         const free = slots.filter(
           (pt) =>
             Math.hypot(pt.x - b.x, pt.y - b.y) > 4 &&
@@ -335,7 +343,8 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
 
   startLayout(level).forEach((spec, i) => {
     const p = spot(i);
-    makeBubble(spec, calm ? p.x : p.x + Math.random() * 8 - 4, calm ? p.y : 8 + Math.random() * 88);
+    const grid = calm || packedStart;
+    makeBubble(spec, grid ? p.x : p.x + Math.random() * 8 - 4, grid ? p.y : 8 + Math.random() * 88);
   });
   if (!calm) raf = requestAnimationFrame(tick);
   scope.add(() => cancelAnimationFrame(raf));

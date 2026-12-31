@@ -8,6 +8,10 @@
 .game--lopni-puzyriki {
   --bp-size: clamp(64px, 17vw, 96px);
 }
+.game--lopni-puzyriki .bp-field[data-count="7"],
+.game--lopni-puzyriki .bp-field[data-count="8"] {
+  --bp-size: clamp(56px, 14vw, 80px);
+}
 .game--lopni-puzyriki [data-color] {
   --deep: #e2574a;
   --mark: #7d1f16;
@@ -422,6 +426,10 @@
 @media (orientation: landscape) and (max-height: 560px) {
   .game--lopni-puzyriki {
     --bp-size: clamp(64px, 12vh, 84px);
+  }
+  .game--lopni-puzyriki .bp-field[data-count="7"],
+  .game--lopni-puzyriki .bp-field[data-count="8"] {
+    --bp-size: clamp(56px, 11vh, 72px);
   }
   .game--lopni-puzyriki .stage {
     gap: 4px;
