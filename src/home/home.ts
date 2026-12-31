@@ -10,6 +10,7 @@ import { dailyButton } from "./daily";
 import { imgArt, svgNode } from "../shared/svg";
 import { freshKey, games, type GameEntry, type Summary } from "../games/registry";
 import { loadPlayed, pickToday, type Played } from "../shared/played";
+import { pausePrefetch, schedulePrefetch } from "../shared/prefetch";
 
 let greeted = false;
 
@@ -97,6 +98,10 @@ export function renderHome(root: HTMLElement): () => void {
   // Only the fox in the header waits: the tiles below the fold stay lazy on a slow phone.
   const head = view.querySelector<HTMLElement>(".home__head") ?? view;
   const boot = bootWhenReady(head);
+  // Game files download later, in small batches, and only on a fast connection.
+  void boot.then(() => {
+    if (!gone) schedulePrefetch();
+  });
   // Ryzhik greets (when his voice is recorded): hello first, then «Выбирай игру!».
   audio.say(greeted ? "v11" : "v01");
   greeted = true;
@@ -173,6 +178,7 @@ export function renderHome(root: HTMLElement): () => void {
   return () => {
     gone = true;
     boot.stop();
+    pausePrefetch();
     clearTimeout(tipTimer);
     clearTimeout(soundTimer);
     clearTimeout(openTimer);

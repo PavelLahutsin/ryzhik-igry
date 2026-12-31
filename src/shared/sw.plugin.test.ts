@@ -35,6 +35,10 @@ describe("collectPrecache", () => {
       "index.html",
       "manifest.webmanifest",
       "favicon.svg",
+      "icon-192.png",
+      "icon-512.png",
+      "icon-512-maskable.png",
+      "apple-touch-icon.png",
       "assets/index-abc.js",
       "assets/shared-x.js",
       "assets/index.css",
@@ -73,6 +77,18 @@ describe("collectWarm", () => {
     const bundle = makeBundle();
     (bundle["assets/index-abc.js"] as { dynamicImports: string[] }).dynamicImports = ["assets/game-y.js"];
     expect(collectWarm(bundle)).toEqual(["assets/game-y.js"]);
+  });
+
+  it("кладёт в прогрев зависимости игры: соседний чанк и его картинку", () => {
+    const bundle = makeBundle();
+    (bundle["assets/index-abc.js"] as { dynamicImports: string[] }).dynamicImports = ["assets/game-y.js"];
+    (bundle["assets/game-y.js"] as { imports: string[] }).imports = ["assets/levelgame-z.js"];
+    bundle["assets/levelgame-z.js"] = chunk("assets/levelgame-z.js", 'import pic from "./scene.webp";');
+    const warm = collectWarm(bundle);
+    expect(warm).toContain("assets/game-y.js");
+    expect(warm).toContain("assets/levelgame-z.js");
+    expect(warm).toContain("assets/scene.webp");
+    expect(warm).not.toContain("assets/index-abc.js");
   });
 });
 
@@ -115,6 +131,18 @@ describe("sw plugin", () => {
     expect(emitFile).not.toHaveBeenCalled();
   });
 
+  it("в собранном sw.js у игры есть её зависимости", () => {
+    const bundle = makeBundle();
+    (bundle["assets/index-abc.js"] as { dynamicImports: string[] }).dynamicImports = ["assets/game-y.js"];
+    (bundle["assets/game-y.js"] as { imports: string[] }).imports = ["assets/levelgame-z.js"];
+    bundle["assets/levelgame-z.js"] = chunk("assets/levelgame-z.js", 'const pic = "./scene.webp";');
+    const { plugin, emitFile } = configure("production");
+    generate(plugin, emitFile, bundle);
+    const source = (emitFile.mock.calls[0][0] as { source: string }).source;
+    const warm = JSON.parse(source.match(/const WARM = (\[.*\]);/)![1]) as string[];
+    expect(warm).toEqual(expect.arrayContaining(["assets/game-y.js", "assets/levelgame-z.js", "assets/scene.webp"]));
+  });
+
   it("выпускает sw.js с версией кэша и без audio в prekache", () => {
     const { plugin, emitFile } = configure("production");
     generate(plugin, emitFile, makeBundle());
@@ -127,6 +155,8 @@ describe("sw plugin", () => {
     const precache = JSON.parse(emitted.source.match(/const PRECACHE = (\[.*\]);/)![1]) as string[];
     expect(precache).toContain("assets/index-abc.js");
     expect(precache.some((url) => url.startsWith("audio/"))).toBe(false);
+    expect(precache).toContain("icon-192.png");
+    expect(precache).toContain("icon-512-maskable.png");
     const version = cacheVersion(collectPrecache(makeBundle(), publicDir));
     expect(emitted.source).toContain(JSON.stringify(version));
   });
@@ -162,6 +192,9 @@ function runSw(source: string, opts: { online?: boolean; failUrls?: string[] } =
     }
     clone(): FakeResponse {
       return new FakeResponse(this.body, { status: this.status, statusText: this.statusText });
+    }
+    async json(): Promise<unknown> {
+      return JSON.parse(this.body);
     }
   }
 
@@ -203,7 +236,7 @@ function runSw(source: string, opts: { online?: boolean; failUrls?: string[] } =
     skipWaiting: async (): Promise<void> => void calls.skipWaiting++,
     clients: { claim: async (): Promise<void> => void calls.claim++ },
   };
-  runInNewContext(source, { self, caches, fetch: fetchMock, Response: FakeResponse, URL, console });
+  runInNewContext(source, { self, caches, fetch: fetchMock, Response: FakeResponse, URL, console, setTimeout, clearTimeout });
 
   const fire = (type: string, event: unknown): void => {
     for (const fn of handlers.get(type) ?? []) (fn as (e: unknown) => void)(event);
@@ -211,6 +244,11 @@ function runSw(source: string, opts: { online?: boolean; failUrls?: string[] } =
   const lifecycle = async (type: string): Promise<void> => {
     let pending: Promise<unknown> | undefined;
     fire(type, { waitUntil: (p: Promise<unknown>): void => void (pending = p) });
+    await pending;
+  };
+  const lifecycleMessage = async (data: unknown): Promise<void> => {
+    let pending: Promise<unknown> | undefined;
+    fire("message", { data, waitUntil: (p: Promise<unknown>): void => void (pending = p) });
     await pending;
   };
   const fetchEvent = (request: unknown): { handled: boolean; response?: Promise<unknown> } => {
@@ -235,6 +273,7 @@ function runSw(source: string, opts: { online?: boolean; failUrls?: string[] } =
     fetchEvent,
     install: () => lifecycle("install"),
     activate: () => lifecycle("activate"),
+    message: (data: unknown) => lifecycleMessage(data),
     setOnline: (value: boolean): void => void (online = value),
     FakeResponse,
   };
@@ -266,6 +305,55 @@ describe("sw.js activate", () => {
     await s.activate();
     expect(s.calls.claim).toBe(1);
     expect([...s.stores.keys()].sort()).toEqual([AUDIO, "ryzhik-igry-assets-v1", "unrelated-cache"].sort());
+  });
+
+  it("после прогрева оставляет файлы этого выпуска и прошлого, чужой хеш убирает", async () => {
+    const s = runSw(renderSw("testversion", ["./", "index.html", "assets/a.js"], ["assets/game.js", "assets/dep.js", "assets/pic.webp"]));
+    await s.install();
+    await s.activate();
+    const assets = s.stores.get("ryzhik-igry-assets-v1")!;
+    expect(assets.has(s.abs("assets/game.js"))).toBe(false);
+    await s.message({ type: "warm", opened: [] });
+    expect(assets.has(s.abs("assets/game.js"))).toBe(true);
+    expect(assets.has(s.abs("assets/dep.js"))).toBe(true);
+    expect(assets.has(s.abs("assets/pic.webp"))).toBe(true);
+    await assets.set(s.abs("assets/old-hash.js"), new s.FakeResponse("stale"));
+    await s.activate();
+    expect(assets.has(s.abs("assets/old-hash.js"))).toBe(false);
+    expect(assets.has(s.abs("assets/game.js"))).toBe(true);
+  });
+
+  it("качает игры пачками и на следующем заходе не начинает сначала", async () => {
+    const warm = ["assets/g1.js", "assets/g2.js", "assets/g3.js", "assets/g4.js", "assets/g5.js", "assets/g6.js"];
+    const s = runSw(renderSw("testversion", ["./", "index.html"], warm));
+    await s.install();
+    const before = s.calls.fetch.length;
+    const pending = s.message({ type: "warm", opened: [] });
+    for (let i = 0; i < 8; i++) await Promise.resolve();
+    const started = s.calls.fetch.length - before;
+    expect(started).toBeGreaterThan(0);
+    expect(started).toBeLessThanOrEqual(4);
+    await pending;
+    expect(s.stores.get("ryzhik-igry-assets-v1")!.has(s.abs("assets/g6.js"))).toBe(true);
+
+    const again = s.calls.fetch.length;
+    await s.message({ type: "warm", opened: [] });
+    expect(s.calls.fetch.length).toBe(again);
+  });
+
+  it("сначала качает уже открытую игру", async () => {
+    const warm = ["assets/alpha.js", "assets/beta.js"];
+    const s = runSw(
+      renderSw("testversion", ["./", "index.html"], warm, {
+        games: { alpha: ["assets/alpha.js"], beta: ["assets/beta.js"] },
+        shared: [],
+      }),
+    );
+    await s.install();
+    const before = s.calls.fetch.length;
+    await s.message({ type: "warm", opened: ["beta"] });
+    const warmed = s.calls.fetch.slice(before).filter((url) => url.includes("/assets/"));
+    expect(warmed[0]).toContain("assets/beta.js");
   });
 });
 
@@ -351,16 +439,22 @@ describe("sw.js fetch", () => {
     expect(s.fetchEvent(s.request(s.abs("other.txt"))).handled).toBe(false);
   });
 
-  it("отдаёт precached favicon.svg и manifest.webmanifest offline и не ломается при отказе cache.put", async () => {
-    const s = runSw(renderSw("testversion", ["./", "index.html", "favicon.svg", "manifest.webmanifest"]));
+  it("отдаёт precached favicon.svg, иконки и manifest.webmanifest offline и не ломается при отказе cache.put", async () => {
+    const s = runSw(renderSw("testversion", ["./", "index.html", "favicon.svg", "manifest.webmanifest", "icon-192.png", "apple-touch-icon.png"]));
     await s.install();
     s.setOnline(false);
     const fav = (await s.fetchEvent(s.request(s.abs("favicon.svg"))).response) as { status: number; body: string };
     const man = (await s.fetchEvent(s.request(s.abs("manifest.webmanifest"))).response) as { status: number; body: string };
+    const icon = (await s.fetchEvent(s.request(s.abs("icon-192.png"))).response) as { status: number; body: string };
+    const apple = (await s.fetchEvent(s.request(s.abs("apple-touch-icon.png"))).response) as { status: number; body: string };
     expect(fav.status).toBe(200);
     expect(fav.body).toContain("favicon.svg");
     expect(man.status).toBe(200);
     expect(man.body).toContain("manifest.webmanifest");
+    expect(icon.status).toBe(200);
+    expect(icon.body).toContain("icon-192.png");
+    expect(apple.status).toBe(200);
+    expect(apple.body).toContain("apple-touch-icon.png");
 
     // QuotaExceededError в cache.put не должен превращать успешный сетевой ответ в 503.
     s.setOnline(true);

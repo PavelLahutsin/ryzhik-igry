@@ -47,22 +47,110 @@ export function collectPrecache(bundle: Rollup.OutputBundle, publicDir: string):
   add("index.html", html.source);
   add("manifest.webmanifest", readFileSync(resolve(publicDir, "manifest.webmanifest")));
   add("favicon.svg", readFileSync(resolve(publicDir, "favicon.svg")));
+  for (const icon of ["icon-192.png", "icon-512.png", "icon-512-maskable.png", "apple-touch-icon.png"]) {
+    add(icon, readFileSync(resolve(publicDir, icon)));
+  }
 
   const list: PrecacheFile[] = [{ url: "./", content: html.source }];
   for (const [url, content] of [...files.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) list.push({ url, content });
   return list;
 }
 
-/** Lazy chunks the home shell opens later: games, «Как играть», album, parents. */
-export function collectWarm(bundle: Rollup.OutputBundle): string[] {
+type ChunkMeta = {
+  viteMetadata?: { importedCss?: Iterable<string>; importedAssets?: Iterable<string> };
+};
+
+const ASSET_IN_TEXT = /(?:^|["'`(=\s])((?:\.\/)?assets\/[A-Za-z0-9._-]+\.[A-Za-z0-9]+)/g;
+
+function rememberAsset(bundle: Rollup.OutputBundle, warm: Set<string>, url: string): void {
+  const file = url.replace(/^\.\//, "");
+  if (!file.startsWith("assets/") || file.startsWith("assets/audio/")) return;
+  if (bundle[file]) warm.add(file);
+}
+
+function rememberTextAssets(bundle: Rollup.OutputBundle, warm: Set<string>, text: string): void {
+  for (const match of text.matchAll(ASSET_IN_TEXT)) rememberAsset(bundle, warm, match[1]!);
+  // Vite also emits bare hashed names next to the chunk, without the assets/ folder.
+  for (const match of text.matchAll(/["']\.\/([A-Za-z0-9._-]+\.(?:webp|png|svg|css|woff2|jpg|jpeg))["']/g)) {
+    rememberAsset(bundle, warm, `assets/${match[1]}`);
+  }
+}
+
+/**
+ * Lazy screens the home shell opens later, plus every static import, nested
+ * lazy chunk, stylesheet and picture those screens need. Caching only the
+ * entry chunk left a game unable to open offline on the first visit.
+ */
+function walkWarm(bundle: Rollup.OutputBundle, roots: string[], skip: Set<string> = new Set()): string[] {
   const warm = new Set<string>();
-  for (const item of Object.values(bundle)) {
-    if (item.type !== "chunk" || !item.isEntry) continue;
-    for (const dep of item.dynamicImports ?? []) {
-      const chunk = bundle[dep];
-      if (chunk && chunk.type === "chunk") warm.add(chunk.fileName);
+  const queue = [...roots];
+  const seen = new Set<string>(skip);
+  while (queue.length) {
+    const name = queue.pop()!;
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const item = bundle[name] ?? bundle[`assets/${name.replace(/^\.\//, "")}`];
+    if (!item) continue;
+    if (item.type === "chunk") {
+      warm.add(item.fileName);
+      rememberTextAssets(bundle, warm, item.code);
+      const meta = (item as ChunkMeta).viteMetadata;
+      for (const css of meta?.importedCss ?? []) rememberAsset(bundle, warm, css);
+      for (const asset of meta?.importedAssets ?? []) rememberAsset(bundle, warm, asset);
+      for (const dep of item.imports ?? []) queue.push(dep);
+      for (const dep of item.dynamicImports ?? []) queue.push(dep);
+    } else if (item.type === "asset") {
+      warm.add(item.fileName);
+      const source = typeof item.source === "string" ? item.source : "";
+      if (item.fileName.endsWith(".css") && source) rememberTextAssets(bundle, warm, source);
     }
   }
+  return [...warm].sort();
+}
+
+function entryChunk(bundle: Rollup.OutputBundle): Rollup.OutputChunk | null {
+  for (const item of Object.values(bundle)) if (item.type === "chunk" && item.isEntry) return item;
+  return null;
+}
+
+/** Game id → the lazy chunk the menu opens. Parsed from the built entry. */
+export function gameChunkMap(bundle: Rollup.OutputBundle): Record<string, string> {
+  const entry = entryChunk(bundle);
+  const map: Record<string, string> = {};
+  if (!entry) return map;
+  for (const match of entry.code.matchAll(/id:"([^"]+)"[\s\S]{0,500}?import\("\.\/([^"]+\.js)"\)/g)) {
+    map[match[1]!] = `assets/${match[2]!}`;
+  }
+  return map;
+}
+
+export type WarmGroups = { games: Record<string, string[]>; shared: string[] };
+
+/** Each game keeps its own files, so prefetch can start with games already opened. */
+export function collectWarmGroups(bundle: Rollup.OutputBundle): WarmGroups {
+  const games: Record<string, string[]> = {};
+  const claimed = new Set<string>();
+  const entry = entryChunk(bundle);
+  // Game chunks import the shell. Following that edge would pull every other game in.
+  const skip = new Set(entry ? [entry.fileName] : []);
+  for (const [id, chunk] of Object.entries(gameChunkMap(bundle))) {
+    games[id] = walkWarm(bundle, [chunk], skip);
+    for (const file of games[id]!) claimed.add(file);
+  }
+  const gameChunks = new Set(Object.values(gameChunkMap(bundle)));
+  const sharedRoots = (entry?.dynamicImports ?? []).filter((dep) => !gameChunks.has(dep) && !gameChunks.has(`assets/${dep.replace(/^\.\//, "")}`));
+  const shared = walkWarm(bundle, sharedRoots, skip).filter((file) => !claimed.has(file));
+  return { games, shared };
+}
+
+export function collectWarm(bundle: Rollup.OutputBundle): string[] {
+  const groups = collectWarmGroups(bundle);
+  const warm = new Set<string>(groups.shared);
+  for (const files of Object.values(groups.games)) for (const file of files) warm.add(file);
+  // Keep the full lazy graph too: a picture named only from the shell still
+  // has to be there when a game opens offline.
+  const entry = entryChunk(bundle);
+  for (const file of walkWarm(bundle, entry?.dynamicImports ?? [])) warm.add(file);
   return [...warm].sort();
 }
 
@@ -79,7 +167,7 @@ export function cacheVersion(files: PrecacheFile[]): string {
 }
 
 /** The worker itself: plain classic script, no imports, no dependencies. */
-export function renderSw(version: string, precache: string[], warm: string[] = []): string {
+export function renderSw(version: string, precache: string[], warm: string[] = [], groups: WarmGroups = { games: {}, shared: warm }): string {
   return `/* Generated by sw.plugin.ts — do not edit. */
 const CACHE_VERSION = ${JSON.stringify(version)};
 const SHELL_CACHE = "ryzhik-igry-shell-" + CACHE_VERSION;
@@ -88,6 +176,9 @@ const AUDIO_CACHE = "ryzhik-igry-audio-v1";
 const AUDIO_MAX = 60;
 const PRECACHE = ${JSON.stringify(precache)};
 const WARM = ${JSON.stringify(warm)};
+const WARM_GAMES = ${JSON.stringify(groups.games)};
+const WARM_SHARED = ${JSON.stringify(groups.shared)};
+const WARM_BATCH = 4;
 const SCOPE = (self.registration && self.registration.scope) || self.location.href;
 const abs = (path) => new URL(path, SCOPE).href;
 const BASE_PATH = new URL("./", self.location.href).pathname;
@@ -111,16 +202,71 @@ async function precacheShell() {
   );
 }
 
-async function warmGames() {
+const ASSET_INDEX = "ryzhik-igry-asset-index";
+
+function hashedKeep() {
+  return [...PRECACHE, ...WARM].filter((path) => path.startsWith("assets/"));
+}
+
+let warmPaused = false;
+let warming = false;
+
+function warmOrder(opened) {
+  const seen = new Set();
+  const list = [];
+  const add = (path) => {
+    if (!path || seen.has(path)) return;
+    seen.add(path);
+    list.push(path);
+  };
+  for (const id of opened || []) for (const path of WARM_GAMES[id] || []) add(path);
+  for (const id of Object.keys(WARM_GAMES)) for (const path of WARM_GAMES[id] || []) add(path);
+  for (const path of WARM_SHARED) add(path);
+  for (const path of WARM) add(path);
+  return list;
+}
+
+async function warmGames(opened) {
+  if (warming) return;
+  warming = true;
+  warmPaused = false;
   const assets = await caches.open(ASSET_CACHE);
-  await Promise.allSettled(
-    WARM.map(async (path) => {
-      const url = abs(path);
-      if (await assets.match(url)) return;
-      const res = await fetch(url);
-      if (res.ok) await assets.put(url, res);
-    }),
-  );
+  const queue = warmOrder(opened);
+  try {
+    for (let i = 0; i < queue.length; i += WARM_BATCH) {
+      if (warmPaused) return;
+      const batch = queue.slice(i, i + WARM_BATCH);
+      await Promise.allSettled(batch.map(async (path) => {
+        if (warmPaused) return;
+        const url = abs(path);
+        if (await assets.match(url)) return;
+        const res = await fetch(url, { priority: "low" });
+        if (res.ok) await assets.put(url, res);
+      }));
+      if (i + WARM_BATCH < queue.length) await new Promise((resolve) => setTimeout(resolve, 280));
+    }
+  } finally {
+    warming = false;
+  }
+}
+
+/** Keep this release and the previous one, so an open tab can finish loading. */
+async function pruneAssets() {
+  const assets = await caches.open(ASSET_CACHE);
+  const indexUrl = abs(ASSET_INDEX);
+  let previous = [];
+  try {
+    const stored = await assets.match(indexUrl);
+    if (stored) previous = await stored.json();
+  } catch {}
+  if (!Array.isArray(previous)) previous = [];
+  const current = hashedKeep();
+  const keep = new Set([...current, ...previous].map((path) => abs(path)));
+  for (const request of await assets.keys()) {
+    if (request.url === indexUrl) continue;
+    if (!keep.has(request.url)) await assets.delete(request);
+  }
+  await assets.put(indexUrl, new Response(JSON.stringify(current), { headers: { "content-type": "application/json" } }));
 }
 
 async function removeStale() {
@@ -192,7 +338,17 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(removeStale().then(() => self.clients.claim()).then(() => warmGames()));
+  // Do not download games here: the page asks only after the home screen is idle.
+  event.waitUntil(removeStale().then(() => self.clients.claim()).then(() => pruneAssets()));
+});
+
+self.addEventListener("message", (event) => {
+  const data = event.data || {};
+  if (data.type === "warm-pause") {
+    warmPaused = true;
+    return;
+  }
+  if (data.type === "warm") event.waitUntil(warmGames(data.opened || []).then(() => pruneAssets()));
 });
 
 self.addEventListener("fetch", (event) => {
@@ -209,8 +365,15 @@ self.addEventListener("fetch", (event) => {
   if (
     url.pathname.startsWith(BASE_PATH + "assets/") ||
     url.pathname === BASE_PATH + "favicon.svg" ||
-    url.pathname === BASE_PATH + "manifest.webmanifest"
+    url.pathname === BASE_PATH + "manifest.webmanifest" ||
+    url.pathname === BASE_PATH + "icon-192.png" ||
+    url.pathname === BASE_PATH + "icon-512.png" ||
+    url.pathname === BASE_PATH + "icon-512-maskable.png" ||
+    url.pathname === BASE_PATH + "apple-touch-icon.png"
   ) {
+    // A game file the child just requested must not share the network with prefetch.
+    const warmPath = url.pathname.startsWith(BASE_PATH) ? url.pathname.slice(BASE_PATH.length) : "";
+    if (WARM.includes(warmPath)) warmPaused = true;
     event.respondWith(cacheFirst(request));
   } else if (url.pathname.startsWith(BASE_PATH + "audio/")) {
     event.respondWith(audioFirst(request));
@@ -236,7 +399,7 @@ export function sw(): Plugin {
       if (!enabled) return;
       const files = collectPrecache(bundle, publicDir);
       const version = cacheVersion(files);
-      this.emitFile({ type: "asset", fileName: "sw.js", source: renderSw(version, files.map((f) => f.url), collectWarm(bundle)) });
+      this.emitFile({ type: "asset", fileName: "sw.js", source: renderSw(version, files.map((f) => f.url), collectWarm(bundle), collectWarmGroups(bundle)) });
     },
   };
 }

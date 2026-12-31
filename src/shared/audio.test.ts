@@ -494,4 +494,13 @@ describe("stop/mute cancels waiting voices and disconnects (v17)", () => {
     audio.say("v04", { after: true });
     expect(voiceLines()).toHaveLength(2);
   });
+
+  it("leave() отключает канал игрушки, чтобы звук не доиграл на следующем экране", () => {
+    const at = made.gains.length;
+    audio.play("meow", "toy");
+    const channel = made.gains[at]!;
+    const disconnect = vi.spyOn(channel, "disconnect");
+    audio.leave();
+    expect(disconnect).toHaveBeenCalled();
+  });
 });

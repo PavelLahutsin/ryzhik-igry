@@ -150,4 +150,28 @@ describe("registerSw", () => {
     later[0]!();
     expect(reload).toHaveBeenCalledTimes(1);
   });
+
+  it("не перезагружает страницу посреди игры и ждёт возвращения в домик", () => {
+    readyState("complete");
+    window.location.hash = "#/domik/";
+    const listeners: Array<() => void> = [];
+    const reload = vi.fn();
+    registerSw(
+      prod({
+        reload,
+        location: { protocol: "https:", hostname: "pavellahutsin.github.io", hash: "#/domik/" },
+        sw: {
+          register: vi.fn(() => Promise.resolve({})),
+          controller: {},
+          addEventListener: (_type, fn) => listeners.push(fn),
+        },
+      }),
+    );
+    listeners[0]!();
+    expect(reload).not.toHaveBeenCalled();
+    window.location.hash = "#/";
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    expect(reload).toHaveBeenCalledTimes(1);
+    window.location.hash = "";
+  });
 });
