@@ -90,7 +90,7 @@ export const PLANS_EXTRA: Plan[] = [
   },
   {
     id: "b13",
-    title: "Сани с подарком",
+    title: "Тележка с подарком",
     world: "big",
     look: "copy",
     cols: 8,
@@ -114,8 +114,8 @@ export const PLANS_EXTRA: Plan[] = [
     ],
     extra: [{ kind: "brick", color: "blue", w: 2, h: 1 }, { kind: "wheel", color: "white", w: 1, h: 1 }, { kind: "brick", color: "green", w: 1, h: 1 }],
     alive: "drive",
-    intro: "Собери сани: красный кузов, жёлтый подарок и колёса.",
-    done: "Сани покатились с подарком!",
+    intro: "Собери тележку: красный кузов, жёлтый подарок и колёса.",
+    done: "Тележка покатилась с подарком!",
   },
   {
     id: "b14",

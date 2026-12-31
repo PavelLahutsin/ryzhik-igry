@@ -39,7 +39,7 @@ export const COUNT_EXTRA: CountLevel[] = [
 
 /** Extra «Где больше?» boards, still a gentle step up. */
 export const MORE_EXTRA: MoreLevel[] = [
-  M("g16", "Носочки и варежки", "less", [[8, 9], [9, 8], [7, 8], [8, 7]], ["sock", "button"], true, "Получилось!"),
+  M("g16", "Носочки и пуговицы", "less", [[8, 9], [9, 8], [7, 8], [8, 7]], ["sock", "button"], true, "Получилось!"),
   M("g17", "Конфеты на столе", "less", [[8, 9], [9, 8], [9, 10], [10, 9]], ["candy", "star"], true, "Ура!"),
   M("g18", "Ягоды зимой", "less", [[9, 10], [10, 9], [8, 9], [9, 8]], ["blueberry", "strawberry"], true, "Здорово!"),
 ];
