@@ -250,23 +250,53 @@ async function warmGames(opened) {
   }
 }
 
-/** Keep this release and the previous one, so an open tab can finish loading. */
-async function pruneAssets() {
+/**
+ * Keep this release and the previous one, so an open tab can finish loading.
+ * The first cleanup of a new worker has no index yet: files already in the
+ * cache are the previous release, and they stay until the next launch.
+ */
+async function readAssetIndex(assets) {
+  try {
+    const stored = await assets.match(abs(ASSET_INDEX));
+    if (!stored) return null;
+    const data = await stored.json();
+    if (Array.isArray(data)) return { version: "", current: data, previous: [] };
+    if (data && Array.isArray(data.current)) {
+      return {
+        version: typeof data.version === "string" ? data.version : "",
+        current: data.current,
+        previous: Array.isArray(data.previous) ? data.previous : [],
+      };
+    }
+  } catch {}
+  return null;
+}
+
+async function pruneAssets(dropPrevious) {
   const assets = await caches.open(ASSET_CACHE);
   const indexUrl = abs(ASSET_INDEX);
-  let previous = [];
-  try {
-    const stored = await assets.match(indexUrl);
-    if (stored) previous = await stored.json();
-  } catch {}
-  if (!Array.isArray(previous)) previous = [];
   const current = hashedKeep();
-  const keep = new Set([...current, ...previous].map((path) => abs(path)));
+  const stored = await readAssetIndex(assets);
+  let previous = [];
+  if (!stored || stored.version !== CACHE_VERSION) {
+    // No index from this release: whatever is already cached belongs to the
+    // tab that is still open, or to the release before this one.
+    previous = (await assets.keys()).map((request) => request.url).filter((url) => url !== indexUrl);
+  } else if (!dropPrevious) {
+    previous = stored.previous.map((path) => (path.startsWith("http") ? path : abs(path)));
+  }
+  const keep = new Set([...current.map((path) => abs(path)), ...previous]);
   for (const request of await assets.keys()) {
     if (request.url === indexUrl) continue;
     if (!keep.has(request.url)) await assets.delete(request);
   }
-  await assets.put(indexUrl, new Response(JSON.stringify(current), { headers: { "content-type": "application/json" } }));
+  const previousPaths = dropPrevious ? [] : previous.map((url) => url.startsWith("http") ? url : abs(url));
+  await assets.put(
+    indexUrl,
+    new Response(JSON.stringify({ version: CACHE_VERSION, current, previous: previousPaths }), {
+      headers: { "content-type": "application/json" },
+    }),
+  );
 }
 
 async function removeStale() {
@@ -339,7 +369,13 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   // Do not download games here: the page asks only after the home screen is idle.
-  event.waitUntil(removeStale().then(() => self.clients.claim()).then(() => pruneAssets()));
+  event.waitUntil(
+    removeStale()
+      .then(() => self.clients.claim())
+      .then(() => caches.open(ASSET_CACHE))
+      .then((assets) => readAssetIndex(assets))
+      .then((stored) => pruneAssets(Boolean(stored && stored.version === CACHE_VERSION))),
+  );
 });
 
 self.addEventListener("message", (event) => {
@@ -348,7 +384,7 @@ self.addEventListener("message", (event) => {
     warmPaused = true;
     return;
   }
-  if (data.type === "warm") event.waitUntil(warmGames(data.opened || []).then(() => pruneAssets()));
+  if (data.type === "warm") event.waitUntil(warmGames(data.opened || []).then(() => pruneAssets(false)));
 });
 
 self.addEventListener("fetch", (event) => {
