@@ -107,6 +107,10 @@
         {
           "id": "leto_ptichka",
           "title": "Рыжик и птичка"
+        },
+        {
+          "id": "leto_mishka_cvety",
+          "title": "Рыжик дарит Мишке цветок"
         }
       ]
     },
@@ -201,6 +205,38 @@
         {
           "id": "skazka_zayka_morkovka",
           "title": "Рыжик и Зайка в огороде"
+        },
+        {
+          "id": "skazka_repka",
+          "title": "Рыжик тянет репку"
+        },
+        {
+          "id": "skazka_kolobok",
+          "title": "Рыжик встречает Колобка"
+        },
+        {
+          "id": "skazka_teremok",
+          "title": "Рыжик и Зайка у теремка"
+        },
+        {
+          "id": "skazka_ryaba",
+          "title": "Рыжик и Курочка Ряба"
+        },
+        {
+          "id": "skazka_tri_medvedya",
+          "title": "Рыжик у трёх мисок"
+        },
+        {
+          "id": "skazka_korob",
+          "title": "Рыжик и медведь с коробом"
+        },
+        {
+          "id": "skazka_gusi",
+          "title": "Рыжик и добрый гусь"
+        },
+        {
+          "id": "skazka_rukavichka",
+          "title": "Рыжик в рукавичке"
         }
       ]
     },
