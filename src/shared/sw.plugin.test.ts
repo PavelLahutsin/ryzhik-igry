@@ -323,6 +323,21 @@ describe("sw.js activate", () => {
     expect(assets.has(s.abs("assets/game.js"))).toBe(true);
   });
 
+  it("первая очистка после обновления не забирает файлы открытой старой вкладки", async () => {
+    const s = runSw(renderSw("newversion", ["./", "index.html", "assets/new.js"], ["assets/game.js"]));
+    const assets = await s.caches.open("ryzhik-igry-assets-v1");
+    await assets.put(s.abs("assets/old-game.js"), new s.FakeResponse("old tab"));
+    await s.install();
+    await s.activate();
+    const stored = s.stores.get("ryzhik-igry-assets-v1")!;
+    expect(stored.has(s.abs("assets/old-game.js"))).toBe(true);
+    await s.message({ type: "warm", opened: [] });
+    expect(stored.has(s.abs("assets/old-game.js"))).toBe(true);
+    await s.activate();
+    expect(stored.has(s.abs("assets/old-game.js"))).toBe(false);
+    expect(stored.has(s.abs("assets/game.js"))).toBe(true);
+  });
+
   it("качает игры пачками и на следующем заходе не начинает сначала", async () => {
     const warm = ["assets/g1.js", "assets/g2.js", "assets/g3.js", "assets/g4.js", "assets/g5.js", "assets/g6.js"];
     const s = runSw(renderSw("testversion", ["./", "index.html"], warm));
