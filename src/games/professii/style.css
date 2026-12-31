@@ -55,3 +55,11 @@
 @media (prefers-reduced-motion: reduce) {
   .pr-card:active { transform: none; }
 }
+
+/* The list centres the next card, which can scroll «Назад» off a short screen. */
+.screen--list > .toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  background: var(--bg);
+}

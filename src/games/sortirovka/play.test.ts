@@ -314,4 +314,10 @@ describe("sortirovka cleanup", () => {
     expect(audio.play).not.toHaveBeenCalled();
     expect(root.querySelector(".so-table")).toBeNull();
   });
+
+  it("keeps «Назад» on screen when the next card is centred", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("src/games/sortirovka/style.css", "utf8");
+    expect(css).toMatch(/\.screen--list > \.toolbar \{[\s\S]*?position: sticky/);
+  });
 });

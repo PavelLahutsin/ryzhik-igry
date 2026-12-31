@@ -32,4 +32,9 @@ describe("«Картинка из наклеек»", () => {
     expect(css).toMatch(/max-height: 500px[\s\S]*\.sk-tray \{[\s\S]*overflow-y: auto/);
     expect(css).toMatch(/\.sk-side \{[^}]*overflow: hidden/);
   });
+  it("keeps the picture title whole on a narrow phone", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toMatch(/@media \(max-width: 520px\) \{[\s\S]*?\.game--stikery \.toolbar__title \{[\s\S]*?white-space: nowrap/);
+    expect(css).toMatch(/@media \(max-width: 520px\) \{[\s\S]*?\.game--stikery \.toolbar__tools \{[\s\S]*?grid-column: 1 \/ -1/);
+  });
 });

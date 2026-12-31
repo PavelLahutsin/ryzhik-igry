@@ -63,4 +63,9 @@ describe("«На какую букву?» v23", () => {
     expect(css).toMatch(/\.bq-card \{[\s\S]*min-height: 56px/);
     expect(css).toContain(".bq-card:focus-visible");
   });
+  it("keeps «Назад» on screen when the next card is centred", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toMatch(/\.screen--list > \.toolbar \{[\s\S]*?position: sticky/);
+  });
 });

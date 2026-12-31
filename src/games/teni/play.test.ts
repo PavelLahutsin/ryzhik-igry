@@ -371,4 +371,10 @@ describe("teni keyboard play", () => {
     expect(item("apple").classList.contains("is-placed")).toBe(false);
     expect(root.querySelector(".hint")?.textContent).toBe("Это не тень: яблоко. Попробуй другую!");
   });
+
+  it("keeps «Назад» on screen when the next card is centred", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("src/games/teni/style.css", "utf8");
+    expect(css).toMatch(/\.screen--list > \.toolbar \{[\s\S]*?position: sticky/);
+  });
 });

@@ -200,3 +200,11 @@
   .game--bukvy .level-card__foot { padding: 6px 8px 0; }
   .game--bukvy .level-card { padding-bottom: 6px; }
 }
+
+/* The list centres the next card, which can scroll «Назад» off a short screen. */
+.screen--list > .toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  background: var(--bg);
+}

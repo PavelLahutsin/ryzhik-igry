@@ -130,6 +130,12 @@ describe("список картинок", () => {
     expect(window.location.hash).toBe("#/tajnaya-kartinka/game/ryzhik-stoit");
   });
 
+  it("keeps «Назад» on screen when the next card is centred", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("src/games/tajnaya-kartinka/levels.css", "utf8");
+    expect(css).toMatch(/\.screen--list > \.toolbar \{[\s\S]*?position: sticky/);
+  });
+
   it("пройденный уровень показывает звёзды и открывает следующий", async () => {
     seedProgress(["ryzhik-stoit"], { "ryzhik-stoit": 2 });
     stop = renderLevels(root);

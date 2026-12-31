@@ -42,6 +42,11 @@ it("draws hills and a tree for every weather", () => {
   }
 });
 
+it("keeps «Назад» on screen when the next card is centred", () => {
+  const css = readFileSync("src/games/odezhda/style.css", "utf8");
+  expect(css).toMatch(/\.screen--list > \.toolbar \{[\s\S]*?position: sticky/);
+});
+
 it("the tray is not a scroll box: it would cut off the thing in the hand", () => {
   const css = readFileSync("src/games/odezhda/style.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const rules = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter((m) => /\.od-tray\s*$/.test(m[1]!.trim()));

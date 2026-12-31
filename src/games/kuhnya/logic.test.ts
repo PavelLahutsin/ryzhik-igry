@@ -51,6 +51,11 @@ describe("kuhnya", () => {
     expect(css).toContain("grid-template-columns: repeat(3, 56px)");
     expect(css).toMatch(/\.kt-picker__btn \{ width: 56px; height: 56px; \}/);
   });
+  it("keeps the first hint off the food", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toMatch(/\.game--kuhnya > \.hint \{[\s\S]*?top: 44%/);
+    expect(css).toMatch(/@media \(min-aspect-ratio: 5\/4\) \{[\s\S]*?\.game--kuhnya > \.hint \{[\s\S]*?bottom: 22%/);
+  });
   it("keeps the kitchen title readable on a narrow phone", () => {
     const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
     expect(css).toMatch(/@media \(max-width: 520px\) \{[\s\S]*?\.game--kuhnya \.toolbar__title \{[\s\S]*?overflow: visible/);
