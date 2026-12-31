@@ -22,6 +22,7 @@ import { audio } from "./shared/audio";
 import { dragFeedback } from "./shared/drag";
 import { clearTips } from "./shared/tips";
 import { registerSw } from "./shared/sw";
+import { pausePrefetch } from "./shared/prefetch";
 // Shell stylesheets are real files, not strings inside the startup chunk.
 // Games keep their own `?inline` copies and call useStyles() unchanged.
 import baseCssUrl from "./shared/base.css?url";
@@ -72,6 +73,7 @@ function onHash(): void {
   current?.cleanup?.();
   howTo?.closeHowTo();
   clearTips();
+  pausePrefetch();
   audio.leave();
   document.body.classList.remove("is-tutorial");
   root.replaceChildren();

@@ -8,7 +8,7 @@ import { isCapacitorNative } from "./platform/capacitor";
 export type SwEnv = {
   prod?: boolean;
   base?: string;
-  location?: { protocol: string; hostname: string };
+  location?: { protocol: string; hostname: string; hash?: string };
   /** null simulates a browser without serviceWorker support. */
   sw?: {
     register: (url: string, options?: { scope?: string }) => Promise<unknown>;
@@ -53,11 +53,22 @@ export function registerSw(env: SwEnv = {}): void {
       // old hashed chunks are not requested after the previous shell is gone.
       const hadController = Boolean(r.sw!.controller);
       let refreshing = false;
-      r.sw!.addEventListener?.("controllerchange", () => {
+      const onHome = (): boolean => {
+        const hash = typeof window === "undefined" ? (r.location.hash ?? "") : window.location.hash;
+        return hash === "" || hash === "#" || hash === "#/";
+      };
+      const reloadWhenHome = (): void => {
         if (!hadController || refreshing) return;
+        // A child in the middle of a game keeps playing. Reload on the way home.
+        if (!onHome()) {
+          window.addEventListener("hashchange", reloadWhenHome);
+          return;
+        }
         refreshing = true;
+        window.removeEventListener("hashchange", reloadWhenHome);
         r.reload();
-      });
+      };
+      r.sw!.addEventListener?.("controllerchange", reloadWhenHome);
       void r.sw!.register(`${r.base}sw.js`, { scope: r.base }).catch(() => {});
     } catch {
       /* Registration must never break the app. */

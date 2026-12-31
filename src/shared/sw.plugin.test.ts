@@ -236,7 +236,7 @@ function runSw(source: string, opts: { online?: boolean; failUrls?: string[] } =
     skipWaiting: async (): Promise<void> => void calls.skipWaiting++,
     clients: { claim: async (): Promise<void> => void calls.claim++ },
   };
-  runInNewContext(source, { self, caches, fetch: fetchMock, Response: FakeResponse, URL, console });
+  runInNewContext(source, { self, caches, fetch: fetchMock, Response: FakeResponse, URL, console, setTimeout, clearTimeout });
 
   const fire = (type: string, event: unknown): void => {
     for (const fn of handlers.get(type) ?? []) (fn as (e: unknown) => void)(event);
@@ -244,6 +244,11 @@ function runSw(source: string, opts: { online?: boolean; failUrls?: string[] } =
   const lifecycle = async (type: string): Promise<void> => {
     let pending: Promise<unknown> | undefined;
     fire(type, { waitUntil: (p: Promise<unknown>): void => void (pending = p) });
+    await pending;
+  };
+  const lifecycleMessage = async (data: unknown): Promise<void> => {
+    let pending: Promise<unknown> | undefined;
+    fire("message", { data, waitUntil: (p: Promise<unknown>): void => void (pending = p) });
     await pending;
   };
   const fetchEvent = (request: unknown): { handled: boolean; response?: Promise<unknown> } => {
@@ -268,6 +273,7 @@ function runSw(source: string, opts: { online?: boolean; failUrls?: string[] } =
     fetchEvent,
     install: () => lifecycle("install"),
     activate: () => lifecycle("activate"),
+    message: (data: unknown) => lifecycleMessage(data),
     setOnline: (value: boolean): void => void (online = value),
     FakeResponse,
   };
@@ -306,6 +312,8 @@ describe("sw.js activate", () => {
     await s.install();
     await s.activate();
     const assets = s.stores.get("ryzhik-igry-assets-v1")!;
+    expect(assets.has(s.abs("assets/game.js"))).toBe(false);
+    await s.message({ type: "warm", opened: [] });
     expect(assets.has(s.abs("assets/game.js"))).toBe(true);
     expect(assets.has(s.abs("assets/dep.js"))).toBe(true);
     expect(assets.has(s.abs("assets/pic.webp"))).toBe(true);
@@ -313,6 +321,24 @@ describe("sw.js activate", () => {
     await s.activate();
     expect(assets.has(s.abs("assets/old-hash.js"))).toBe(false);
     expect(assets.has(s.abs("assets/game.js"))).toBe(true);
+  });
+
+  it("качает игры пачками и на следующем заходе не начинает сначала", async () => {
+    const warm = ["assets/g1.js", "assets/g2.js", "assets/g3.js", "assets/g4.js", "assets/g5.js", "assets/g6.js"];
+    const s = runSw(renderSw("testversion", ["./", "index.html"], warm));
+    await s.install();
+    const before = s.calls.fetch.length;
+    const pending = s.message({ type: "warm", opened: [] });
+    for (let i = 0; i < 8; i++) await Promise.resolve();
+    const started = s.calls.fetch.length - before;
+    expect(started).toBeGreaterThan(0);
+    expect(started).toBeLessThanOrEqual(4);
+    await pending;
+    expect(s.stores.get("ryzhik-igry-assets-v1")!.has(s.abs("assets/g6.js"))).toBe(true);
+
+    const again = s.calls.fetch.length;
+    await s.message({ type: "warm", opened: [] });
+    expect(s.calls.fetch.length).toBe(again);
   });
 });
 
