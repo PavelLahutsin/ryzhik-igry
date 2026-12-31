@@ -28,7 +28,7 @@ it("starts four distinct jobs without progress and backs out one screen at a tim
       expect(root.querySelector(".pr-guide__text")?.textContent).toBe(VOICE_LINES[voice]);
       expect(audio.say).toHaveBeenCalledWith(voice, { after: true });
       root.querySelector<HTMLButtonElement>('[aria-label="Назад"]')!.click();
-      await vi.waitFor(() => expect(root.querySelectorAll(".pr-card")).toHaveLength(4));
+      await vi.waitFor(() => expect(root.querySelectorAll(".pr-card")).toHaveLength(5));
       expect(location.hash).toBe("#/professii/");
     }
     root.querySelector<HTMLButtonElement>('[aria-label="Все игры"]')!.click();

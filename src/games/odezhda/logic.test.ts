@@ -28,7 +28,9 @@ describe("odezhda", () => {
     expect([starsFor(0).stars, starsFor(2).stars, starsFor(5).stars, starsFor(5, 2).stars]).toEqual([3, 2, 2, 1]);
   });
   it("has 40 levels with at most 8 things in the tray", () => {
-    expect(levels).toHaveLength(40);
+    expect(levels).toHaveLength(46);
+    expect(levels.slice(0, 40).map((l) => l.id)).toEqual(["o1", "o2", "o3", "o4", "o5", "o7", "o8", "o9", "o6", "o10", "o11", "o12", "o13", "o14", "o15", "o16", "o17", "o18", "o19", "o20", "o21", "o22", "o23", "o24", "o25", "o26", "o27", "o28", "o29", "o30", "o31", "o32", "o33", "o34", "o35", "o36", "o37", "o38", "o39", "o40"]);
+    expect(levels.slice(40).every((l) => l.wear.length > 0 && l.wear.every((id) => ITEMS[id]))).toBe(true);
     // v23: titles differ, and no level repeats another (same things to wear and the same extras)
     expect(new Set(levels.map((l) => l.title)).size).toBe(levels.length);
     const sig = levels.map((l) => `${l.weather}|${[...l.wear].sort()}|${[...l.extra].sort()}`);

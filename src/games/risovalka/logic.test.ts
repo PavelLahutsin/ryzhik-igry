@@ -44,9 +44,10 @@ describe("risovalka", () => {
     expect(starsFor(7, 2).stars).toBe(1);
     expect(numberWord(3)).toBe("Три");
   });
-  it("has 172 pictures, old ids first so progress keeps working (v17: r31–r51, v18: r52–r62, v20: r63–r100, v22: r101–r160, v23: r161–r172 added at the end)", () => {
-    expect(levels).toHaveLength(172);
-    expect(levels.map((l) => l.id)).toEqual(Array.from({ length: 172 }, (_, i) => `r${i + 1}`));
+  it("has 178 pictures, old ids first so progress keeps working (v17: r31–r51, v18: r52–r62, v20: r63–r100, v22: r101–r160, v23: r161–r172, then r173–r178)", () => {
+    expect(levels).toHaveLength(178);
+    expect(levels.map((l) => l.id)).toEqual(Array.from({ length: 178 }, (_, i) => `r${i + 1}`));
+    expect(levels.slice(0, 172).map((l) => l.id)).toEqual(Array.from({ length: 172 }, (_, i) => `r${i + 1}`));
     expect(new Set(levels.map((l) => l.title)).size).toBe(levels.length);
     for (const l of levels) {
       expect(l.strokes.length).toBeGreaterThan(0);

@@ -30,9 +30,9 @@ describe("lightweight metadata", () => {
   });
 
   it("has unique ids r1…r172 in order, each in a known world", () => {
-    expect(pictures).toHaveLength(172);
-    expect(new Set(pictures.map((p) => p.id)).size).toBe(172);
-    expect(pictures.map((p) => p.id)).toEqual(Array.from({ length: 172 }, (_, i) => `r${i + 1}`));
+    expect(pictures).toHaveLength(178);
+    expect(new Set(pictures.map((p) => p.id)).size).toBe(178);
+    expect(pictures.map((p) => p.id)).toEqual(Array.from({ length: 178 }, (_, i) => `r${i + 1}`));
     const worldIds = new Set(worlds.map((w) => w.id));
     for (const p of pictures) expect(worldIds.has(p.world!), p.id).toBe(true);
   });
@@ -49,7 +49,7 @@ describe("lightweight metadata", () => {
     // Pack n holds exactly its 12-id slice (the last one is shorter).
     packs.forEach((pack, i) => {
       const from = i * 12 + 1;
-      const to = Math.min(172, from + 11);
+      const to = Math.min(178, from + 11);
       const expected = Array.from({ length: to - from + 1 }, (_, k) => `r${from + k}`);
       expect(Object.keys(pack), `pack ${i + 1}`).toEqual(expected);
     });
@@ -67,8 +67,8 @@ describe("lightweight metadata", () => {
 
 describe("curriculum order without loading packs", () => {
   it("contains every level exactly once, world by world in the documented order", () => {
-    expect(curriculum).toHaveLength(172);
-    expect(new Set(curriculum.map((p) => p.id)).size).toBe(172);
+    expect(curriculum).toHaveLength(178);
+    expect(new Set(curriculum.map((p) => p.id)).size).toBe(178);
     expect(new Set(curriculum)).toEqual(new Set(levels));
     expect([...new Set(curriculum.map((p) => p.world))]).toEqual(worlds.map((w) => w.id));
   });

@@ -66,6 +66,12 @@ export const levels: OdezhdaLevel[] = [
   { id: "o38", world: "more", title: "Ёлочка в снегу", weather: "snow", wear: ["hat", "scarf", "jacket", "mittens", "winterboots"], extra: ["tshirt", "sandals", "bucket"] },
   { id: "o39", world: "more", title: "Вертушка у берёзы", weather: "wind", wear: ["hat", "scarf", "jacket"], extra: ["rainboots", "bucket"] },
   { id: "o40", world: "more", title: "Жёлтая ракушка", weather: "sun", wear: ["cap", "sunglasses", "tshirt", "bucket"], extra: ["hat", "mittens"] },
+  { id: "o41", world: "more", title: "Снежок у крыльца", weather: "snow", wear: ["hat", "scarf", "mittens"], extra: ["sandals", "bucket"] },
+  { id: "o42", world: "more", title: "Лужа у калитки", weather: "rain", wear: ["rainboots"], extra: ["sunglasses", "cap"] },
+  { id: "o43", world: "more", title: "Тёплый ветерок", weather: "wind", wear: ["jacket"], extra: ["panama", "sandals", "bucket"] },
+  { id: "o44", world: "more", title: "Ягоды на солнышке", weather: "sun", wear: ["panama", "tshirt", "bucket"], extra: ["scarf", "mittens"] },
+  { id: "o45", world: "more", title: "Дождик и сапожки", weather: "rain", wear: ["raincoat"], extra: ["sandals", "sunglasses", "bucket"] },
+  { id: "o46", world: "more", title: "Шапка и варежки", weather: "snow", wear: ["hat", "mittens", "winterboots"], extra: ["cap", "tshirt"] },
 ];
 
 /** A thing for the hint lamp: one Ryzhik still needs. */
