@@ -47,20 +47,66 @@ export function collectPrecache(bundle: Rollup.OutputBundle, publicDir: string):
   add("index.html", html.source);
   add("manifest.webmanifest", readFileSync(resolve(publicDir, "manifest.webmanifest")));
   add("favicon.svg", readFileSync(resolve(publicDir, "favicon.svg")));
+  for (const icon of ["icon-192.png", "icon-512.png", "icon-512-maskable.png", "apple-touch-icon.png"]) {
+    add(icon, readFileSync(resolve(publicDir, icon)));
+  }
 
   const list: PrecacheFile[] = [{ url: "./", content: html.source }];
   for (const [url, content] of [...files.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) list.push({ url, content });
   return list;
 }
 
-/** Lazy chunks the home shell opens later: games, «Как играть», album, parents. */
+type ChunkMeta = {
+  viteMetadata?: { importedCss?: Iterable<string>; importedAssets?: Iterable<string> };
+};
+
+const ASSET_IN_TEXT = /(?:^|["'`(=\s])((?:\.\/)?assets\/[A-Za-z0-9._-]+\.[A-Za-z0-9]+)/g;
+
+function rememberAsset(bundle: Rollup.OutputBundle, warm: Set<string>, url: string): void {
+  const file = url.replace(/^\.\//, "");
+  if (!file.startsWith("assets/") || file.startsWith("assets/audio/")) return;
+  if (bundle[file]) warm.add(file);
+}
+
+function rememberTextAssets(bundle: Rollup.OutputBundle, warm: Set<string>, text: string): void {
+  for (const match of text.matchAll(ASSET_IN_TEXT)) rememberAsset(bundle, warm, match[1]!);
+  // Vite also emits bare hashed names next to the chunk, without the assets/ folder.
+  for (const match of text.matchAll(/["']\.\/([A-Za-z0-9._-]+\.(?:webp|png|svg|css|woff2|jpg|jpeg))["']/g)) {
+    rememberAsset(bundle, warm, `assets/${match[1]}`);
+  }
+}
+
+/**
+ * Lazy screens the home shell opens later, plus every static import, nested
+ * lazy chunk, stylesheet and picture those screens need. Caching only the
+ * entry chunk left a game unable to open offline on the first visit.
+ */
 export function collectWarm(bundle: Rollup.OutputBundle): string[] {
   const warm = new Set<string>();
+  const queue: string[] = [];
+  const seen = new Set<string>();
   for (const item of Object.values(bundle)) {
     if (item.type !== "chunk" || !item.isEntry) continue;
-    for (const dep of item.dynamicImports ?? []) {
-      const chunk = bundle[dep];
-      if (chunk && chunk.type === "chunk") warm.add(chunk.fileName);
+    for (const dep of item.dynamicImports ?? []) queue.push(dep);
+  }
+  while (queue.length) {
+    const name = queue.pop()!;
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const item = bundle[name];
+    if (!item) continue;
+    if (item.type === "chunk") {
+      warm.add(item.fileName);
+      rememberTextAssets(bundle, warm, item.code);
+      const meta = (item as ChunkMeta).viteMetadata;
+      for (const css of meta?.importedCss ?? []) rememberAsset(bundle, warm, css);
+      for (const asset of meta?.importedAssets ?? []) rememberAsset(bundle, warm, asset);
+      for (const dep of item.imports ?? []) queue.push(dep);
+      for (const dep of item.dynamicImports ?? []) queue.push(dep);
+    } else if (item.type === "asset") {
+      warm.add(item.fileName);
+      const source = typeof item.source === "string" ? item.source : "";
+      if (item.fileName.endsWith(".css") && source) rememberTextAssets(bundle, warm, source);
     }
   }
   return [...warm].sort();
@@ -111,6 +157,12 @@ async function precacheShell() {
   );
 }
 
+const ASSET_INDEX = "ryzhik-igry-asset-index";
+
+function hashedKeep() {
+  return [...PRECACHE, ...WARM].filter((path) => path.startsWith("assets/"));
+}
+
 async function warmGames() {
   const assets = await caches.open(ASSET_CACHE);
   await Promise.allSettled(
@@ -121,6 +173,25 @@ async function warmGames() {
       if (res.ok) await assets.put(url, res);
     }),
   );
+}
+
+/** Keep this release and the previous one, so an open tab can finish loading. */
+async function pruneAssets() {
+  const assets = await caches.open(ASSET_CACHE);
+  const indexUrl = abs(ASSET_INDEX);
+  let previous = [];
+  try {
+    const stored = await assets.match(indexUrl);
+    if (stored) previous = await stored.json();
+  } catch {}
+  if (!Array.isArray(previous)) previous = [];
+  const current = hashedKeep();
+  const keep = new Set([...current, ...previous].map((path) => abs(path)));
+  for (const request of await assets.keys()) {
+    if (request.url === indexUrl) continue;
+    if (!keep.has(request.url)) await assets.delete(request);
+  }
+  await assets.put(indexUrl, new Response(JSON.stringify(current), { headers: { "content-type": "application/json" } }));
 }
 
 async function removeStale() {
@@ -192,7 +263,7 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(removeStale().then(() => self.clients.claim()).then(() => warmGames()));
+  event.waitUntil(removeStale().then(() => self.clients.claim()).then(() => warmGames()).then(() => pruneAssets()));
 });
 
 self.addEventListener("fetch", (event) => {
@@ -209,7 +280,11 @@ self.addEventListener("fetch", (event) => {
   if (
     url.pathname.startsWith(BASE_PATH + "assets/") ||
     url.pathname === BASE_PATH + "favicon.svg" ||
-    url.pathname === BASE_PATH + "manifest.webmanifest"
+    url.pathname === BASE_PATH + "manifest.webmanifest" ||
+    url.pathname === BASE_PATH + "icon-192.png" ||
+    url.pathname === BASE_PATH + "icon-512.png" ||
+    url.pathname === BASE_PATH + "icon-512-maskable.png" ||
+    url.pathname === BASE_PATH + "apple-touch-icon.png"
   ) {
     event.respondWith(cacheFirst(request));
   } else if (url.pathname.startsWith(BASE_PATH + "audio/")) {

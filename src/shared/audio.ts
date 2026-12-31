@@ -235,22 +235,26 @@ const voiceBuffers = new Map<string, Promise<AudioBuffer>>();
 
 function voiceBuffer(c: AudioContext, url: string): Promise<AudioBuffer> {
   let p = voiceBuffers.get(url);
-  if (!p) {
-    p = fetch(url)
-      .then((r) => {
-        if (!r.ok) throw new Error(String(r.status));
-        return r.arrayBuffer();
-      })
-      .then((data) => new Promise<AudioBuffer>((ok, fail) => void c.decodeAudioData(data, ok, fail)));
-    p.catch(() => voiceBuffers.delete(url));
+  if (p) {
+    // Touch: a clip heard again stays, the unused one leaves first.
+    voiceBuffers.delete(url);
     voiceBuffers.set(url, p);
-    // Decoded clips stay for the session; a long visit must not keep every
-    // animal and letter in memory. Oldest entries leave first.
-    while (voiceBuffers.size > 32) {
-      const oldest = voiceBuffers.keys().next().value;
-      if (oldest === undefined || oldest === url) break;
-      voiceBuffers.delete(oldest);
-    }
+    return p;
+  }
+  p = fetch(url)
+    .then((r) => {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.arrayBuffer();
+    })
+    .then((data) => new Promise<AudioBuffer>((ok, fail) => void c.decodeAudioData(data, ok, fail)));
+  p.catch(() => voiceBuffers.delete(url));
+  voiceBuffers.set(url, p);
+  // Decoded clips stay for the session; a long visit must not keep every
+  // animal and letter in memory. The least recently heard clip leaves first.
+  while (voiceBuffers.size > 32) {
+    const oldest = voiceBuffers.keys().next().value;
+    if (oldest === undefined || oldest === url) break;
+    voiceBuffers.delete(oldest);
   }
   return p;
 }
@@ -424,10 +428,25 @@ function clearDisconnectTimers(): void {
 let missVoiceTimer: ReturnType<typeof setTimeout> | null = null;
 /** The win jingle media element, stopped when the child leaves the screen. */
 let jingleEl: HTMLAudioElement | null = null;
+let jingleToken = 0;
 function stopJingle(): void {
+  jingleToken++;
   if (!jingleEl) return;
   jingleEl.pause();
   jingleEl = null;
+}
+
+/** Toy, animal and xylophone channels must not keep ringing on the next screen. */
+function stopChannels(): void {
+  clearDisconnectTimers();
+  for (const gain of channels.values()) {
+    try {
+      gain.disconnect();
+    } catch {
+      // Already disconnected.
+    }
+  }
+  channels.clear();
 }
 
 let queued: string | null = null;
@@ -510,6 +529,7 @@ export const audio = {
   leave(): void {
     stopVoice();
     stopJingle();
+    stopChannels();
     pendingSay = null;
   },
   get theme(): string {
@@ -582,10 +602,17 @@ export const audio = {
       const jingle = fileUrl("music", WIN_JINGLE);
       if (fileKnown(jingle)) {
         stopJingle();
+        const mine = jingleToken;
         const a = new Audio(jingle);
         a.volume = 0.6;
         jingleEl = a;
-        void a.play().catch(() => {});
+        void a.play().then(
+          () => {
+            // leave() can land before play() starts; a late start must stay silent.
+            if (mine !== jingleToken) a.pause();
+          },
+          () => undefined,
+        );
         return;
       }
       // Every game has its own short tune.
