@@ -531,6 +531,28 @@ it("pm20 is winnable: three titled concert tunes, then the praise card", async (
   }
 });
 
+it("pm25 is winnable: three titled New Year tunes, then the praise card", async () => {
+  const { root, stop } = await openLevel(25, LEVELS.slice(0, 24).map((l) => l.id));
+  try {
+    const level = LEVELS[24]!;
+    expect(level.id).toBe("pm25");
+    for (const melody of level.melodies) {
+      expect(root.querySelector(".pm-song")?.textContent).toBe(`♪ «${melody.title}»`);
+      await showDone(melody.beats);
+      playMelody(root, melody.notes);
+      expect(root.querySelector(".pm-note")?.textContent).toBe("Получилось!");
+      await vi.advanceTimersByTimeAsync(1400);
+    }
+    await vi.advanceTimersByTimeAsync(900 + 700);
+    await microtasks();
+    expect(root.querySelector(".praise__card")).not.toBeNull();
+    const progress = await gameProgress("povtori-melodiyu").load();
+    expect(progress.completed).toContain("pm25");
+  } finally {
+    close(root, stop);
+  }
+});
+
 it.each([
   [1, 4, [2, 2]],
   [5, 5, [3, 2]],

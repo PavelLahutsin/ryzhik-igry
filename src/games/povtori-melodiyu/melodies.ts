@@ -34,6 +34,7 @@ export const WORLDS: World[] = [
   { id: "raduga", title: "Радуга", color: "#8ecae6", prompt: "Пять пластин — мелодии длиннее" },
   { id: "koncert", title: "Концерт", color: "#9b8cf0", prompt: "Все семь нот — настоящий концерт" },
   { id: "pesenki", title: "Песенки", color: "#7cc46a", prompt: "Знакомые народные песенки на семи пластинах" },
+  { id: "novogodnie", title: "Новогодние песенки", color: "#6aa7c9", prompt: "Ёлочка, колядки и зимние песенки" },
 ];
 
 /** A tune: plate indices (0 = До) and their lengths in beats (1 = quarter, 0.5 = eighth, 2 = half). */
@@ -187,6 +188,52 @@ export const LEVELS: MelodyLevel[] = [
       m([4, 4, 2, 3, 2, 1, 0], [1, 1, 1, 1, 1, 1, 2], "Каравай (вот такой ширины)"),
       m([4, 4, 4, 1, 2, 2, 1], [1, 1, 1, 1, 1, 1, 2], "На ферме"),
       m([0, 1, 2, 4, 4, 5, 4, 2, 0], [1, 1, 1, 1, 1, 1, 1, 1, 2], "О, Сюзанна"),
+    ],
+  },
+  // New Year tunes. Melody only: no lyric lines. Death years checked for life+70 in Russia and Belarus.
+  {
+    id: "pm21", title: "Ёлочка", world: "novogodnie", keys: 7,
+    melodies: [
+      // Leonid Bekman, died 1939. The lyric by Raisa Kudasheva is not used.
+      m([4, 2, 2, 1, 2, 0, 4], [1, 1, 1, 1, 1, 1, 2], "В лесу родилась ёлочка"),
+      m([4, 2, 2, 3, 1, 4], [1, 1, 1, 1, 1, 2], "В лесу родилась ёлочка (она росла)"),
+      m([4, 5, 5, 3, 3, 2, 1, 0], [1, 1, 1, 1, 1, 1, 1, 2], "В лесу родилась ёлочка (зимой и летом)"),
+    ],
+  },
+  {
+    id: "pm22", title: "Щедрик", world: "novogodnie", keys: 7,
+    melodies: [
+      // Mykola Leontovych, died 1921. Motif on white keys: same steps as B-flat–A–B-flat–G.
+      m([3, 2, 3, 1], [1, 0.5, 0.5, 1], "Щедрик"),
+      m([3, 2, 3, 1, 3, 2, 3, 1], [1, 0.5, 0.5, 1, 1, 0.5, 0.5, 2], "Щедрик (ещё раз)"),
+      m([5, 4, 5, 3], [1, 0.5, 0.5, 2], "Щедрик (выше)"),
+    ],
+  },
+  {
+    id: "pm23", title: "Тихая ночь", world: "novogodnie", keys: 7,
+    melodies: [
+      // Franz Xaver Gruber, died 1863.
+      m([4, 5, 4, 2], [1.5, 0.5, 1, 2], "Тихая ночь"),
+      m([4, 5, 4, 2, 4, 5, 4, 2], [1.5, 0.5, 1, 1, 1.5, 0.5, 1, 2], "Тихая ночь (святая ночь)"),
+      m([4, 2, 4, 3, 1, 0], [1, 1, 1, 1, 1, 2], "Тихая ночь (спи)"),
+    ],
+  },
+  {
+    id: "pm24", title: "Танненбаум", world: "novogodnie", keys: 7,
+    melodies: [
+      // Traditional German melody; Ernst Anschütz wrote words in 1824, died 1861.
+      m([4, 0, 0, 0, 1, 2, 2, 2], [1, 1, 1, 1, 1, 1, 1, 2], "O Tannenbaum"),
+      m([4, 4, 2, 5, 4, 4, 3, 3], [1, 1, 1, 1, 1, 1, 1, 2], "O Tannenbaum (летом)"),
+      m([3, 3, 1, 4, 3, 3, 2, 2], [1, 1, 1, 1, 1, 1, 1, 2], "O Tannenbaum (зимой)"),
+    ],
+  },
+  {
+    id: "pm25", title: "Колядка", world: "novogodnie", keys: 7,
+    melodies: [
+      // Traditional Welsh melody Nos Galan, written down in the 18th century.
+      m([4, 3, 2, 1, 0, 1, 2, 0], [1.5, 0.5, 1, 1, 1, 1, 1, 2], "Deck the Halls"),
+      m([1, 2, 3, 1, 2, 1, 0], [1, 1, 1, 1, 1, 1, 2], "Deck the Halls (фалла)"),
+      m([5, 5, 5, 5, 4, 3, 2, 1, 0], [1, 1, 1, 1, 1, 1, 1, 1, 2], "Deck the Halls (колядка)"),
     ],
   },
 ];
