@@ -67,7 +67,7 @@ export const HOWTO_CARDS: Record<string, HowToCard> = {
         from: {
           o: "ball"
         },
-        text: "Послушай, кто так говорит"
+        text: "Послушай зверей, лес и море"
       },
       {
         move: "tap",
@@ -465,7 +465,7 @@ export const HOWTO_CARDS: Record<string, HowToCard> = {
         from: {
           c: "ryzhik"
         },
-        text: "Послушай мелодию Рыжика"
+        text: "Послушай песенку"
       },
       {
         move: "tap",
@@ -498,7 +498,7 @@ export const HOWTO_CARDS: Record<string, HowToCard> = {
         from: {
           mark: "star"
         },
-        text: "Лови только нужный цвет"
+        text: "Лови цвет или фигурку"
       },
       {
         move: "tap",
