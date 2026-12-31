@@ -17,13 +17,37 @@ export const COLORS: readonly BubbleColor[] = [
 
 export const colorById = (id: string): BubbleColor => COLORS.find((c) => c.id === id) ?? COLORS[0]!;
 
+/** A simple soap-bubble shape drawn in SVG: circle, square, star, triangle. */
+export type BubbleShape = { id: string; name: string; ask: string; svg: string };
+
+const SHAPE_SVG = {
+  circle:
+    '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="currentColor"/></svg>',
+  square:
+    '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="6" width="20" height="20" rx="3" fill="currentColor"/></svg>',
+  star:
+    '<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="m16 3.2 3.4 8.1 8.8.8-6.7 5.7 2 8.6L16 22.2 8.5 26.4l2-8.6-6.7-5.7 8.8-.8z"/></svg>',
+  triangle:
+    '<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 4.5 28.5 27H3.5z"/></svg>',
+} as const;
+
+export const SHAPES: readonly BubbleShape[] = [
+  { id: "circle", name: "кружок", ask: "кружок", svg: SHAPE_SVG.circle },
+  { id: "square", name: "квадратик", ask: "квадратик", svg: SHAPE_SVG.square },
+  { id: "star", name: "звёздочка", ask: "звёздочку", svg: SHAPE_SVG.star },
+  { id: "triangle", name: "треугольник", ask: "треугольник", svg: SHAPE_SVG.triangle },
+];
+
+export const shapeById = (id: string): BubbleShape => SHAPES.find((s) => s.id === id) ?? SHAPES[0]!;
+
 export const WORLDS: World[] = [
   { id: "oblachko", title: "Облачко пузырей", color: "#7ec4cf", prompt: "Лопай любые пузырики" },
   { id: "tsvet", title: "Поймай цвет", color: "#f4978e", prompt: "Лопай только нужный цвет" },
   { id: "poryadok", title: "Считай по порядку", color: "#9b8cf0", prompt: "Лопай цифры по порядку" },
+  { id: "figurki", title: "Фигурки", color: "#f2a65a", prompt: "Лопай пузырики нужной формы" },
 ];
 
-export type BubbleMode = "free" | "color" | "order";
+export type BubbleMode = "free" | "color" | "order" | "shape";
 
 export type BubbleLevel = LevelInfo & {
   world: string;
@@ -36,6 +60,10 @@ export type BubbleLevel = LevelInfo & {
   max?: number;
   /** The colour to catch (mode "color"). */
   targetColor?: string;
+  /** Shapes on the field (mode "shape"). */
+  shapes?: number;
+  /** The shape to catch (mode "shape"). */
+  targetShape?: string;
 };
 
 export const LEVELS: BubbleLevel[] = [
@@ -51,12 +79,20 @@ export const LEVELS: BubbleLevel[] = [
   { id: "bp10", title: "Считай до четырёх", world: "poryadok", mode: "order", goal: 4, max: 4 },
   { id: "bp11", title: "Считай до пяти", world: "poryadok", mode: "order", goal: 5, max: 5 },
   { id: "bp12", title: "Считай до шести", world: "poryadok", mode: "order", goal: 6, max: 6 },
+  { id: "bp13", title: "Считай до семи", world: "poryadok", mode: "order", goal: 7, max: 7 },
+  { id: "bp14", title: "Считай до восьми", world: "poryadok", mode: "order", goal: 8, max: 8 },
+  { id: "bp15", title: "Лови кружок", world: "figurki", mode: "shape", goal: 4, shapes: 2, targetShape: "circle" },
+  { id: "bp16", title: "Лови квадратик", world: "figurki", mode: "shape", goal: 5, shapes: 3, targetShape: "square" },
+  { id: "bp17", title: "Лови звёздочку", world: "figurki", mode: "shape", goal: 5, shapes: 3, targetShape: "star" },
+  { id: "bp18", title: "Лови треугольник", world: "figurki", mode: "shape", goal: 6, shapes: 4, targetShape: "triangle" },
+  { id: "bp19", title: "Снова кружок", world: "figurki", mode: "shape", goal: 6, shapes: 4, targetShape: "circle" },
+  { id: "bp20", title: "Все фигурки", world: "figurki", mode: "shape", goal: 7, shapes: 4, targetShape: "star" },
 ];
 
 export const LEVEL_ID_LIST = LEVELS.map((level) => level.id);
 
-/** One bubble on the field: its colour and, in the counting world, its number. */
-export type BubbleSpec = { color: string; num?: number };
+/** One bubble on the field: its colour and, in the counting or shape worlds, its number or shape. */
+export type BubbleSpec = { color: string; num?: number; shape?: string };
 
 /** Bubbles on the field at once, and the minimum of target-colour ones. */
 export const FIELD_BUBBLES = 7;
@@ -67,6 +103,12 @@ export const levelColors = (level: BubbleLevel): readonly BubbleColor[] => COLOR
 
 export const targetOf = (level: BubbleLevel): BubbleColor | undefined =>
   level.targetColor ? colorById(level.targetColor) : undefined;
+
+/** The palette of shapes for a shape level: the first `shapes` figures. */
+export const levelShapes = (level: BubbleLevel): readonly BubbleShape[] => SHAPES.slice(0, level.shapes ?? SHAPES.length);
+
+export const targetShapeOf = (level: BubbleLevel): BubbleShape | undefined =>
+  level.targetShape ? shapeById(level.targetShape) : undefined;
 
 const pick = <T>(list: readonly T[], rand: () => number): T => list[Math.floor(rand() * list.length)]!;
 
@@ -84,6 +126,16 @@ export function startLayout(level: BubbleLevel, rand: () => number = Math.random
     const palette = levelColors(level);
     const specs: BubbleSpec[] = Array.from({ length: MIN_TARGET }, () => ({ color: target.id }));
     while (specs.length < FIELD_BUBBLES) specs.push({ color: pick(palette, rand).id });
+    return shuffle(specs, rand);
+  }
+  if (level.mode === "shape") {
+    const target = targetShapeOf(level)!;
+    const palette = levelShapes(level);
+    const specs: BubbleSpec[] = Array.from({ length: MIN_TARGET }, () => ({
+      color: pick(COLORS, rand).id,
+      shape: target.id,
+    }));
+    while (specs.length < FIELD_BUBBLES) specs.push({ color: pick(COLORS, rand).id, shape: pick(palette, rand).id });
     return shuffle(specs, rand);
   }
   return Array.from({ length: FIELD_BUBBLES }, () => ({ color: pick(COLORS, rand).id }));
@@ -108,12 +160,19 @@ export function respawn(
     if (popped.color === target.id && left < MIN_TARGET) return { color: target.id };
     return { color: pick(levelColors(level), rand).id };
   }
+  if (level.mode === "shape") {
+    const target = targetShapeOf(level)!;
+    const left = onScreen.filter((s) => s.shape === target.id).length;
+    if (popped.shape === target.id && left < MIN_TARGET) return { color: pick(COLORS, rand).id, shape: target.id };
+    return { color: pick(COLORS, rand).id, shape: pick(levelShapes(level), rand).id };
+  }
   return { color: pick(COLORS, rand).id };
 }
 
 /** The task line above the field. */
 export function taskText(level: BubbleLevel): string {
   if (level.mode === "color") return `Лопни ${targetOf(level)!.name}!`;
+  if (level.mode === "shape") return `Лопни ${targetShapeOf(level)!.ask}!`;
   if (level.mode === "order") {
     const max = level.max ?? 3;
     const nums = Array.from({ length: Math.min(3, max) }, (_, i) => i + 1).join(", ");

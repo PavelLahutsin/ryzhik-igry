@@ -13,16 +13,20 @@ export const WORLDS: World[] = [
   { id: "zveri", title: "Звери", color: "#7cc46a" },
   { id: "transport", title: "Транспорт", color: "#6db3d4" },
   { id: "dom", title: "Дом и игрушки", color: "#f2a65a" },
+  { id: "les", title: "Лес", color: "#c48a4c" },
+  { id: "more", title: "Море", color: "#4aa3c7" },
 ];
 
 const WORLD_ITEMS: Record<string, string[]> = {
   zveri: ["cat", "dog", "frog", "owl", "bird", "bumblebee", "cricket", "squirrel"],
   transport: ["car", "train", "tractor", "bicycle", "plane", "rocket"],
   dom: ["clock", "teapot", "drum", "guitar", "robot", "tambourine"],
+  les: ["rabbit", "hedgehog", "bear", "snail", "butterfly"],
+  more: ["fish", "dolphin", "crab", "jelly", "starfish", "wave"],
 };
 
 // Pictures, sounds and words come from «Мир звуков»; a couple of names read warmer here.
-const NAME_OF: Record<string, string> = { squirrel: "Белочка" };
+const NAME_OF: Record<string, string> = { squirrel: "Белочка", rabbit: "Зайка", bear: "Мишка" };
 
 const spots = [...SCENES.flatMap((s) => s.spots), ...TOYS];
 
@@ -50,6 +54,8 @@ const TITLES: Record<string, string[]> = {
   zveri: ["Кто говорит?", "Слушай зверей", "Три зверя", "Четыре зверя"],
   transport: ["Кто гудит?", "Слушай транспорт", "Три звука", "Четыре звука"],
   dom: ["Кто звучит?", "Слушай дом", "Три картинки", "Четыре картинки"],
+  les: ["Кто в лесу?", "Слушай лес", "Три лесных звука", "Четыре лесных звука"],
+  more: ["Кто на море?", "Слушай море", "Три морских звука", "Четыре морских звука"],
 };
 const CHOICES = [2, 2, 3, 4];
 
@@ -78,9 +84,13 @@ export function buildRound(
 ): { target: KgItem; choices: KgItem[] } {
   const pool = itemsOf(level.world);
   const target = shuffle(pool, createRng(seedOf(level.id)))[roundIndex % pool.length]!;
-  const rest = shuffle(
-    pool.filter((item) => item.id !== target.id),
-    rand,
-  ).slice(0, level.choices - 1);
+  const others = pool.filter((item) => item.id !== target.id);
+  // Later cards prefer a neighbour from the same world, so four pictures
+  // are not always the same easy pair. Early two-card rounds stay mixed.
+  const ranked =
+    level.choices >= 4
+      ? shuffle(others, rand).sort((a, b) => Number(a.sound === target.sound) - Number(b.sound === target.sound))
+      : shuffle(others, rand);
+  const rest = ranked.slice(0, level.choices - 1);
   return { target, choices: shuffle([target, ...rest], rand) };
 }

@@ -496,10 +496,24 @@ it("prefers-reduced-motion: no flying notes, the melody is played and won as usu
   }
 });
 
+it("pm13 shows the folk-song title and seven plates", async () => {
+  const { root, stop } = await openLevel(13, LEVELS.slice(0, 12).map((l) => l.id));
+  try {
+    expect(root.querySelector(".pm-song")?.textContent).toBe("♪ «Ладушки»");
+    expect([...root.querySelectorAll(".pm-key")]).toHaveLength(7);
+    await showDone([1, 1, 1, 2]);
+    playMelody(root, [4, 4, 4, 2]);
+    expect(root.querySelector(".pm-note")?.textContent).toBe("Получилось!");
+  } finally {
+    close(root, stop);
+  }
+});
+
 it.each([
   [1, 4, [2, 2]],
   [5, 5, [3, 2]],
   [9, 7, [4, 3]],
+  [13, 7, [4, 3]],
 ])("level %i: %i plates keep the До–Си order over two decks, low notes on the longer plates", async (level, count, sizes) => {
   const { root, stop } = await openLevel(level, LEVELS.slice(0, level - 1).map((l) => l.id));
   try {

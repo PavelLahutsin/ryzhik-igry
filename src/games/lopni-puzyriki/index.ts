@@ -5,7 +5,7 @@ import { createScope } from "../../shared/lifecycle";
 import { mountLevelGame, type PlayApi } from "../../shared/levelgame";
 import { reducedMotion, useStyles } from "../../shared/style";
 import { createAutoHint } from "../../shared/autoHint";
-import { hint, praiseWord } from "../../shared/ui";
+import { hint, praiseWord, svgNode } from "../../shared/ui";
 import { rate } from "../../shared/stars";
 import baseCss from "../../shared/base.css?inline";
 import css from "./style.css?inline";
@@ -18,7 +18,9 @@ import {
   playPop,
   respawn,
   startLayout,
+  shapeById,
   targetOf,
+  targetShapeOf,
   taskText,
   type BubbleLevel,
   type BubbleSpec,
@@ -31,7 +33,7 @@ export function mount(root: HTMLElement): () => void {
     {
       id: "lopni-puzyriki",
       title: "Лопни пузырики",
-      subtitle: "Лопай мыльные пузырики и лови нужный цвет",
+      subtitle: "Лопай мыльные пузырики, лови цвет и фигурку",
       levels: LEVELS,
       worlds: WORLDS,
       thumb: (level) => {
@@ -42,13 +44,23 @@ export function mount(root: HTMLElement): () => void {
         return el(
           "span",
           { class: "bp-thumb", attrs: { "aria-hidden": "true" } },
-          ids.map((id, i) =>
-            el("i", { style: { "--b": colorById(id).color }, text: level.mode === "order" ? String(i + 1) : "" }),
-          ),
+          ids.map((id, i) => {
+            const mark =
+              level.mode === "order"
+                ? String(i + 1)
+                : level.mode === "shape"
+                  ? svgNode(shapeById(i === 1 ? level.targetShape! : SHAPE_THUMBS[i]!).svg, "bp-thumb__shape")
+                  : "";
+            return el("i", { style: { "--b": colorById(id).color } }, [mark]);
+          }),
         );
       },
       caption: (level) =>
-        level.mode === "order" ? `Цифры 1…${level.max}` : level.mode === "color" ? `${level.goal} нужных пузырьков` : `${level.goal} пузырьков`,
+        level.mode === "order"
+          ? `Цифры 1…${level.max}`
+          : level.mode === "color" || level.mode === "shape"
+            ? `${level.goal} нужных пузырьков`
+            : `${level.goal} пузырьков`,
       play,
     },
     root,
@@ -57,6 +69,7 @@ export function mount(root: HTMLElement): () => void {
 
 /** Droplets a bubble bursts into. */
 const DROPS = 10;
+const SHAPE_THUMBS = ["square", "circle", "triangle"] as const;
 
 type Bubble = {
   spec: BubbleSpec;
@@ -74,6 +87,7 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
   const scope = createScope();
   const calm = reducedMotion();
   const target = targetOf(level);
+  const targetShape = targetShapeOf(level);
   const autoHint = createAutoHint();
   const bubbles: Bubble[] = [];
   let misses = 0;
@@ -88,6 +102,7 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
   // The task as a picture: the bubble to look for now (a colour with its mark, or the next number).
   const badge = level.mode === "free" ? null : el("span", { class: "bp-badge", attrs: { "aria-hidden": "true" } });
   if (target) showBadge(target.id, target.mark);
+  else if (targetShape) showShapeBadge(targetShape.id);
   else if (level.mode === "order") showBadge(startLayout(level)[0]!.color, "1");
   const dots = el(
     "div",
@@ -103,11 +118,24 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
     badge.dataset.color = c.id;
     badge.style.setProperty("--b", c.color);
     badge.style.setProperty("--b-soft", c.soft);
-    badge.textContent = mark;
+    badge.replaceChildren(mark);
+  }
+
+  function showShapeBadge(shapeId: string): void {
+    if (!badge) return;
+    const shape = shapeById(shapeId);
+    badge.dataset.color = "yellow";
+    badge.dataset.shape = shape.id;
+    badge.style.setProperty("--b", "#ffd97d");
+    badge.style.setProperty("--b-soft", "#ffedc2");
+    badge.replaceChildren(svgNode(shape.svg, "bp-badge__shape"));
   }
 
   /** A calm grid spot for the i-th bubble (reduced motion, or the starting spread). */
-  const spot = (i: number): { x: number; y: number } => ({ x: 16 + (i % 3) * 30 + (i % 2) * 6, y: 16 + Math.floor(i / 3) * 30 });
+  const spot = (i: number): { x: number; y: number } => ({
+    x: 16 + (i % 3) * 30 + (i % 2) * 6,
+    y: 12 + Math.floor(i / 3) * (level.mode === "order" && (level.max ?? 3) > 6 ? 24 : 30),
+  });
 
   function place(b: Bubble, t: number): void {
     // jsdom has no layout: fall back to a phone-sized field so the game still works.
@@ -122,6 +150,11 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
 
   function makeBubble(spec: BubbleSpec, x: number, y: number): Bubble {
     const c = colorById(spec.color);
+    const shape = spec.shape ? shapeById(spec.shape) : undefined;
+    const mark = el("span", { class: "bp-bubble__mark", attrs: { "aria-hidden": "true" } });
+    if (spec.num !== undefined) mark.textContent = String(spec.num);
+    else if (shape) mark.append(svgNode(shape.svg, "bp-bubble__shape"));
+    else mark.textContent = c.mark;
     const node = el(
       "button",
       {
@@ -130,13 +163,15 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
           type: "button",
           "data-color": spec.color,
           "data-num": spec.num !== undefined ? String(spec.num) : null,
-          "aria-label": spec.num !== undefined ? `Пузырик ${spec.num}` : `Пузырик: ${c.name}`,
+          "data-shape": spec.shape ?? null,
+          "aria-label":
+            spec.num !== undefined ? `Пузырик ${spec.num}` : shape ? `Пузырик: ${shape.name}` : `Пузырик: ${c.name}`,
         },
         style: { "--b": c.color, "--b-soft": c.soft },
       },
       [
         el("span", { class: "bp-bubble__film", attrs: { "aria-hidden": "true" }, style: { "--lag": `${-(bubbles.length % 7) * 0.7}s` } }),
-        el("span", { class: "bp-bubble__mark", attrs: { "aria-hidden": "true" }, text: spec.num !== undefined ? String(spec.num) : c.mark }),
+        mark,
       ],
     );
     const b: Bubble = { spec, el: node, x, y, vy: 5 + Math.random() * 4, phase: Math.random() * Math.PI * 2, popped: false };
@@ -195,6 +230,7 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
   function candidate(): Bubble | undefined {
     const live = bubbles.filter((b) => !b.popped);
     if (level.mode === "color") return live.find((b) => b.spec.color === target!.id);
+    if (level.mode === "shape") return live.find((b) => b.spec.shape === targetShape!.id);
     if (level.mode === "order") return live.find((b) => b.spec.num === next);
     return live[0];
   }
@@ -267,6 +303,10 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
     if (won || b.popped) return;
     if (level.mode === "color" && b.spec.color !== target!.id) {
       miss(b, `Это другой цвет. Лопни ${target!.name}!`);
+      return;
+    }
+    if (level.mode === "shape" && b.spec.shape !== targetShape!.id) {
+      miss(b, `Это другая фигурка. Лопни ${targetShape!.ask}!`);
       return;
     }
     if (level.mode === "order" && b.spec.num !== next) {

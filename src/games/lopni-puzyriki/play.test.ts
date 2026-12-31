@@ -232,6 +232,39 @@ describe("«Лопни пузырики» — игра на уровне", () =>
     expect(root.querySelector(".praise__why")?.textContent).toBe("2 звёзды — были подсказки и ошибки. Без подсказок будет 3!");
   });
 
+  it("bp13: номера 1…7 без повторов, уровень проходится по порядку", async () => {
+    await openLevel(13);
+    expect(bubbles().map((b) => b.getAttribute("data-num"))).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
+    for (const n of [1, 2, 3, 4, 5, 6, 7]) {
+      tap(byNum(n));
+      await vi.advanceTimersByTimeAsync(450);
+    }
+    await winCard();
+    expect(root.querySelector(".praise__card")).not.toBeNull();
+    expect(doneDots()).toBe(7);
+  });
+
+  it("bp15: задание «Лопни кружок!», чужая фигурка качается, кружки ведут к победе", async () => {
+    await openLevel(15);
+    expect(root.querySelector(".bp-task__text")?.textContent).toBe("Лопни кружок!");
+    expect(root.querySelector(".bp-badge")?.getAttribute("data-shape")).toBe("circle");
+    const circles = (): HTMLButtonElement[] => live().filter((b) => b.getAttribute("data-shape") === "circle");
+    expect(circles().length).toBeGreaterThanOrEqual(MIN_TARGET);
+    const wrong = live().find((b) => b.getAttribute("data-shape") !== "circle")!;
+    tap(wrong);
+    expect(wrong.classList.contains("is-wobble")).toBe(true);
+    expect(root.querySelector(".hint")?.textContent).toBe("Это другая фигурка. Лопни кружок!");
+    for (let i = 0; i < 3; i++) {
+      tap(circles()[0]!);
+      await vi.advanceTimersByTimeAsync(450);
+      expect(circles().length).toBeGreaterThanOrEqual(MIN_TARGET);
+    }
+    tap(circles()[0]!);
+    await winCard();
+    expect(root.querySelector(".praise__card")).not.toBeNull();
+    expect(doneDots()).toBe(4);
+  });
+
   it("bp9: номера 1…3 без повторов; не по порядку — подсказка; порядок ведёт к победе", async () => {
     await openLevel(9);
     expect(bubbles().map((b) => b.getAttribute("data-num"))).toEqual(["1", "2", "3"]);

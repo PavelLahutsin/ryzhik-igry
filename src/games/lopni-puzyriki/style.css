@@ -209,6 +209,31 @@
   text-shadow: 0 0 6px #fff, 0 0 3px #fff;
   pointer-events: none;
 }
+.bp-bubble__shape,
+.bp-badge__shape,
+.bp-thumb__shape {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: inherit;
+}
+.bp-bubble__shape svg,
+.bp-badge__shape svg,
+.bp-thumb__shape svg {
+  width: calc(var(--bp-size, 72px) * 0.42);
+  height: calc(var(--bp-size, 72px) * 0.42);
+  display: block;
+  filter: drop-shadow(0 0 3px #fff);
+}
+.bp-badge__shape svg {
+  width: 28px;
+  height: 28px;
+}
+.bp-thumb__shape svg {
+  width: 16px;
+  height: 16px;
+}
 /* Counting bubbles carry a big number. */
 .bp-bubble[data-num] .bp-bubble__mark {
   font-size: calc(var(--bp-size) * 0.52);
@@ -415,6 +440,10 @@
     margin: 4px 0;
     font-size: 21px;
     box-shadow: inset 0 0 0 2px var(--deep), 0 0 0 3px #fff, 0 0 0 5px var(--yellow);
+  }
+  .bp-badge__shape svg {
+    width: 22px;
+    height: 22px;
   }
   .bp-field {
     min-height: 150px;

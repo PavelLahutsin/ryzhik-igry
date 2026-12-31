@@ -10,11 +10,16 @@ import { ITEMS, LEVELS, LEVEL_ID_LIST, WORLDS, buildRound, itemsOf } from "./rou
 const SFX_DIR = fileURLToPath(new URL("../../../public/audio/sfx/", import.meta.url));
 
 describe("«Кто так говорит?» — уровни", () => {
-  it("12 уровней kg1…kg12: три мира по 4 уровня, карточки 2/2/3/4, по 3 раунда", () => {
+  it("20 уровней kg1…kg20: пять миров по 4 уровня, карточки 2/2/3/4, по 3 раунда", () => {
     expect(LEVELS.map((l) => l.id)).toEqual([
       "kg1", "kg2", "kg3", "kg4", "kg5", "kg6", "kg7", "kg8", "kg9", "kg10", "kg11", "kg12",
+      "kg13", "kg14", "kg15", "kg16", "kg17", "kg18", "kg19", "kg20",
     ]);
-    expect(WORLDS.map((w) => w.id)).toEqual(["zveri", "transport", "dom"]);
+    expect(new Set(LEVELS.map((l) => l.id)).size).toBe(20);
+    expect(WORLDS.map((w) => w.id)).toEqual(["zveri", "transport", "dom", "les", "more"]);
+    expect(LEVELS.slice(0, 12).map((l) => l.id)).toEqual([
+      "kg1", "kg2", "kg3", "kg4", "kg5", "kg6", "kg7", "kg8", "kg9", "kg10", "kg11", "kg12",
+    ]);
     for (const world of WORLDS) {
       const levels = LEVELS.filter((l) => l.world === world.id);
       expect(levels.map((l) => l.id), world.id).toHaveLength(4);
@@ -34,8 +39,10 @@ describe("«Кто так говорит?» — предметы", () => {
     expect(itemsOf("zveri")).toHaveLength(8);
     expect(itemsOf("transport")).toHaveLength(6);
     expect(itemsOf("dom")).toHaveLength(6);
+    expect(itemsOf("les")).toHaveLength(5);
+    expect(itemsOf("more")).toHaveLength(6);
     const all = WORLDS.flatMap((w) => itemsOf(w.id));
-    expect(all).toHaveLength(20);
+    expect(all).toHaveLength(31);
     expect(new Set(all.map((i) => i.id)).size).toBe(all.length);
     expect(Object.keys(ITEMS).sort()).toEqual(all.map((i) => i.id).sort());
     for (const item of all) {
@@ -45,8 +52,11 @@ describe("«Кто так говорит?» — предметы", () => {
       expect(SOUND_KINDS, item.id).toContain(item.sound);
     }
     expect(ITEMS.squirrel!.name).toBe("Белочка");
+    expect(ITEMS.rabbit!.name).toBe("Зайка");
+    expect(ITEMS.bear!.name).toBe("Мишка");
     expect(ITEMS.clock!.name).toBe("Часики");
     expect(ITEMS.clock!.word).toBe("Тик-так!");
+    expect(itemsOf("les").every((item) => item.svg.startsWith("<img") || item.svg.startsWith("<svg"))).toBe(true);
   });
 
   it("у каждого предмета есть настоящая запись public/audio/sfx/<id>.mp3", () => {

@@ -615,7 +615,15 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "kg9",
     "kg10",
     "kg11",
-    "kg12"
+    "kg12",
+    "kg13",
+    "kg14",
+    "kg15",
+    "kg16",
+    "kg17",
+    "kg18",
+    "kg19",
+    "kg20"
   ],
   "povtori-melodiyu": [
     "pm1",
@@ -629,7 +637,15 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "pm9",
     "pm10",
     "pm11",
-    "pm12"
+    "pm12",
+    "pm13",
+    "pm14",
+    "pm15",
+    "pm16",
+    "pm17",
+    "pm18",
+    "pm19",
+    "pm20"
   ],
   "lopni-puzyriki": [
     "bp1",
@@ -643,7 +659,15 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "bp9",
     "bp10",
     "bp11",
-    "bp12"
+    "bp12",
+    "bp13",
+    "bp14",
+    "bp15",
+    "bp16",
+    "bp17",
+    "bp18",
+    "bp19",
+    "bp20"
   ],
   "odezhda": [
     "o1",
