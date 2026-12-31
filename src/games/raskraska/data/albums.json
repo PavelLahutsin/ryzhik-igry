@@ -79,6 +79,34 @@
         {
           "id": "zima_mishka_zvezda",
           "title": "Рыжик и Мишка вешают звезду"
+        },
+        {
+          "id": "leto_myach",
+          "title": "Рыжик играет с мячом"
+        },
+        {
+          "id": "leto_kubiki",
+          "title": "Рыжик строит башню из кубиков"
+        },
+        {
+          "id": "leto_puzyri",
+          "title": "Рыжик пускает мыльные пузыри"
+        },
+        {
+          "id": "leto_griby",
+          "title": "Рыжик собирает грибы"
+        },
+        {
+          "id": "leto_vanna",
+          "title": "Рыжик купается с уточкой"
+        },
+        {
+          "id": "leto_shchenok",
+          "title": "Рыжик обнимает щенка"
+        },
+        {
+          "id": "leto_ptichka",
+          "title": "Рыжик и птичка"
         }
       ]
     },
@@ -120,6 +148,14 @@
         {
           "id": "zima_papa_sanki",
           "title": "Папа везёт Рыжика на санках"
+        },
+        {
+          "id": "leto_piknik",
+          "title": "Семейный пикник"
+        },
+        {
+          "id": "leto_zavtrak",
+          "title": "Завтрак с мамой"
         }
       ]
     },
@@ -161,6 +197,10 @@
         {
           "id": "edinorozhka_risuet",
           "title": "Рыжик рисует единорожку"
+        },
+        {
+          "id": "skazka_zayka_morkovka",
+          "title": "Рыжик и Зайка в огороде"
         }
       ]
     },
