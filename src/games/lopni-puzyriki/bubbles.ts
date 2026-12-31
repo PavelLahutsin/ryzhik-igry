@@ -45,9 +45,24 @@ export const WORLDS: World[] = [
   { id: "tsvet", title: "Поймай цвет", color: "#f4978e", prompt: "Лопай только нужный цвет" },
   { id: "poryadok", title: "Считай по порядку", color: "#9b8cf0", prompt: "Лопай цифры по порядку" },
   { id: "figurki", title: "Фигурки", color: "#f2a65a", prompt: "Лопай пузырики нужной формы" },
+  { id: "prazdnik", title: "Праздник", color: "#6aa7c9", prompt: "Снежинки, шарики и звёздочки" },
 ];
 
 export type BubbleMode = "free" | "color" | "order" | "shape";
+
+/** Festive pieces drawn in SVG instead of soap bubbles. */
+export type FestiveToy = "snowflake" | "bauble" | "star";
+
+const TOY_SVG = {
+  snowflake:
+    '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#5aa0c8" stroke-width="3.2" stroke-linecap="round"><path d="M32 6v52M10 19l44 26M10 45l44-26"/><path d="M32 14l-6-5M32 14l6-5M32 50l-6 5M32 50l6 5M16 23l-7-1M16 23l-2 7M48 41l7 1M48 41l2-7M16 41l-7 1M16 41l-2-7M48 23l7-1M48 23l2 7"/></g><circle cx="32" cy="32" r="5" fill="#fff" stroke="#5aa0c8" stroke-width="2.4"/></svg>',
+  bauble:
+    '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8v8" stroke="#c9a227" stroke-width="3" stroke-linecap="round"/><rect x="26" y="14" width="12" height="7" rx="2" fill="#e0b84a"/><circle cx="32" cy="38" r="18" fill="currentColor"/><circle cx="25" cy="31" r="5" fill="#fff" opacity=".7"/></svg>',
+  star:
+    '<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#ffd15a" stroke="#d49212" stroke-width="2.4" stroke-linejoin="round" d="m32 6 6.4 16.2 17.4 1.4-13.3 11.2 4.1 17L32 42.6 17.4 51.8l4.1-17L8.2 23.6l17.4-1.4z"/></svg>',
+} as const;
+
+export const toySvg = (toy: FestiveToy): string => TOY_SVG[toy];
 
 export type BubbleLevel = LevelInfo & {
   world: string;
@@ -64,6 +79,8 @@ export type BubbleLevel = LevelInfo & {
   shapes?: number;
   /** The shape to catch (mode "shape"). */
   targetShape?: string;
+  /** Draw snowflakes, baubles or stars instead of soap bubbles. */
+  toy?: FestiveToy;
 };
 
 export const LEVELS: BubbleLevel[] = [
@@ -87,6 +104,11 @@ export const LEVELS: BubbleLevel[] = [
   { id: "bp18", title: "Лови треугольник", world: "figurki", mode: "shape", goal: 6, shapes: 4, targetShape: "triangle" },
   { id: "bp19", title: "Снова кружок", world: "figurki", mode: "shape", goal: 6, shapes: 4, targetShape: "circle" },
   { id: "bp20", title: "Все фигурки", world: "figurki", mode: "shape", goal: 7, shapes: 4, targetShape: "star" },
+  { id: "bp21", title: "Снежинки", world: "prazdnik", mode: "free", goal: 6, toy: "snowflake" },
+  { id: "bp22", title: "Снежный хоровод", world: "prazdnik", mode: "free", goal: 8, toy: "snowflake" },
+  { id: "bp23", title: "Красные шарики", world: "prazdnik", mode: "color", goal: 4, colors: 2, targetColor: "red", toy: "bauble" },
+  { id: "bp24", title: "Шарики на ёлке", world: "prazdnik", mode: "color", goal: 5, colors: 3, targetColor: "red", toy: "bauble" },
+  { id: "bp25", title: "Звёздочки", world: "prazdnik", mode: "order", goal: 5, max: 5, toy: "star" },
 ];
 
 export const LEVEL_ID_LIST = LEVELS.map((level) => level.id);
@@ -171,13 +193,16 @@ export function respawn(
 
 /** The task line above the field. */
 export function taskText(level: BubbleLevel): string {
+  if (level.toy === "bauble" && level.mode === "color") return "Лопни красный шарик!";
   if (level.mode === "color") return `Лопни ${targetOf(level)!.name}!`;
   if (level.mode === "shape") return `Лопни ${targetShapeOf(level)!.ask}!`;
   if (level.mode === "order") {
     const max = level.max ?? 3;
     const nums = Array.from({ length: Math.min(3, max) }, (_, i) => i + 1).join(", ");
+    if (level.toy === "star") return `Звёздочки: ${nums}…`;
     return `Лопай по порядку: ${nums}…`;
   }
+  if (level.toy === "snowflake") return "Лопай снежинки!";
   return "Лопай пузырики!";
 }
 
@@ -189,6 +214,17 @@ export function playPop(): void {
   try {
     audio.tone(523.25, 0.08);
     audio.tone(783.99, 0.16);
+  } catch {
+    // no AudioContext (or it is asleep) — the game stays playable in silence
+  }
+}
+
+/** A brighter festive pop from the same helpers: a short chime, no new audio files. */
+export function playFestivePop(): void {
+  try {
+    audio.tone(659.25, 0.06);
+    audio.xyloNote(783.99, 0.2);
+    audio.tone(1046.5, 0.1);
   } catch {
     // no AudioContext (or it is asleep) — the game stays playable in silence
   }

@@ -6,6 +6,26 @@
   --grain: rgba(122, 72, 28, 0.09);
 }
 
+/* The level list is long: Back stays on screen, and the world chips stick just under it. */
+.game--povtori-melodiyu.screen--list .toolbar {
+  position: sticky;
+  top: -16px;
+  z-index: 6;
+  padding-bottom: 6px;
+  background: var(--bg);
+}
+.game--povtori-melodiyu.screen--list .world-chips {
+  top: calc(-16px + var(--icon) + 6px);
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .game--povtori-melodiyu.screen--list .toolbar {
+    top: -8px;
+  }
+  .game--povtori-melodiyu.screen--list .world-chips {
+    top: calc(-8px + var(--icon) + 6px);
+  }
+}
+
 /* The board takes whatever height the stage has, so the xylophone always fits
    without guessing the height of the bars above it. */
 .pm-board {

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../shared/audio", () => ({ audio: { tone: vi.fn() } }));
+vi.mock("../../shared/audio", () => ({ audio: { tone: vi.fn(), xyloNote: vi.fn() } }));
 
 import { audio } from "../../shared/audio";
 import { createRng } from "../../shared/rng";
@@ -17,8 +17,10 @@ import {
   levelColors,
   levelShapes,
   nextTask,
+  playFestivePop,
   playPop,
   respawn,
+  toySvg,
   shapeById,
   startLayout,
   targetOf,
@@ -32,11 +34,13 @@ const seeds = Array.from({ length: 25 }, (_, i) => i + 1);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(audio.tone).mockReset();
+  vi.mocked(audio.xyloNote).mockReset();
 });
 
 describe("уровни и миры", () => {
-  it("ровно 20 уровней bp1…bp20 по порядку; списки id совпадают с level-ids", () => {
-    const expected = Array.from({ length: 20 }, (_, i) => `bp${i + 1}`);
+  it("ровно 25 уровней bp1…bp25 по порядку; списки id совпадают с level-ids", () => {
+    const expected = Array.from({ length: 25 }, (_, i) => `bp${i + 1}`);
     expect(LEVELS.map((l) => l.id)).toEqual(expected);
     expect(LEVEL_ID_LIST).toEqual(expected);
     expect(LEVEL_IDS["lopni-puzyriki"]).toEqual(expected);
@@ -51,21 +55,37 @@ describe("уровни и миры", () => {
     expect(LEVELS.slice(0, 12).map((l) => l.id)).toEqual(Array.from({ length: 12 }, (_, i) => `bp${i + 1}`));
   });
 
-  it("4 мира: первые три по 4 уровня, счёт продолжается, затем фигурки", () => {
-    expect(WORLDS.map((w) => w.id)).toEqual(["oblachko", "tsvet", "poryadok", "figurki"]);
+  it("5 миров: первые три по 4 уровня, счёт продолжается, фигурки, затем праздник", () => {
+    expect(WORLDS.map((w) => w.id)).toEqual(["oblachko", "tsvet", "poryadok", "figurki", "prazdnik"]);
     const worldIds = new Set(WORLDS.map((w) => w.id));
     for (const level of LEVELS) expect(worldIds.has(level.world)).toBe(true);
     expect(LEVELS.filter((l) => l.world === "oblachko")).toHaveLength(4);
     expect(LEVELS.filter((l) => l.world === "tsvet")).toHaveLength(4);
     expect(LEVELS.filter((l) => l.world === "poryadok").map((l) => l.id)).toEqual(["bp9", "bp10", "bp11", "bp12", "bp13", "bp14"]);
     expect(LEVELS.filter((l) => l.world === "figurki").map((l) => l.id)).toEqual(["bp15", "bp16", "bp17", "bp18", "bp19", "bp20"]);
+    expect(LEVELS.filter((l) => l.world === "prazdnik").map((l) => l.id)).toEqual(["bp21", "bp22", "bp23", "bp24", "bp25"]);
   });
 
-  it("режимы: bp1–bp4 free, bp5–bp8 color, bp9–bp14 order, bp15–bp20 shape", () => {
+  it("режимы: bp1–bp4 free, bp5–bp8 color, bp9–bp14 order, bp15–bp20 shape, праздник в конце", () => {
     expect(LEVELS.slice(0, 4).map((l) => l.mode)).toEqual(["free", "free", "free", "free"]);
     expect(LEVELS.slice(4, 8).map((l) => l.mode)).toEqual(["color", "color", "color", "color"]);
     expect(LEVELS.slice(8, 14).map((l) => l.mode)).toEqual(["order", "order", "order", "order", "order", "order"]);
     expect(LEVELS.slice(14, 20).map((l) => l.mode)).toEqual(["shape", "shape", "shape", "shape", "shape", "shape"]);
+    expect(LEVELS.slice(20).map((l) => l.mode)).toEqual(["free", "free", "color", "color", "order"]);
+    expect(LEVELS.slice(20).map((l) => l.toy)).toEqual(["snowflake", "snowflake", "bauble", "bauble", "star"]);
+    for (const level of LEVELS.slice(0, 20)) expect(level.toy).toBeUndefined();
+  });
+
+  it("праздник: мягкая лесенка, без таймера, картинки нарисованы в SVG", () => {
+    expect(byId("bp21").goal).toBe(6);
+    expect(byId("bp22").goal).toBe(8);
+    expect(byId("bp23")).toMatchObject({ goal: 4, colors: 2, targetColor: "red" });
+    expect(byId("bp24")).toMatchObject({ goal: 5, colors: 3, targetColor: "red" });
+    expect(byId("bp25")).toMatchObject({ goal: 5, max: 5 });
+    for (const level of LEVELS.slice(20)) expect(level).not.toHaveProperty("timer");
+    expect(toySvg("snowflake")).toMatch(/^<svg /);
+    expect(toySvg("bauble")).toMatch(/^<svg /);
+    expect(toySvg("star")).toMatch(/^<svg /);
   });
 
   it("цели свободного мира: 5, 7, 9, 12", () => {
@@ -292,6 +312,12 @@ describe("тексты задания", () => {
     expect(taskText(byId("bp20"))).toBe("Лопни звёздочку!");
   });
 
+  it("праздник: свои короткие задания", () => {
+    expect(taskText(byId("bp21"))).toBe("Лопай снежинки!");
+    expect(taskText(byId("bp23"))).toBe("Лопни красный шарик!");
+    expect(taskText(byId("bp25"))).toBe("Звёздочки: 1, 2, 3…");
+  });
+
   it("nextTask называет следующий номер", () => {
     expect(nextTask(3)).toBe("Теперь лопни 3!");
     expect(nextTask(6)).toBe("Теперь лопни 6!");
@@ -312,5 +338,23 @@ describe("playPop", () => {
       throw new Error("нет AudioContext");
     });
     expect(() => playPop()).not.toThrow();
+  });
+});
+
+describe("playFestivePop", () => {
+  it("звучит нотами и пластиной из общих помощников", () => {
+    playFestivePop();
+    expect(vi.mocked(audio.tone).mock.calls).toEqual([
+      [659.25, 0.06],
+      [1046.5, 0.1],
+    ]);
+    expect(audio.xyloNote).toHaveBeenCalledWith(783.99, 0.2);
+  });
+
+  it("не бросает ошибку, если звук недоступен", () => {
+    vi.mocked(audio.xyloNote).mockImplementation(() => {
+      throw new Error("нет AudioContext");
+    });
+    expect(() => playFestivePop()).not.toThrow();
   });
 });

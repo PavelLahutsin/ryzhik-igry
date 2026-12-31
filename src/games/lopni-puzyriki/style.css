@@ -3,6 +3,26 @@
   gap: 12px;
 }
 
+/* The level list is long: Back stays on screen, and the world chips stick just under it. */
+.game--lopni-puzyriki.screen--list .toolbar {
+  position: sticky;
+  top: -16px;
+  z-index: 6;
+  padding-bottom: 6px;
+  background: var(--bg);
+}
+.game--lopni-puzyriki.screen--list .world-chips {
+  top: calc(-16px + var(--icon) + 6px);
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .game--lopni-puzyriki.screen--list .toolbar {
+    top: -8px;
+  }
+  .game--lopni-puzyriki.screen--list .world-chips {
+    top: calc(-8px + var(--icon) + 6px);
+  }
+}
+
 /* A deeper tone of each soap colour for rims, marks and droplets: the pastel
    film stays, but red, blue, yellow and green are told apart at a glance. */
 .game--lopni-puzyriki {
@@ -247,7 +267,8 @@
   pointer-events: none;
 }
 .bp-bubble.is-popped .bp-bubble__film,
-.bp-bubble.is-popped .bp-bubble__mark {
+.bp-bubble.is-popped .bp-bubble__mark,
+.bp-bubble.is-popped .bp-bubble__toy {
   animation: bp-pop 200ms ease-out forwards;
 }
 @keyframes bp-pop {
@@ -288,7 +309,8 @@
 .bp-bubble.is-hinted:not(.is-popped) .bp-bubble__film {
   animation: bp-breathe 3.6s ease-in-out var(--lag, 0s) infinite, bp-hint 1600ms ease;
 }
-.bp-bubble.is-hinted:not(.is-popped) .bp-bubble__mark {
+.bp-bubble.is-hinted:not(.is-popped) .bp-bubble__mark,
+.bp-bubble.is-hinted:not(.is-popped) .bp-bubble__toy {
   animation: bp-hint-mark 1600ms ease;
 }
 @keyframes bp-hint {
@@ -398,10 +420,62 @@
   color: var(--ink);
 }
 
+/* Festive pieces: snowflakes, tree baubles and stars, still on a 56px+ button. */
+.bp-bubble[data-toy] {
+  color: var(--b);
+}
+.bp-bubble__toy,
+.bp-badge__toy,
+.bp-thumb__toy {
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.bp-bubble__toy {
+  position: absolute;
+  inset: 4%;
+}
+.bp-bubble__toy svg,
+.bp-badge__toy svg,
+.bp-thumb__toy svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.bp-bubble[data-toy="bauble"] .bp-bubble__toy {
+  color: var(--deep);
+}
+.bp-bubble[data-toy="star"] .bp-bubble__mark {
+  position: relative;
+  z-index: 1;
+  font-size: calc(var(--bp-size) * 0.34);
+  color: #6b4300;
+  text-shadow: 0 0 4px #fff;
+}
+.bp-badge__toy {
+  width: 34px;
+  height: 34px;
+  color: #e2574a;
+}
+.bp-thumb[data-toy] i {
+  background: none;
+  box-shadow: none;
+  color: var(--b);
+}
+.bp-field[data-toy] {
+  background:
+    radial-gradient(circle at 18% 16%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 72% 28%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 40% 62%, #fff 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 84% 74%, #fff 0 2px, transparent 3px),
+    linear-gradient(#d7eef8, #f4fbff 62%, #e7f3ea);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bp-bubble.is-wobble,
   .bp-field .bp-bubble .bp-bubble__film,
   .bp-field .bp-bubble .bp-bubble__mark,
+  .bp-field .bp-bubble .bp-bubble__toy,
   .bp-badge.is-new {
     animation: none;
   }
