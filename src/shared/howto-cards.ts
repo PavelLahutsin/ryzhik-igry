@@ -67,7 +67,7 @@ export const HOWTO_CARDS: Record<string, HowToCard> = {
         from: {
           o: "ball"
         },
-        text: "Послушай зверей, лес и море"
+        text: "Послушай зверей и ферму"
       },
       {
         move: "tap",

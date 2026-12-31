@@ -131,7 +131,7 @@ export const LEVELS: MelodyLevel[] = [
     melodies: [
       m([2, 2, 1, 0], [1, 1, 1, 2], "Ладушки"),
       m([2, 2, 1, 0, 2, 2, 1, 0], [1, 1, 1, 1, 1, 1, 1, 2], "Ладушки (у бабушки)"),
-      m([2, 2, 2, 2, 2, 2, 3, 3, 4], [1, 1, 1, 1, 1, 1, 1, 1, 2], "Петушок"),
+      m([2, 2, 3, 2, 4, 3, 2], [1, 1, 1, 1, 1, 1, 2], "Петушок"),
     ],
   },
   {
@@ -163,13 +163,13 @@ export const LEVELS: MelodyLevel[] = [
     melodies: [
       m([4, 5, 4, 3, 2, 3, 4], [1, 1, 1, 1, 1, 1, 2], "Лондонский мост"),
       m([2, 1, 0, 2, 1, 0], [1, 1, 2, 1, 1, 2], "Горячие булочки"),
-      m([1, 1, 1, 2, 4, 4], [1, 1, 2, 1, 1, 2], "У Мэри был барашек (дальше)"),
+      m([2, 1, 1, 1, 2, 4, 4], [1, 1, 1, 1, 1, 1, 2], "У Мэри был барашек (дальше)"),
     ],
   },
   {
     id: "pm18", title: "Янки и бубенцы", world: "pesenki", keys: 7,
     melodies: [
-      m([4, 0, 0, 1, 2, 0, 2, 2, 1], [1, 1, 1, 1, 1, 1, 1, 1, 2], "Янки Дудл"),
+      m([4, 0, 0, 1, 2, 0, 2, 1], [1, 1, 1, 1, 1, 1, 1, 2], "Янки Дудл"),
       m([2, 2, 2, 2, 2, 2, 2, 4, 0], [1, 1, 2, 1, 1, 2, 1, 1, 2], "Бубенцы звенят"),
       m([4, 0, 0, 0, 1, 2, 2], [1, 1, 1, 1, 1, 1, 2], "Паучок"),
     ],
@@ -201,16 +201,7 @@ export const LEVELS: MelodyLevel[] = [
     ],
   },
   {
-    id: "pm22", title: "Щедрик", world: "novogodnie", keys: 7,
-    melodies: [
-      // Mykola Leontovych, died 1921. Motif on white keys: same steps as B-flat–A–B-flat–G.
-      m([3, 2, 3, 1], [1, 0.5, 0.5, 1], "Щедрик"),
-      m([3, 2, 3, 1, 3, 2, 3, 1], [1, 0.5, 0.5, 1, 1, 0.5, 0.5, 2], "Щедрик (ещё раз)"),
-      m([5, 4, 5, 3], [1, 0.5, 0.5, 2], "Щедрик (выше)"),
-    ],
-  },
-  {
-    id: "pm23", title: "Тихая ночь", world: "novogodnie", keys: 7,
+    id: "pm22", title: "Тихая ночь", world: "novogodnie", keys: 7,
     melodies: [
       // Franz Xaver Gruber, died 1863.
       m([4, 5, 4, 2], [1.5, 0.5, 1, 2], "Тихая ночь"),
@@ -219,7 +210,7 @@ export const LEVELS: MelodyLevel[] = [
     ],
   },
   {
-    id: "pm24", title: "Танненбаум", world: "novogodnie", keys: 7,
+    id: "pm23", title: "Танненбаум", world: "novogodnie", keys: 7,
     melodies: [
       // Traditional German melody; Ernst Anschütz wrote words in 1824, died 1861.
       m([4, 0, 0, 0, 1, 2, 2, 2], [1, 1, 1, 1, 1, 1, 1, 2], "O Tannenbaum"),
@@ -228,12 +219,22 @@ export const LEVELS: MelodyLevel[] = [
     ],
   },
   {
-    id: "pm25", title: "Колядка", world: "novogodnie", keys: 7,
+    id: "pm24", title: "Колядка", world: "novogodnie", keys: 7,
     melodies: [
       // Traditional Welsh melody Nos Galan, written down in the 18th century.
       m([4, 3, 2, 1, 0, 1, 2, 0], [1.5, 0.5, 1, 1, 1, 1, 1, 2], "Deck the Halls"),
       m([1, 2, 3, 1, 2, 1, 0], [1, 1, 1, 1, 1, 1, 2], "Deck the Halls (фалла)"),
       m([5, 5, 5, 5, 4, 3, 2, 1, 0], [1, 1, 1, 1, 1, 1, 1, 1, 2], "Deck the Halls (колядка)"),
+    ],
+  },
+  // Last on purpose: easy to drop in a separate commit. Not one of the older pm1…pm20 levels.
+  {
+    id: "pm25", title: "Щедрик", world: "novogodnie", keys: 7,
+    melodies: [
+      // Mykola Leontovych, died 1921. Motif on white keys: same steps as B-flat–A–B-flat–G.
+      m([3, 2, 3, 1], [1, 0.5, 0.5, 1], "Щедрик"),
+      m([3, 2, 3, 1, 3, 2, 3, 1], [1, 0.5, 0.5, 1, 1, 0.5, 0.5, 2], "Щедрик (ещё раз)"),
+      m([5, 4, 5, 3], [1, 0.5, 0.5, 2], "Щедрик (выше)"),
     ],
   },
 ];

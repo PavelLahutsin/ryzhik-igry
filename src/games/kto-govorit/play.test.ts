@@ -112,6 +112,28 @@ describe("«Кто так говорит?» — игра на уровне", () 
     expect(progress.completed).toContain("kg13");
   });
 
+  it("новый уровень kg25 проходится: четыре картинки фермы, три разных цели", async () => {
+    await openLevel(25);
+    expect(LEVELS[24]!.id).toBe("kg25");
+    expect(root.querySelectorAll(".kg-card")).toHaveLength(4);
+    const seen = new Set<string>();
+    for (let round = 0; round < 3; round++) {
+      await vi.advanceTimersByTimeAsync(500);
+      const target = targetOf(25, round);
+      expect(itemsOf("ferma").map((i) => i.id)).toContain(target.id);
+      seen.add(target.id);
+      card(target.id)!.click();
+      await vi.advanceTimersByTimeAsync(1800);
+      await microtasks();
+    }
+    expect(seen.size).toBe(3);
+    await vi.advanceTimersByTimeAsync(700);
+    await microtasks();
+    expect(root.querySelector(".praise__card")).not.toBeNull();
+    const progress = await gameProgress("kto-govorit").load();
+    expect(progress.completed).toContain("kg25");
+  });
+
   it("новый уровень kg20 проходится: четыре морские картинки, три разных цели", async () => {
     await openLevel(20);
     expect(LEVELS[19]!.id).toBe("kg20");

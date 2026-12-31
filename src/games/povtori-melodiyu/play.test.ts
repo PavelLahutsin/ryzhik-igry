@@ -531,7 +531,7 @@ it("pm20 is winnable: three titled concert tunes, then the praise card", async (
   }
 });
 
-it("pm25 is winnable: three titled New Year tunes, then the praise card", async () => {
+it("pm25 is winnable: Shchedryk stays last in the New Year world", async () => {
   const { root, stop } = await openLevel(25, LEVELS.slice(0, 24).map((l) => l.id));
   try {
     const level = LEVELS[24]!;
