@@ -1,0 +1,66 @@
+/** Extra «По точкам» pictures after «Много точек»: winter outlines, 22–28 dots. */
+import type { DotPicture } from "./meta";
+import { P, ring } from "./levels-art";
+
+export const EXTRA: DotPicture[] = [
+  {
+    id: "z1",
+    title: "Снежинка",
+    world: "big",
+    dots: ring(24, 100, 100, (k) => (k % 2 ? 48 : 82)),
+    color: "#d7eefc",
+    details: `<circle cx="100" cy="100" r="16" fill="#fff"/><path d="M100 28 V172 M28 100 H172 M48 48 L152 152 M152 48 L48 152" stroke="#8ec4e8" stroke-width="4" stroke-linecap="round"/>`,
+    alive: "spin",
+    done: "Снежинка кружится в воздухе!",
+  },
+  {
+    id: "z2",
+    title: "Варежка",
+    world: "big",
+    dots: P(58, 36, 78, 22, 104, 20, 128, 28, 146, 48, 154, 74, 150, 102, 138, 124, 148, 142, 142, 164, 118, 176, 88, 176, 64, 164, 54, 142, 62, 122, 48, 104, 42, 78, 46, 54),
+    color: "#f27aa0",
+    details: `<path d="M70 70 Q100 58 132 74" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="86" cy="108" r="5" fill="#fff" opacity=".7"/>`,
+    alive: "bounce",
+    done: "Варежка согрела ладошку!",
+  },
+  {
+    id: "z3",
+    title: "Санки",
+    world: "big",
+    dots: P(28, 78, 48, 62, 78, 54, 112, 54, 146, 62, 168, 78, 176, 102, 168, 124, 146, 136, 112, 142, 78, 142, 48, 136, 28, 124, 20, 102, 36, 148, 56, 168, 88, 176, 120, 176, 152, 168, 172, 148),
+    color: "#e8463a",
+    details: `<path d="M48 118 H152" stroke="#8b5a2b" stroke-width="8" stroke-linecap="round"/><path d="M40 150 Q100 168 164 150" fill="none" stroke="#5a3a22" stroke-width="6"/><circle cx="62" cy="96" r="6" fill="#ffd54a"/>`,
+    alive: "drive",
+    done: "Санки покатились с горки!",
+  },
+  {
+    id: "z4",
+    title: "Подарок",
+    world: "big",
+    dots: P(36, 70, 36, 96, 36, 122, 36, 148, 36, 170, 62, 170, 88, 170, 114, 170, 140, 170, 164, 170, 164, 148, 164, 122, 164, 96, 164, 70, 140, 70, 114, 70, 100, 48, 86, 70, 62, 70, 100, 28, 78, 42, 122, 42),
+    color: "#6db3d4",
+    details: `<path d="M100 70 V170 M36 112 H164" stroke="#ffd54a" stroke-width="10"/><path d="M78 42 Q100 18 122 42" fill="none" stroke="#e8463a" stroke-width="6"/>`,
+    alive: "bounce",
+    done: "В подарке сюрприз!",
+  },
+  {
+    id: "z5",
+    title: "Колокольчик",
+    world: "big",
+    dots: P(100, 22, 118, 30, 132, 46, 142, 68, 150, 92, 156, 116, 158, 138, 148, 156, 128, 168, 100, 174, 72, 168, 52, 156, 42, 138, 44, 116, 50, 92, 58, 68, 68, 46, 82, 30, 100, 48, 100, 70),
+    color: "#ffd54a",
+    details: `<circle cx="100" cy="178" r="8" fill="#c98a1c"/><path d="M78 86 Q100 74 122 86" fill="none" stroke="#fff4c2" stroke-width="5"/>`,
+    alive: "rock",
+    done: "Динь-динь! Колокольчик звенит!",
+  },
+  {
+    id: "z6",
+    title: "Зимняя шапка",
+    world: "big",
+    dots: P(40, 118, 48, 92, 64, 70, 86, 54, 100, 36, 114, 54, 136, 70, 152, 92, 160, 118, 168, 136, 156, 154, 132, 166, 100, 172, 68, 166, 44, 154, 32, 136, 56, 128, 80, 124, 100, 122, 120, 124, 144, 128),
+    color: "#3a8fd4",
+    details: `<circle cx="100" cy="28" r="14" fill="#fff"/><path d="M40 128 Q100 148 160 128" fill="none" stroke="#fff" stroke-width="10"/><circle cx="78" cy="96" r="4" fill="#fff" opacity=".8"/>`,
+    alive: "bounce",
+    done: "Шапка греет ушки!",
+  },
+];

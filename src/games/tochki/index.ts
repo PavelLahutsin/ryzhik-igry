@@ -24,7 +24,7 @@ const WORLD_LOADERS: Record<string, () => Promise<DotPicture[]>> = {
   down: () => import("./levels-down").then((m) => m.DOWN),
   skip: () => import("./levels-skip").then((m) => m.SKIP),
   abc: () => import("./levels-abc").then((m) => m.ABC),
-  big: () => import("./levels-big").then((m) => m.BIG),
+  big: () => Promise.all([import("./levels-big"), import("./levels-extra")]).then(([a, b]) => [...a.BIG, ...b.EXTRA]),
 };
 const worldCache = new Map<string, DotPicture[]>();
 const worldPending = new Map<string, Promise<DotPicture[]>>();

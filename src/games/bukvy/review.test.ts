@@ -80,7 +80,7 @@ it("switches sections in place, shows the illustrated lowercase task and keeps i
     expect(visible[0].querySelectorAll(".level-card")).toHaveLength(2);
     expect(visible[0].querySelector('[data-id="c1"] .bq-example')).toBeTruthy();
     expect(visible[0].querySelector('[data-id="c2"]:disabled')).toBeTruthy();
-    expect(allLevels[121].id).toBe("c1");
+    expect(allLevels[133].id).toBe("c1");
   } finally {
     stop();
     root.remove();

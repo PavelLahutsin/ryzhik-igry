@@ -1,6 +1,7 @@
 import type { LevelInfo } from "../../shared/levelgame";
 import type { ObjectId } from "../../shared/objects";
 import type { Dim, PickSpec, Shape, Size, Tint } from "./logic";
+import { EXTRA_LEVELS } from "./levels-extra";
 
 export type ThingId = "coin" | "clock" | "ball" | "present" | "window" | "cube" | "pizza" | "flag" | "sign";
 
@@ -377,10 +378,10 @@ const ORDER: Record<string, string[]> = {
   measure: ["y6", "y7", "m1", "m2", "m1b", "m2b", "m3", "m3b", "y8", "n4", "n27", "m4b", "m4", "y9", "n17", "n17b", "m5", "n5", "m6", "n22", "n26", "n6", "n23"],
   shape: ["y10", "y11", "y12", "s1", "n14", "f1", "n29", "n7", "f2", "y13", "f4", "n8", "s2", "n28", "s3", "f6", "n19", "f3", "f5"],
   logic: ["y16", "y14", "d1", "y15", "q1", "n15", "n9", "n10", "d2", "y17", "q2", "d3", "n30", "n31", "q3", "d4", "d4b", "q4", "n11", "n20"],
-  mix: ["y18", "h1", "y19", "f7", "k1", "y20", "h2", "n33", "x1", "n13", "n12", "n32", "n16", "k2", "n21", "f8", "x2"],
+  mix: ["y18", "h1", "y19", "f7", "k1", "y20", "h2", "n33", "x1", "n13", "n12", "n32", "n16", "k2", "n21", "f8", "x2", "x3", "x4", "x5", "x6", "x7", "x8"],
 };
 
-const BY_ID = new Map([...FIRST, ...ADDED, ...MORE, ...V23].map((l) => [l.id, l]));
+const BY_ID = new Map([...FIRST, ...ADDED, ...MORE, ...V23, ...EXTRA_LEVELS].map((l) => [l.id, l]));
 export const levels: FormLevel[] = worlds.flatMap((w) =>
   ORDER[w.id]!.map((id) => {
     const l = BY_ID.get(id);

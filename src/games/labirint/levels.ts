@@ -1,5 +1,6 @@
 import type { LevelInfo } from "../../shared/levelgame";
 import { inWorldOrder } from "../../shared/order";
+import { EXTRA_LEVELS } from "./levels-extra";
 
 export type LabLevel = LevelInfo & {
   cols: number;
@@ -60,6 +61,7 @@ const ALL: LabLevel[] = [
   { id: "l16", world: "forest", title: "Через лесок", cols: 7, rows: 7, goal: "mishka", apples: 3, done: "Мишка ждал Рыжика на опушке!" },
   { id: "l26", world: "forest", title: "С ёжиком за грибами", cols: 7, rows: 7, goal: "ezhik", apples: 3, done: "Ёжик и Рыжик нашли гриб под ёлкой!" },
   { id: "l33", world: "forest", title: "К маме через ручеёк", cols: 7, rows: 7, goal: "mama", apples: 3, done: "Мама обняла Рыжика у мостика!" },
+  ...EXTRA_LEVELS,
 ];
 
 /** Easier extra worlds sit where their difficulty fits, so levels keep getting harder. */

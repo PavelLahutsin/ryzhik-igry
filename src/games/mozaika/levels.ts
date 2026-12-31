@@ -1,5 +1,6 @@
 import { picture, scene } from "../../shared/assets";
 import type { LevelInfo } from "../../shared/levelgame";
+import { EXTRA_LEVELS } from "./levels-extra";
 
 export type MozaikaLevel = LevelInfo & {
   picture: string;
@@ -24,6 +25,7 @@ export const worlds = [
   { id: "flip", title: "Вверх ногами", color: "#3fae6a" },
   { id: "extra", title: "Лишние кусочки", color: "#e8463a" },
   { id: "progulki", title: "Прогулки", color: "#e08b4a" },
+  { id: "zima", title: "Зимние картинки", color: "#6db3d4" },
 ];
 
 /**
@@ -74,6 +76,7 @@ export const levels: MozaikaLevel[] = [
   { id: "m37", world: "progulki", title: "Готовим втроём", picture: "kuhnya", drawn: true, cols: 5, rows: 4, ghost: false, flip: 12 },
   { id: "m38", world: "progulki", title: "Цирковой шатёр", picture: "tsirk", drawn: true, cols: 4, rows: 4, ghost: false, flip: 14, extra: { from: "prazdnik", count: 2 } },
   { id: "m39", world: "progulki", title: "Жёлтые дюны", picture: "pustynya", drawn: true, cols: 5, rows: 4, ghost: false, flip: 10, extra: { from: "more", count: 3 } },
+  ...EXTRA_LEVELS,
 ];
 
 /**

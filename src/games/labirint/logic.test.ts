@@ -48,7 +48,7 @@ describe("labirint", () => {
     }
   });
   it("has 38 growing levels with known characters", () => {
-    expect(levels).toHaveLength(38);
+    expect(levels).toHaveLength(44);
     for (const level of levels) expect(characters[level.goal], level.goal).toBeDefined();
     const sizes = levels.map((l) => l.cols * l.rows);
     for (let i = 1; i < levels.length; i++) {

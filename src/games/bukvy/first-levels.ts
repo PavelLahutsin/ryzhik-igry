@@ -1,7 +1,9 @@
 /** v23 «На какую букву?» (Astra, brief 24-3). «Метла» (there is no picture, the broom is «Веник») → «Лодка». */
 export type FirstLetterLevel = { id: string; world: "fl-easy" | "fl-mid" | "fl-hard"; title: string; rounds: { word: string; options: string[]; answer: string }[] };
 
-export const FIRST_LETTER_LEVELS: FirstLetterLevel[] = [
+import { FIRST_LETTER_EXTRA } from "./first-levels-extra";
+
+const FIRST_LETTER_BASE: FirstLetterLevel[] = [
   {
     "id": "fl1",
     "world": "fl-easy",
@@ -1003,3 +1005,5 @@ export const FIRST_LETTER_LEVELS: FirstLetterLevel[] = [
     ]
   }
 ];
+
+export const FIRST_LETTER_LEVELS: FirstLetterLevel[] = [...FIRST_LETTER_BASE, ...FIRST_LETTER_EXTRA];

@@ -34,7 +34,9 @@ const L = (id: string, world: NewLevel["world"], title: string, pool: string[], 
   done,
 });
 
-export const NEW_LEVELS: NewLevel[] = [
+import { GUESTS_EXTRA } from "./guests-extra";
+
+const NEW_BASE: NewLevel[] = [
   L("nw1", "nw-easy", "Под ёлочкой", ["squirrel", "hare", "hedgehog"], 1, 2, false, "Все новенькие найдены!"),
   L("nw2", "nw-easy", "Тёплый дворик", ["piglet", "chicken", "sheep"], 1, 2, false, "Все новенькие найдены!"),
   L("nw3", "nw-easy", "У берёзы", ["raccoon", "bird", "bear", "frog"], 1, 3, false, "Все в сборе!"),
@@ -48,3 +50,5 @@ export const NEW_LEVELS: NewLevel[] = [
   L("nw11", "nw-hard", "Клёновый хоровод", ["tiger", "cat", "lamb", "giraffe", "dog", "raccoon", "owl", "lion"], 3, 5, true, "Хоровод собрался!"),
   L("nw12", "nw-hard", "Все под ёлкой", ["piglet", "elephant", "penguin", "lamb", "tiger", "lion", "raccoon", "deer", "squirrel"], 3, 6, true, "Под ёлкой все в сборе!"),
 ];
+
+export const NEW_LEVELS: NewLevel[] = [...NEW_BASE, ...GUESTS_EXTRA];

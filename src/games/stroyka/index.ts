@@ -16,7 +16,7 @@ const WORLD_LOADERS: Record<string, () => Promise<Plan[]>> = {
   plan: () => import("./levels-plan").then((m) => m.PLANS_PLAN),
   half: () => import("./levels-half").then((m) => m.PLANS_HALF),
   copy: () => import("./levels-copy").then((m) => m.PLANS_COPY),
-  big: () => import("./levels-big").then((m) => m.PLANS_BIG),
+  big: () => Promise.all([import("./levels-big"), import("./levels-extra")]).then(([a, b]) => [...a.PLANS_BIG, ...b.PLANS_EXTRA]),
 };
 const worldCache = new Map<string, Plan[]>();
 const worldPending = new Map<string, Promise<Plan[]>>();

@@ -42,7 +42,7 @@ describe("«Азбука-картинки» v23", () => {
 
 describe("«На какую букву?» v23", () => {
   it("every answer is among the options and is the first letter, with a picture", () => {
-    expect(FIRST_LETTER_LEVELS.length).toBe(24);
+    expect(FIRST_LETTER_LEVELS.length).toBe(30);
     for (const l of FIRST_LETTER_LEVELS)
       for (const r of l.rounds) {
         expect(r.options, `${l.id} ${r.word}`).toContain(r.answer);
@@ -50,7 +50,7 @@ describe("«На какую букву?» v23", () => {
         expect(new Set(r.options).size).toBe(r.options.length);
         expect(wordArt(r.word), r.word).toBeTruthy();
       }
-    expect(new Set(FIRST_LETTER_LEVELS.map((l) => l.title)).size).toBe(24);
+    expect(new Set(FIRST_LETTER_LEVELS.map((l) => l.title)).size).toBe(30);
   });
   it("«Цифры и буквы» keeps every level id unique, and every world has levels", () => {
     expect(new Set(allLevels.map((l) => l.id)).size).toBe(allLevels.length);
