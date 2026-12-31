@@ -44,9 +44,10 @@ describe("risovalka", () => {
     expect(starsFor(7, 2).stars).toBe(1);
     expect(numberWord(3)).toBe("Три");
   });
-  it("has 172 pictures, old ids first so progress keeps working (v17: r31–r51, v18: r52–r62, v20: r63–r100, v22: r101–r160, v23: r161–r172 added at the end)", () => {
-    expect(levels).toHaveLength(172);
-    expect(levels.map((l) => l.id)).toEqual(Array.from({ length: 172 }, (_, i) => `r${i + 1}`));
+  it("has 178 pictures, old ids first so progress keeps working (v17: r31–r51, v18: r52–r62, v20: r63–r100, v22: r101–r160, v23: r161–r172, then r173–r178)", () => {
+    expect(levels).toHaveLength(178);
+    expect(levels.map((l) => l.id)).toEqual(Array.from({ length: 178 }, (_, i) => `r${i + 1}`));
+    expect(levels.slice(0, 172).map((l) => l.id)).toEqual(Array.from({ length: 172 }, (_, i) => `r${i + 1}`));
     expect(new Set(levels.map((l) => l.title)).size).toBe(levels.length);
     for (const l of levels) {
       expect(l.strokes.length).toBeGreaterThan(0);
@@ -68,7 +69,7 @@ describe("risovalka", () => {
     const rank = { full: 0, next: 1, less: 2 } as const;
     const ranks = curriculum.map((l) => rank[l.help ?? "full"]);
     for (let i = 1; i < ranks.length; i++) expect(ranks[i]!).toBeGreaterThanOrEqual(ranks[i - 1]!);
-    for (const l of levels) expect(l.help !== undefined).toBe(l.world === "master" || l.world === "big" || l.world === "things" || l.world === "paths");
+    for (const l of levels) expect(l.help !== undefined).toBe(l.world === "master" || l.world === "big" || l.world === "things" || l.world === "paths" || l.world === "newpics");
     expect(levels.filter((l) => l.help === "next").map((l) => l.id)).toEqual(["r19", "r20", "r21"]);
     // «Длинные дорожки»: the longest lines of the game, drawn without lifting the finger.
     const len = (d: string): number => d.length;
@@ -102,7 +103,7 @@ describe("risovalka", () => {
       const counts = curriculum.filter((p) => p.world === id).map((p) => p.strokes.length);
       expect(counts).toEqual([...counts].sort((a, b) => a - b));
     }
-    expect(curriculum.at(-1)?.id).toBe("r30");
+    expect(curriculum.at(-1)?.id).toBe("r178");
     const won: string[] = [];
     for (const [index, next] of curriculum.entries()) {
       expect(curriculum.slice(index).filter((p) => levelOpen(curriculum, p.id, won))).toEqual([next]);
@@ -113,7 +114,7 @@ describe("risovalka", () => {
   it("keeps the stroke ranges and artwork bounds of later pictures", () => {
     // Stroke counts per world for the new pictures, all inside the 12–188 box.
     // v20: new «Большие картины» and «Вещи и вкусности» have up to 12 lines.
-    const lim: Record<string, [number, number]> = { animals: [2, 3], harder: [4, 5], master: [6, 7], big: [6, 12], things: [6, 12] };
+    const lim: Record<string, [number, number]> = { animals: [2, 3], harder: [4, 5], master: [6, 7], big: [6, 12], things: [6, 12], newpics: [6, 12] };
     for (const l of levels.slice(30)) {
       const [lo, hi] = lim[l.world!]!;
       expect(l.strokes.length, l.title).toBeGreaterThanOrEqual(lo);
@@ -123,7 +124,7 @@ describe("risovalka", () => {
       for (const d of l.strokes) {
         expect(d, l.title).not.toMatch(/[a-zZ]/);
         // Points only (an arc's radii and flags are not points); 12–188, «Большие картины» 10–190.
-        const [lo2, hi2] = l.world === "big" || l.world === "things" ? [10, 190] : [12, 188];
+        const [lo2, hi2] = l.world === "big" || l.world === "things" || l.world === "newpics" ? [10, 190] : [12, 188];
         const pts = d.replace(/A\s*[\d.]+\s+[\d.]+\s+[\d.]+\s+[01]\s+[01]/g, " ");
         for (const n of pts.match(/-?\d+(\.\d+)?/g)!.map(Number)) {
           expect(n, `${l.title}: ${d}`).toBeGreaterThanOrEqual(lo2);

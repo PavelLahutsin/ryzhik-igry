@@ -57,6 +57,8 @@ export const worlds = [
   // v20: objects, food, toys and vehicles, after «Большие картины»; pictures at the end of the array (r84+).
   { id: "things", title: "Вещи и вкусности", color: "#d9609a" },
   { id: "paths", title: "Длинные дорожки", color: "#3fae6a" },
+  // New pictures stay after the old worlds, so an already open picture does not lock again.
+  { id: "newpics", title: "Новые рисунки", color: "#6aa7c9" },
 ];
 
 export const pictures: PictureMeta[] = [
@@ -1818,6 +1820,66 @@ export const pictures: PictureMeta[] = [
     done: "Василёк кивает!",
     help: "less",
     strokeCount: 11,
+  },
+  {
+    id: "r173",
+    world: "newpics",
+    title: "Сердечко",
+    ink: "#c4475a",
+    alive: "bounce",
+    done: "Сердечко прыгает!",
+    help: "less",
+    strokeCount: 6,
+  },
+  {
+    id: "r174",
+    world: "newpics",
+    title: "Месяц",
+    ink: "#d4a017",
+    alive: "glow",
+    done: "Месяц светится!",
+    help: "less",
+    strokeCount: 6,
+  },
+  {
+    id: "r175",
+    world: "newpics",
+    title: "Подарок",
+    ink: "#c4475a",
+    alive: "bounce",
+    done: "Подарок подпрыгнул!",
+    help: "less",
+    strokeCount: 6,
+  },
+  {
+    id: "r176",
+    world: "newpics",
+    title: "Мухомор",
+    ink: "#c45c3a",
+    alive: "rock",
+    done: "Мухомор качнулся!",
+    help: "less",
+    strokeCount: 6,
+  },
+  {
+    id: "r177",
+    world: "newpics",
+    title: "Синяя кружка",
+    ink: "#3a8fd4",
+    alive: "rock",
+    done: "Кружка качнулась!",
+    help: "less",
+    strokeCount: 6,
+  },
+  {
+    id: "r178",
+    world: "newpics",
+    title: "Парусник",
+    ink: "#2f7d6d",
+    alive: "float",
+    done: "Парусник плывёт!",
+    help: "less",
+    strokeCount: 6,
   },
 ];
 

@@ -72,9 +72,9 @@ type PlayMount = (ctx: Ctx) => void;
 /** Load the job's play module and its level payload, then mount it. */
 function loadJob(meta: LevelMeta): Promise<PlayMount> {
   if (meta.kind === "shop") {
-    return Promise.all([imp("shop", () => import("./play/shop")), imp("data/shop", () => import("./data/shop"))]).then(
-      ([m, d]) => (ctx) => {
-        const level = d.shop.find((l) => l.id === meta.id)!;
+    return Promise.all([imp("shop", () => import("./play/shop")), imp("data/shop", () => import("./data/shop")), imp("data/shop-extra", () => import("./data/shop-extra"))]).then(
+      ([m, d, extra]) => (ctx) => {
+        const level = d.shop.find((l) => l.id === meta.id) ?? extra.shopExtra.find((l) => l.id === meta.id)!;
         audio.say(level.voice, { after: true });
         m.playShop(ctx, level);
       },

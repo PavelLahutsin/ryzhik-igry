@@ -8,12 +8,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { doctor } from "./data/doctor";
 import { fire } from "./data/fire";
 import { shop } from "./data/shop";
+import { shopExtra } from "./data/shop-extra";
 import { safety } from "./data/safety";
 import { levels as metaLevels, worlds as metaWorlds } from "./meta";
 import type { Scenario } from "./types";
 
 const realSetTimeout = globalThis.setTimeout;
-const fullLevels: Scenario[] = [...doctor, ...fire, ...shop, ...safety];
+const fullLevels: Scenario[] = [...doctor, ...fire, ...shop, ...safety, ...shopExtra];
 
 /** Задержка первого импорта чанка работы: тест сам решает, когда чанк «приедет». */
 const ctl = vi.hoisted(() => {
@@ -242,6 +243,7 @@ describe("мета уровней совпадает с полным списк�
       { id: "fire", title: "Пожарный спешит на помощь", color: "#e8463a" },
       { id: "shop", title: "Продавец собирает корзинку", color: "#7cc46a" },
       { id: "safety", title: "Спасатель бережёт дом", color: "#ffb23f" },
+      { id: "shop2", title: "Ещё покупки", color: "#7cc46a" },
     ]);
   });
 });

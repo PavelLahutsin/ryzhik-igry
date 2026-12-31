@@ -50,10 +50,10 @@ beforeEach(() => {
 });
 
 describe("lazy picture loading", () => {
-  it("loads all 172 pictures with strokes and fill merged into their metadata", async () => {
+  it("loads all 178 pictures with strokes and fill merged into their metadata", async () => {
     const { loadAllPictures } = await freshLoad();
     const all = await loadAllPictures();
-    expect(all).toHaveLength(172);
+    expect(all).toHaveLength(178);
     expect(all.map((p) => p.id)).toEqual(pictures.map((p) => p.id));
     all.forEach((p, i) => {
       const meta = pictures[i]!;

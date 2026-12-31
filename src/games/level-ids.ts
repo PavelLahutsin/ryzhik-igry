@@ -172,7 +172,13 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "r169",
     "r170",
     "r171",
-    "r172"
+    "r172",
+    "r173",
+    "r174",
+    "r175",
+    "r176",
+    "r177",
+    "r178"
   ],
   "tochki": [
     "t1",
@@ -291,7 +297,13 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "magazin-7",
     "magazin-8",
     "dom-kuhnya",
-    "dom-komnata"
+    "dom-komnata",
+    "magazin-9",
+    "magazin-10",
+    "magazin-11",
+    "magazin-12",
+    "magazin-13",
+    "magazin-14"
   ],
   "stroyka": [
     "s1",
@@ -763,7 +775,13 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "o37",
     "o38",
     "o39",
-    "o40"
+    "o40",
+    "o41",
+    "o42",
+    "o43",
+    "o44",
+    "o45",
+    "o46"
   ],
   "sortirovka": [
     "c1",

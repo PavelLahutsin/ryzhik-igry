@@ -16,6 +16,7 @@ export const worlds = [
   { id: "fire", title: "Пожарный спешит на помощь", color: "#e8463a" },
   { id: "shop", title: "Продавец собирает корзинку", color: "#7cc46a" },
   { id: "safety", title: "Спасатель бережёт дом", color: "#ffb23f" },
+  { id: "shop2", title: "Ещё покупки", color: "#7cc46a" },
 ];
 
 export const levels: LevelMeta[] = [
@@ -35,4 +36,10 @@ export const levels: LevelMeta[] = [
   { id: "magazin-8", world: "shop", kind: "shop", title: "Для макета города", icon: "house" },
   { id: "dom-kuhnya", world: "safety", kind: "safety", title: "Опасности на кухне", icon: "plita" },
   { id: "dom-komnata", world: "safety", kind: "safety", title: "Опасности в комнате", icon: "rozetka" },
+  { id: "magazin-9", world: "shop2", kind: "shop", title: "Яблоки и груша", icon: "apple" },
+  { id: "magazin-10", world: "shop2", kind: "shop", title: "Морковка и грибы", icon: "carrot" },
+  { id: "magazin-11", world: "shop2", kind: "shop", title: "Шарики, звёздочки и мяч", icon: "balloon" },
+  { id: "magazin-12", world: "shop2", kind: "shop", title: "Рыбки и лодочка", icon: "fish" },
+  { id: "magazin-13", world: "shop2", kind: "shop", title: "Цветы и листья", icon: "flower" },
+  { id: "magazin-14", world: "shop2", kind: "shop", title: "Чашки, вишенки и банан", icon: "cup" },
 ];

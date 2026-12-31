@@ -1,0 +1,91 @@
+import type { ShopLevel } from "../types";
+
+/** Extra shop rounds after the old list, so old play/<n> links stay put. */
+export const shopExtra: ShopLevel[] = [
+  {
+    id: "magazin-9",
+    world: "shop2",
+    kind: "shop",
+    title: "Яблоки и груша",
+    icon: "apple",
+    voice: "v302",
+    list: [
+      { id: "apple", n: 2 },
+      { id: "pear", n: 1 },
+    ],
+    shelf: ["banana", "apple", "cherry", "pear", "cup", "ball", "leaf"],
+    done: "Ёжик получил яблоки и грушу!",
+  },
+  {
+    id: "magazin-10",
+    world: "shop2",
+    kind: "shop",
+    title: "Морковка и грибы",
+    icon: "carrot",
+    voice: "v302",
+    list: [
+      { id: "carrot", n: 2 },
+      { id: "mushroom", n: 2 },
+    ],
+    shelf: ["mushroom", "apple", "carrot", "fish", "flower", "cup", "cube"],
+    done: "Корзинка полная: морковка и грибы на месте!",
+  },
+  {
+    id: "magazin-11",
+    world: "shop2",
+    kind: "shop",
+    title: "Шарики, звёздочки и мяч",
+    icon: "balloon",
+    voice: "v302",
+    list: [
+      { id: "balloon", n: 2 },
+      { id: "star", n: 2 },
+      { id: "ball", n: 1 },
+    ],
+    shelf: ["star", "ball", "balloon", "kite", "car", "cup", "flower", "leaf"],
+    done: "Шарики, звёздочки и мяч уже в корзинке!",
+  },
+  {
+    id: "magazin-12",
+    world: "shop2",
+    kind: "shop",
+    title: "Рыбки и лодочка",
+    icon: "fish",
+    voice: "v302",
+    list: [
+      { id: "fish", n: 2 },
+      { id: "boat", n: 1 },
+    ],
+    shelf: ["boat", "fish", "drop", "cup", "ball", "apple", "umbrella"],
+    done: "Рыбки и лодочка куплены!",
+  },
+  {
+    id: "magazin-13",
+    world: "shop2",
+    kind: "shop",
+    title: "Цветы и листья",
+    icon: "flower",
+    voice: "v302",
+    list: [
+      { id: "flower", n: 3 },
+      { id: "leaf", n: 2 },
+    ],
+    shelf: ["leaf", "flower", "cherry", "pear", "cube", "ball", "house"],
+    done: "Букет готов: цветы и листья вместе!",
+  },
+  {
+    id: "magazin-14",
+    world: "shop2",
+    kind: "shop",
+    title: "Чашки, вишенки и банан",
+    icon: "cup",
+    voice: "v302",
+    list: [
+      { id: "cup", n: 2 },
+      { id: "cherry", n: 2 },
+      { id: "banana", n: 1 },
+    ],
+    shelf: ["banana", "cup", "cherry", "apple", "mushroom", "ball", "star", "kite"],
+    done: "Чай готов: чашки, вишенки и банан!",
+  },
+];
