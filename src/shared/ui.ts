@@ -145,16 +145,29 @@ export function praiseOverlay(options: {
 
 /** Small toast for gentle hints ("Попробуй другую!"). */
 export function hint(parent: HTMLElement, text: string, ms = 1800): void {
+  hintStop(parent, text, ms);
+}
+
+/** Same toast, and a cancel the level calls when the child leaves. */
+export function hintStop(parent: HTMLElement, text: string, ms = 1800): () => void {
   parent.querySelector(".hint")?.remove();
   const node = el("p", { class: "hint", attrs: { role: "status" }, text });
   parent.append(node);
-  requestAnimationFrame(() => node.classList.add("is-open"));
-  setTimeout(() => {
+  const frame = requestAnimationFrame(() => node.classList.add("is-open"));
+  let close = 0;
+  let drop = 0;
+  close = window.setTimeout(() => {
     // If the parent screen is gone, the node went with it — nothing to close.
     if (!node.isConnected) return;
     node.classList.remove("is-open");
-    setTimeout(() => node.remove(), 300);
+    drop = window.setTimeout(() => node.remove(), 300);
   }, ms);
+  return () => {
+    cancelAnimationFrame(frame);
+    window.clearTimeout(close);
+    window.clearTimeout(drop);
+    node.remove();
+  };
 }
 
 

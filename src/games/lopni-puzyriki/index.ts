@@ -5,7 +5,7 @@ import { createScope } from "../../shared/lifecycle";
 import { mountLevelGame, type PlayApi } from "../../shared/levelgame";
 import { reducedMotion, useStyles } from "../../shared/style";
 import { createAutoHint } from "../../shared/autoHint";
-import { hint, praiseWord, svgNode } from "../../shared/ui";
+import { hintStop, praiseWord, svgNode } from "../../shared/ui";
 import { rate } from "../../shared/stars";
 import baseCss from "../../shared/base.css?inline";
 import css from "./style.css?inline";
@@ -94,6 +94,12 @@ type Bubble = {
 
 function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayApi): () => void {
   const scope = createScope();
+  let stopHint = (): void => {};
+  scope.add(() => stopHint());
+  const say = (text: string, ms?: number): void => {
+    stopHint();
+    stopHint = hintStop(stage, text, ms);
+  };
   const calm = reducedMotion();
   const target = targetOf(level);
   const targetShape = targetShapeOf(level);
@@ -281,7 +287,7 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
     misses++;
     replayClass(b.el, "is-wobble");
     audio.play("boing");
-    hint(stage, text);
+    say(text);
     if (autoHint.recordMiss()) showHint();
   }
 
@@ -289,7 +295,7 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
     won = true;
     cancelAnimationFrame(raf);
     audio.play("sparkle");
-    hint(stage, `${praiseWord()} Получилось!`, 1300);
+    say(`${praiseWord()} Получилось!`, 1300);
     scope.later(() => api.win(rate(misses, hints)), 900);
   }
 
