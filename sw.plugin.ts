@@ -299,11 +299,17 @@ async function pruneAssets(dropPrevious) {
   );
 }
 
-async function removeStale() {
+async function removeStale(dropOldShells) {
   const names = await caches.keys();
   await Promise.all(
     names
-      .filter((name) => name.startsWith("ryzhik-igry-") && name !== SHELL_CACHE && name !== AUDIO_CACHE && name !== ASSET_CACHE)
+      .filter((name) => {
+        if (!name.startsWith("ryzhik-igry-") || name === SHELL_CACHE || name === AUDIO_CACHE || name === ASSET_CACHE) return false;
+        // A v20 tab has no reload on update. Its hashed files live only in the
+        // previous shell cache, and GitHub Pages no longer serves those hashes.
+        if (!dropOldShells && name.startsWith("ryzhik-igry-shell-")) return false;
+        return true;
+      })
       .map((name) => caches.delete(name)),
   );
 }
@@ -322,7 +328,15 @@ async function matchAsset(request) {
   const hashed = await assets.match(request);
   if (hashed) return hashed;
   const shell = await caches.open(SHELL_CACHE);
-  return shell.match(request);
+  const current = await shell.match(request);
+  if (current) return current;
+  // Old hashed URLs from a tab that has not reloaded yet.
+  for (const name of await caches.keys()) {
+    if (!name.startsWith("ryzhik-igry-shell-") || name === SHELL_CACHE) continue;
+    const hit = await (await caches.open(name)).match(request);
+    if (hit) return hit;
+  }
+  return undefined;
 }
 
 async function cacheFirst(request) {
@@ -370,11 +384,15 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   // Do not download games here: the page asks only after the home screen is idle.
   event.waitUntil(
-    removeStale()
-      .then(() => self.clients.claim())
-      .then(() => caches.open(ASSET_CACHE))
+    caches
+      .open(ASSET_CACHE)
       .then((assets) => readAssetIndex(assets))
-      .then((stored) => pruneAssets(Boolean(stored && stored.version === CACHE_VERSION))),
+      .then((stored) => {
+        const settled = Boolean(stored && stored.version === CACHE_VERSION);
+        // First activation after an update keeps the previous shell cache.
+        // The next launch of this version may drop it.
+        return removeStale(settled).then(() => self.clients.claim()).then(() => pruneAssets(settled));
+      }),
   );
 });
 
