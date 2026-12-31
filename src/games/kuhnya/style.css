@@ -1,5 +1,20 @@
 .game--kuhnya {
+  position: relative;
   gap: 10px;
+}
+
+/* The first hint sits above the food, so a child can see what to drag. */
+.game--kuhnya > .hint {
+  top: 44%;
+  bottom: auto;
+}
+@media (min-aspect-ratio: 5/4) {
+  .game--kuhnya > .hint {
+    left: 26%;
+    top: auto;
+    bottom: 22%;
+    max-width: min(46vw, 420px);
+  }
 }
 
 .kt-layout {

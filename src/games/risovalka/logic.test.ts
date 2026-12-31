@@ -132,4 +132,10 @@ describe("risovalka", () => {
       }
     }
   });
+
+  it("keeps «Назад» on screen when the next card is centred", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toMatch(/\.screen--list > \.toolbar \{[\s\S]*?position: sticky/);
+  });
 });

@@ -68,6 +68,11 @@ describe("play.css — удобные касания и фокус", () => {
     expect(css).toMatch(/@media \(max-height: 500px\) and \(min-aspect-ratio: 5\/4\) \{[\s\S]*?grid-template-columns: repeat\(3, minmax\(64px, 1fr\)\)/);
   });
 
+  it("keeps «Назад» on screen when the next card is centred", () => {
+    const shell = readFileSync(fileURLToPath(new URL("./style.css", import.meta.url)), "utf8");
+    expect(shell).toMatch(/\.screen--list > \.toolbar \{[\s\S]*?position: sticky/);
+  });
+
   it("на низком экране название «Профессии» не обрезается", () => {
     const shell = readFileSync(fileURLToPath(new URL("./style.css", import.meta.url)), "utf8");
     expect(shell).toMatch(/@media \(max-height: 500px\) \{[\s\S]*?\.game--professii \.toolbar__title \{[\s\S]*?overflow: visible/);

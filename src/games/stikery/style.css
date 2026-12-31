@@ -83,6 +83,24 @@
   .sk-note { font-size: 13px; line-height: 1.25; }
   .sk-on { width: min(12vw, 22vh, 100px); height: min(12vw, 22vh, 100px); margin: calc(min(12vw, 22vh, 100px) / -2) 0 0 calc(min(12vw, 22vh, 100px) / -2); }
 }
+/* Phones: «?», фон and очистить leave the title a sliver, so the tools drop down. */
+@media (max-width: 520px) {
+  .game--stikery .toolbar {
+    grid-template-columns: var(--icon) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    row-gap: 8px;
+  }
+  .game--stikery .toolbar__title {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    font-size: 20px;
+    line-height: 1.15;
+  }
+  .game--stikery .toolbar__tools {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .sk-pick:active { transform: none; }
 }

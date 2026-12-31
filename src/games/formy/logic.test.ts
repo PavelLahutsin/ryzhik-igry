@@ -223,6 +223,13 @@ describe("formy v9: every kind of task", () => {
   });
 });
 
+describe("formy level list", () => {
+  it("keeps «Назад» on screen when the next card is centred", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toMatch(/\.screen--list > \.toolbar \{[\s\S]*?position: sticky/);
+  });
+});
+
 describe("formy painted size scaling", () => {
   it("scales img elements inside .fm-m--size with --k so painted objects compare by size", () => {
     const formyCss = readFileSync(new URL("./style.css", import.meta.url), "utf8");

@@ -427,6 +427,7 @@ describe("stroyka stylesheet", () => {
     expect(thumbs).toMatch(/\.game--stroyka\.screen--list \.toolbar \{[\s\S]*?grid-template-rows: auto auto/);
     expect(css).toMatch(/\.game--stroyka\.screen--list \.toolbar,[\s\S]*?flex: none/);
     expect(thumbs).toMatch(/\.game--stroyka\.screen--list \.toolbar \{[\s\S]*?flex: none/);
+    expect(thumbs).toMatch(/\.screen--list > \.toolbar \{[\s\S]*?position: sticky/);
     expect(css).toMatch(/\.game--stroyka\.screen--play \.toolbar \{[\s\S]*?grid-template-rows: auto auto/);
     expect(css).toMatch(/\.game--stroyka\.screen--play \.toolbar__title \{[\s\S]*?max-width: none/);
     expect(css).toMatch(/@media \(max-width: 520px\) and \(max-aspect-ratio: 5\/4\) \{[\s\S]*?\.game--stroyka\.screen--play \.sk-tray \{[\s\S]*?overflow: auto/);

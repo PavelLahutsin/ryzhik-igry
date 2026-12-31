@@ -235,6 +235,10 @@ describe("«По точкам» — защиты игры", () => {
     expect(root.querySelectorAll(".td-confetti").length).toBeGreaterThan(0);
   });
 
+  it("keeps «Назад» on screen when the next card is centred", () => {
+    expect(css).toMatch(/\.screen--list > \.toolbar \{[\s\S]*?position: sticky/);
+  });
+
   it("кнопка «Как считать?» — мишень не ниже 56px", () => {
     const how = blocks().find((b) => b.selectors === ".td-how");
     const height = how?.body.match(/min-height:\s*(\d+)px/)?.[1];

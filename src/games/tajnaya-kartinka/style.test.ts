@@ -51,6 +51,11 @@ describe("удобные касания", () => {
     }
   });
 
+  it("на боку кнопка «Играть» на карточке «Новое» остаётся на экране", () => {
+    expect(css).toMatch(/@media \(orientation: landscape\) and \(max-height: 500px\) \{[\s\S]*?\.intro \.btn--play \{[\s\S]*?min-height: 56px/);
+    expect(css).toMatch(/@media \(orientation: landscape\) and \(max-height: 500px\) \{[\s\S]*?\.intro__icon \{[\s\S]*?height: 52px/);
+  });
+
   it("сердечки в HUD — крупная мишень (≥44px)", () => {
     const heart = blocks().find((b) => b.selectors === ".heart");
     const w = heart?.body.match(/width:\s*(\d+)px/);

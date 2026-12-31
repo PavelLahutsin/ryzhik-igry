@@ -427,4 +427,10 @@ describe("mozaika play", () => {
     dragPiece(piece(0), home(0));
     expect(piece(0).classList.contains("is-placed")).toBe(true);
   });
+
+  it("keeps «Назад» on screen when the next card is centred", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("src/games/mozaika/style.css", "utf8");
+    expect(css).toMatch(/\.screen--list > \.toolbar \{[\s\S]*?position: sticky/);
+  });
 });

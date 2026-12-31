@@ -124,4 +124,10 @@ describe("labirint play", () => {
     expect(q(".ar-ask .ar-ask__text").textContent).toContain("Проведи Рыжика");
     expect(q(".ar-ask").querySelector("button")).toBeTruthy();
   });
+
+  it("keeps «Назад» on screen when the next card is centred", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("src/games/labirint/style.css", "utf8");
+    expect(css).toMatch(/\.screen--list > \.toolbar \{[\s\S]*?position: sticky/);
+  });
 });
