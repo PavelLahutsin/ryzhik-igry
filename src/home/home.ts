@@ -1,6 +1,6 @@
 import { bootWhenReady } from "../shared/preload";
 import { audio } from "../shared/audio";
-import ryzhikHero from "../shared/assets/characters/ryzhik.webp";
+import ryzhikHero from "./ryzhik-hero.webp";
 import starPic from "../shared/assets/art/star.webp";
 import { el } from "../shared/dom";
 import { gameOf, navigate } from "../shared/router";
@@ -23,8 +23,10 @@ export function renderHome(root: HTMLElement): () => void {
   // too. All sounds off stays in «Родителям».
   const soundIcon = el("span", { attrs: { "aria-hidden": "true" }, text: "🎵" });
   const paintSound = (): void => {
-    soundBtn.setAttribute("aria-pressed", audio.audible ? "true" : "false");
-    soundBtn.classList.toggle("is-off", !audio.audible);
+    const on = audio.audible;
+    soundBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    soundBtn.setAttribute("aria-label", on ? "Музыка включена" : "Музыка выключена");
+    soundBtn.classList.toggle("is-off", !on);
   };
   const soundBtn = el(
     "button",
@@ -44,7 +46,7 @@ export function renderHome(root: HTMLElement): () => void {
   );
   paintSound();
   // Storage is read asynchronously; repaint once it has applied (v21 may have sounds off).
-  window.setTimeout(() => {
+  const soundTimer = window.setTimeout(() => {
     if (!gone) paintSound();
   }, 0);
   const gift = dailyButton((overlay) => view.append(overlay));
@@ -56,7 +58,15 @@ export function renderHome(root: HTMLElement): () => void {
     el("header", { class: "home__head" }, [
       el("img", {
         class: "home__hero",
-        attrs: { src: ryzhikHero, alt: "Лисёнок Рыжик машет лапкой", draggable: "false" },
+        attrs: {
+          src: ryzhikHero,
+          alt: "Лисёнок Рыжик машет лапкой",
+          draggable: "false",
+          width: "192",
+          height: "270",
+          decoding: "async",
+          fetchpriority: "high",
+        },
       }),
       el("div", { class: "home__text" }, [
         el("p", { class: "eyebrow", text: "Лисёнок Рыжик" }),
@@ -67,7 +77,7 @@ export function renderHome(root: HTMLElement): () => void {
     ]),
     today,
     recentRow,
-    el("main", { class: "home__grid" }, shown.map((game) => tile(game))),
+    el("main", { class: "home__grid" }, shown.map((game, i) => tile(game, i < 6))),
     el("footer", { class: "home__foot" }, [
       el("span", { text: "Без рекламы и интернета. Прогресс хранится только на этом устройстве." }),
       el(
@@ -84,8 +94,9 @@ export function renderHome(root: HTMLElement): () => void {
     ]),
   ]);
   root.append(view);
-  // Tile pictures are decoded before the menu can be tapped, so they do not arrive one by one.
-  const boot = bootWhenReady(view);
+  // Only the fox in the header waits: the tiles below the fold stay lazy on a slow phone.
+  const head = view.querySelector<HTMLElement>(".home__head") ?? view;
+  const boot = bootWhenReady(head);
   // Ryzhik greets (when his voice is recorded): hello first, then «Выбирай игру!».
   audio.say(greeted ? "v11" : "v01");
   greeted = true;
@@ -163,6 +174,8 @@ export function renderHome(root: HTMLElement): () => void {
     gone = true;
     boot.stop();
     clearTimeout(tipTimer);
+    clearTimeout(soundTimer);
+    clearTimeout(openTimer);
     view.remove();
   };
 }
@@ -197,6 +210,7 @@ function fillProgress(node: HTMLElement, summary: Summary): void {
 
 /** A tile was tapped and the game is about to open (one tap, not three). */
 let opening = 0;
+let openTimer = 0;
 /** How long the tile shows it was chosen while Ryzhik starts saying the name. */
 export const OPEN_DELAY_MS = 650;
 
@@ -218,7 +232,9 @@ function open(game: GameEntry, from?: HTMLElement): void {
   }
   opening = Date.now();
   from?.classList.add("is-opening");
-  window.setTimeout(() => {
+  window.clearTimeout(openTimer);
+  openTimer = window.setTimeout(() => {
+    openTimer = 0;
     opening = 0;
     if (!gameOf(window.location.hash)) navigate(`/${game.id}/`);
   }, OPEN_DELAY_MS);
@@ -248,7 +264,7 @@ function fillRecent(row: HTMLElement, played: Played): void {
   row.hidden = false;
 }
 
-function tile(game: GameEntry): HTMLElement {
+function tile(game: GameEntry, eager = false): HTMLElement {
   return el(
     "button",
     {
@@ -263,7 +279,15 @@ function tile(game: GameEntry): HTMLElement {
       el("span", { class: "game-tile__art" }, [
         el("img", {
           class: game.art.figure ? "is-figure" : "",
-          attrs: { src: game.art.src, alt: "", draggable: "false", loading: "lazy" },
+          attrs: {
+            src: game.art.src,
+            alt: "",
+            draggable: "false",
+            decoding: "async",
+            loading: eager ? "eager" : "lazy",
+            width: "480",
+            height: "360",
+          },
         }),
       ]),
       el("span", { class: "game-tile__body" }, [

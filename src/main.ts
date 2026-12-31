@@ -40,7 +40,9 @@ const node = document.getElementById("app");
 if (!node) throw new Error("Нет #app");
 const root: HTMLElement = node;
 // Warm the shell stylesheets right away, so a later switch to the menu is instant.
-for (const url of [baseCssUrl, homeCssUrl]) {
+// A game opened from a bookmark does not need home.css on the first paint.
+const startOnHome = !gameOf(window.location.hash) || ["roditelyam", "albom"].includes(gameOf(window.location.hash) ?? "");
+for (const url of startOnHome ? [baseCssUrl, homeCssUrl] : [baseCssUrl]) {
   document.head.append(el("link", { attrs: { rel: "preload", as: "style", href: url } }));
 }
 
@@ -70,6 +72,7 @@ function onHash(): void {
   current?.cleanup?.();
   howTo?.closeHowTo();
   clearTips();
+  audio.leave();
   document.body.classList.remove("is-tutorial");
   root.replaceChildren();
   const mine = ++token;

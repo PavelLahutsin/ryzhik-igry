@@ -91,14 +91,24 @@ function giftOverlay(gift: { obj: ObjectId; text: string; season: Season }): HTM
     audio.play("click");
     overlay.remove();
   };
-  const overlay = el("div", { class: `gift gift--${gift.season}`, attrs: { role: "dialog", "aria-label": "Подарок дня" } }, [
+  const thanks = el("button", { class: "btn btn--play", attrs: { type: "button" }, on: { click: close } }, [el("span", { text: "Спасибо!" })]);
+  const overlay = el("div", { class: `gift gift--${gift.season}`, attrs: { role: "dialog", "aria-modal": "true", "aria-label": "Подарок дня" } }, [
     el("div", { class: "gift__card" }, [
       el("p", { class: "gift__title", text: "Подарок дня" }),
       svgNode(imgArt(giftPic(gift.obj)), "gift__art"),
       el("p", { class: "gift__text", text: gift.text }),
-      el("button", { class: "btn btn--play", attrs: { type: "button" }, on: { click: close } }, [el("span", { text: "Спасибо!" })]),
+      thanks,
     ]),
   ]);
+  overlay.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      close();
+    }
+  });
   requestAnimationFrame(() => overlay.classList.add("is-open"));
+  queueMicrotask(() => {
+    if (overlay.isConnected) thanks.focus({ preventScroll: true });
+  });
   return overlay;
 }

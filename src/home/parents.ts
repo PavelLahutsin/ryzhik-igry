@@ -44,7 +44,7 @@ function gate(view: HTMLElement, onPass: () => void): void {
     [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) =>
       el("button", {
         class: "btn",
-        attrs: { type: "button" },
+        attrs: { type: "button", "aria-label": `Цифра ${n}` },
         text: String(n),
         on: {
           click: () => {
@@ -75,9 +75,10 @@ function gate(view: HTMLElement, onPass: () => void): void {
 }
 
 function settings(view: HTMLElement): void {
-  const soundBtn = el("button", { class: "btn", attrs: { type: "button" } });
+  const soundBtn = el("button", { class: "btn", attrs: { type: "button", "aria-label": "Звуки в играх" } });
   const paintSound = (): void => {
     soundBtn.textContent = audio.enabled ? "Включён" : "Выключен";
+    soundBtn.setAttribute("aria-pressed", audio.enabled ? "true" : "false");
     soundBtn.classList.toggle("is-on", audio.enabled);
   };
   soundBtn.addEventListener("click", () => {
@@ -86,9 +87,10 @@ function settings(view: HTMLElement): void {
   });
   paintSound();
 
-  const musicBtn = el("button", { class: "btn", attrs: { type: "button" } });
+  const musicBtn = el("button", { class: "btn", attrs: { type: "button", "aria-label": "Тихая музыка в играх" } });
   const paintMusic = (): void => {
     musicBtn.textContent = audio.music ? "Включена" : "Выключена";
+    musicBtn.setAttribute("aria-pressed", audio.music ? "true" : "false");
     musicBtn.classList.toggle("is-on", audio.music);
   };
   musicBtn.addEventListener("click", () => {

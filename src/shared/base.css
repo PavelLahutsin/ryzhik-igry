@@ -1952,8 +1952,8 @@ img.art-img {
 .home__today-text b { font: 700 21px/1.1 var(--font-display); }
 .home__today-text span { font-size: 15px; color: var(--ink-soft); }
 .home__today-go {
-  width: 52px;
-  height: 52px;
+  width: 56px;
+  height: 56px;
   display: grid;
   place-items: center;
   border-radius: 50%;

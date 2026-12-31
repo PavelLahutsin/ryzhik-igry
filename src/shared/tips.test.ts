@@ -67,4 +67,22 @@ describe("tipOnce", () => {
     btn.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     expect(click).toHaveBeenCalledTimes(1);
   });
+
+  it("keeps the bubble inside a narrow screen", async () => {
+    const btn = document.createElement("button");
+    box(btn, 72, 72);
+    btn.getBoundingClientRect = () =>
+      ({ x: 300, y: 10, width: 72, height: 72, top: 10, left: 300, bottom: 82, right: 372, toJSON: () => ({}) }) as DOMRect;
+    document.body.append(btn);
+    vi.stubGlobal("innerWidth", 390);
+    vi.stubGlobal("innerHeight", 844);
+
+    await show(btn);
+    const tip = document.querySelector<HTMLElement>(".tip")!;
+    expect(tip).not.toBeNull();
+    const left = Number.parseFloat(tip.style.left);
+    const width = Number.parseFloat(tip.style.width);
+    expect(left).toBeGreaterThanOrEqual(12);
+    expect(left + width).toBeLessThanOrEqual(378);
+  });
 });

@@ -67,6 +67,14 @@ function next(): void {
   bubble.style.setProperty("--arrow", `${r.left + r.width / 2 - (cx - bw / 2)}px`);
   if (below) bubble.style.top = `${r.bottom + 14}px`;
   else bubble.style.bottom = `${window.innerHeight - r.top + 14}px`;
+  // Keep the bubble inside the screen even when innerWidth and the layout disagree.
+  const placed = bubble.getBoundingClientRect();
+  if (placed.width > 0) {
+    const maxLeft = Math.max(12, window.innerWidth - 12 - placed.width);
+    const left = Math.min(maxLeft, Math.max(12, placed.left));
+    bubble.style.left = `${left}px`;
+    bubble.style.setProperty("--arrow", `${r.left + r.width / 2 - left}px`);
+  }
   // If the bubble covers the task text (the hint lamp sits above `.fm-say` /
   // `.tn-note`), park it to the left of the target instead.
   const coversAsk = (): boolean => {

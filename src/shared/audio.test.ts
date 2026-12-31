@@ -55,6 +55,10 @@ class FakeContext {
     this.state = "running";
     return Promise.resolve();
   }
+  suspend(): Promise<void> {
+    this.state = "suspended";
+    return Promise.resolve();
+  }
   createDynamicsCompressor(): FakeNode {
     return new FakeNode();
   }
@@ -480,5 +484,14 @@ describe("stop/mute cancels waiting voices and disconnects (v17)", () => {
     const disconnect = vi.spyOn(prev, "disconnect");
     vi.advanceTimersByTime(120);
     expect(disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("leave() stops the voice so the next screen stays quiet", () => {
+    audio.say("v03");
+    expect(voiceLines()).toHaveLength(1);
+    audio.leave();
+    expect(voiceLines()[0]!.paused).toBe(true);
+    audio.say("v04", { after: true });
+    expect(voiceLines()).toHaveLength(2);
   });
 });
