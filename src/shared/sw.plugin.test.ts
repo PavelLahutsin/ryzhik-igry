@@ -304,7 +304,25 @@ describe("sw.js activate", () => {
     await s.caches.open("unrelated-cache");
     await s.activate();
     expect(s.calls.claim).toBe(1);
-    expect([...s.stores.keys()].sort()).toEqual([AUDIO, "ryzhik-igry-assets-v1", "unrelated-cache"].sort());
+    // The previous shell stays: a v20 tab may still ask for its hashed files.
+    expect([...s.stores.keys()].sort()).toEqual([AUDIO, "ryzhik-igry-assets-v1", "ryzhik-igry-shell-old", "unrelated-cache"].sort());
+    await s.activate();
+    expect(s.stores.has("ryzhik-igry-shell-old")).toBe(false);
+  });
+
+  it("после обновления отдаёт старый хеш из прошлого shell-кэша", async () => {
+    const s = runSw(renderSw("newversion", ["./", "index.html", "assets/new.js"]));
+    const oldShell = await s.caches.open("ryzhik-igry-shell-v20");
+    await oldShell.put(s.abs("assets/labirint-old.js"), new s.FakeResponse("v20 labirint"));
+    await oldShell.put(s.abs("assets/home-old.css"), new s.FakeResponse("v20 home css"));
+    await s.install();
+    await s.activate();
+    s.setOnline(false);
+    const chunk = s.fetchEvent(s.request(s.abs("assets/labirint-old.js")));
+    const css = s.fetchEvent(s.request(s.abs("assets/home-old.css")));
+    expect(((await chunk.response) as { body: string }).body).toBe("v20 labirint");
+    expect(((await css.response) as { body: string }).body).toBe("v20 home css");
+    expect(s.stores.has("ryzhik-igry-shell-v20")).toBe(true);
   });
 
   it("после прогрева оставляет файлы этого выпуска и прошлого, чужой хеш убирает", async () => {
