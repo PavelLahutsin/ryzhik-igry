@@ -305,6 +305,34 @@ describe("unlock", () => {
   });
 });
 
+describe("lifecycle listeners", () => {
+  it("does not listen at import, and drops visibilitychange after unbind", async () => {
+    const added: string[] = [];
+    const removed: string[] = [];
+    const rawAdd = document.addEventListener.bind(document);
+    const rawRemove = document.removeEventListener.bind(document);
+    document.addEventListener = ((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+      added.push(type);
+      return rawAdd(type, listener, options);
+    }) as typeof document.addEventListener;
+    document.removeEventListener = ((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions) => {
+      removed.push(type);
+      return rawRemove(type, listener, options);
+    }) as typeof document.removeEventListener;
+    try {
+      const mod = await import("./sound");
+      expect(added).not.toContain("visibilitychange");
+      mod.bindSoundLifecycle();
+      expect(added).toContain("visibilitychange");
+      mod.unbindSoundLifecycle();
+      expect(removed).toContain("visibilitychange");
+    } finally {
+      document.addEventListener = rawAdd;
+      document.removeEventListener = rawRemove;
+    }
+  });
+});
+
 describe("enterColoring", () => {
   it("greets once per session", async () => {
     vi.stubGlobal("AudioContext", FakeAudioContext);

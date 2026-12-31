@@ -306,6 +306,17 @@ describe("kuhnya play", () => {
     expect(document.querySelector(".kt-served .kt-dish")).toBeNull();
   });
 
+  it("уход с чистого сохранения снимает таймер первой подсказки", async () => {
+    for (let i = 0; i < 30; i++) await Promise.resolve();
+    expect(root.querySelector(".hint")?.textContent).toContain("Положи еду");
+    stop!();
+    stop = undefined;
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(document.querySelector(".game--kuhnya")).toBeNull();
+  });
+
   it("corrupt finds storage falls back to zero and shows the gentle hint", async () => {
     localStorage.setItem("ryzhik-igry:kuhnya:found", "{bad json");
     stop!();

@@ -67,5 +67,6 @@ describe("«На какую букву?» v23", () => {
     const { readFileSync } = await import("node:fs");
     const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
     expect(css).toMatch(/\.screen--list > \.toolbar \{[\s\S]*?position: sticky/);
+    expect(css).toMatch(/\.game--bukvy\.screen--list > \.world-chips \{[\s\S]*?top: var\(--icon\)/);
   });
 });

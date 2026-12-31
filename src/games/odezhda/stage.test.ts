@@ -45,6 +45,7 @@ it("draws hills and a tree for every weather", () => {
 it("keeps «Назад» on screen when the next card is centred", () => {
   const css = readFileSync("src/games/odezhda/style.css", "utf8");
   expect(css).toMatch(/\.screen--list > \.toolbar \{[\s\S]*?position: sticky/);
+  expect(css).toMatch(/\.screen--list > \.world-chips \{[\s\S]*?top: var\(--icon\)/);
 });
 
 it("the tray is not a scroll box: it would cut off the thing in the hand", () => {

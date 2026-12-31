@@ -71,6 +71,7 @@ describe("play.css — удобные касания и фокус", () => {
   it("keeps «Назад» on screen when the next card is centred", () => {
     const shell = readFileSync(fileURLToPath(new URL("./style.css", import.meta.url)), "utf8");
     expect(shell).toMatch(/\.screen--list > \.toolbar \{[\s\S]*?position: sticky/);
+    expect(shell).toMatch(/\.screen--list > \.world-chips \{[\s\S]*?top: var\(--icon\)/);
   });
 
   it("на низком экране название «Профессии» не обрезается", () => {

@@ -49,6 +49,8 @@ function mockModules(): void {
   vi.doMock("./platform", () => ({}));
   vi.doMock("./sound", () => ({
     sound: { configure: vi.fn(), unlock: vi.fn(), play: vi.fn(), stop: vi.fn() },
+    bindSoundLifecycle: vi.fn(),
+    unbindSoundLifecycle: vi.fn(),
   }));
   vi.doMock("./storage", () => ({
     store: { settings: vi.fn(async () => ({ magnet: true })) },

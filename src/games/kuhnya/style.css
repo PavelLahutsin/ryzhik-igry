@@ -3,17 +3,45 @@
   gap: 10px;
 }
 
-/* The first hint sits above the food, so a child can see what to drag. */
-.game--kuhnya > .hint {
-  top: 44%;
-  bottom: auto;
+/* The first hint stays off the fox, the plate, the tools and the food. */
+.game--kuhnya > .hint,
+.game--kuhnya > .hint.is-open {
+  top: auto;
+  bottom: 36.5%;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  font-size: 15px;
+  line-height: 1.15;
+  padding: 5px 12px;
 }
 @media (min-aspect-ratio: 5/4) {
-  .game--kuhnya > .hint {
-    left: 26%;
+  .game--kuhnya > .hint,
+  .game--kuhnya > .hint.is-open {
+    left: 23%;
     top: auto;
-    bottom: 22%;
-    max-width: min(46vw, 420px);
+    bottom: 3%;
+    max-width: min(40vw, 400px);
+    font-size: 16px;
+    line-height: 1.2;
+    padding: 8px 14px;
+    transform: translateX(-50%);
+  }
+}
+/* Sideways phone: the fox fills the guest card, so the hint sits
+   on the left, under the faces and clear of the apple and tomato. */
+@media (max-height: 500px) and (min-aspect-ratio: 5/4) {
+  .game--kuhnya > .hint,
+  .game--kuhnya > .hint.is-open {
+    left: 10px;
+    right: auto;
+    top: auto;
+    bottom: 8px;
+    max-width: 176px;
+    font-size: 13px;
+    line-height: 1.2;
+    padding: 6px 8px;
+    transform: none;
   }
 }
 

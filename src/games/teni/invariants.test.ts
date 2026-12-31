@@ -117,5 +117,6 @@ describe("teni helpers over their whole domain", () => {
     const css = readFileSync(new URL("./play.css", import.meta.url), "utf8");
     expect(css).toMatch(/\.tn-item \{[\s\S]*max\(56px/);
     expect(css).toContain(".tn-item:focus-visible");
+    expect(css).toMatch(/\.tn-note \{[\s\S]*?background: var\(--surface\)/);
   });
 });

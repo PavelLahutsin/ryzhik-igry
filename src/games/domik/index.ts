@@ -6,7 +6,7 @@ import { gameFinds } from "../../shared/finds";
 import { OBJECTS } from "../../shared/objects";
 import { goHome, listenGame, navigateGame } from "../../shared/router";
 import { reducedMotion, useStyles } from "../../shared/style";
-import { hint, svgNode, toolbar } from "../../shared/ui";
+import { svgNode, toolbar } from "../../shared/ui";
 import { voiceIdFor } from "../../shared/voice-lines";
 import baseCss from "../../shared/base.css?inline";
 import { createScope } from "../../shared/lifecycle";
@@ -197,7 +197,7 @@ export function mount(root: HTMLElement): () => void {
     repaintNight?.();
     if (night) discover("night");
     const dayNight = night ? "Ночь!" : "День!";
-    hint(view, dayNight, 1600);
+    showHint(dayNight, 1600);
     speak(dayNight);
   });
 
@@ -998,12 +998,40 @@ export function mount(root: HTMLElement): () => void {
     };
   }
 
+  let hintTimer = 0;
+  let hintGone = 0;
+  /** Same toast as the shared hint, but the timers die with the house. */
+  const showHint = (text: string, ms: number): void => {
+    window.clearTimeout(hintTimer);
+    window.clearTimeout(hintGone);
+    view.querySelector(".hint")?.remove();
+    const node = el("p", { class: "hint", attrs: { role: "status" }, text });
+    view.append(node);
+    node.classList.add("is-open");
+    hintTimer = window.setTimeout(() => {
+      hintTimer = 0;
+      if (!node.isConnected) return;
+      node.classList.remove("is-open");
+      hintGone = window.setTimeout(() => {
+        hintGone = 0;
+        node.remove();
+      }, 300);
+    }, ms);
+  };
+  const clearHint = (): void => {
+    window.clearTimeout(hintTimer);
+    window.clearTimeout(hintGone);
+    hintTimer = 0;
+    hintGone = 0;
+  };
+
   let introduced = false;
   const stopRoute = listenGame("domik", ([id]) => {
     const i = SCENE_META.findIndex(scene => scene.id === id);
     if (i < 0) {
       sceneGen++;
       stopScene?.(); stopScene = null; repaintNight = null; current = -1;
+      clearHint();
       audio.setTheme("domik");
       view.className = "screen screen--list game--domik";
       view.replaceChildren(toolbar("Домик Рыжика", goHome), tabs);
@@ -1014,7 +1042,7 @@ export function mount(root: HTMLElement): () => void {
       if (introduced || disposed || !view.isConnected || current !== i || list.length) return;
       introduced = true;
       const tip = "Жми на картинки и перетаскивай героев. Сверху можно сменить день и ночь.";
-      hint(view, tip, 4200); speak(tip);
+      showHint(tip, 4200); speak(tip);
     });
   });
   return () => {
@@ -1022,6 +1050,7 @@ export function mount(root: HTMLElement): () => void {
     sceneGen++;
     stopRoute();
     stopScene?.();
+    clearHint();
     view.remove();
   };
 }
