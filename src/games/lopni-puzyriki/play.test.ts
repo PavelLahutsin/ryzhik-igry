@@ -129,6 +129,17 @@ describe("«Лопни пузырики» — игра на уровне", () =>
     expect(audio.tone).toHaveBeenCalledTimes(4);
   });
 
+  it("победная подсказка не повторяет «Получилось!» дважды", async () => {
+    await openLevel(1);
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.99);
+    try {
+      for (let i = 0; i < 5; i++) tap(live()[0]!);
+      expect(root.querySelector(".hint")?.textContent).toBe("Получилось!");
+    } finally {
+      random.mockRestore();
+    }
+  });
+
   it("bp1: после 5 лопаний — карточка победы с 3 звёздами, прогресс сохранён", async () => {
     await openLevel(1);
     for (let i = 0; i < 5; i++) tap(live()[0]!);

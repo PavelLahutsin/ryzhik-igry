@@ -630,6 +630,31 @@ it("stop() removes the keyboard listener: keys after leaving play nothing", asyn
   close(root, stop);
 });
 
+it("уход в фон останавливает показ мелодии, возврат играет её сначала", async () => {
+  const { root, stop } = await openLevel(1);
+  const hidden = vi.spyOn(document, "hidden", "get");
+  try {
+    await vi.advanceTimersByTimeAsync(510);
+    expect(xyloFreqs()).toEqual([659.25]);
+    hidden.mockReturnValue(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    vi.mocked(audio.xyloNote).mockClear();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(audio.xyloNote).not.toHaveBeenCalled();
+    expect(root.querySelector(".pm-note")?.textContent).toBe("Слушай мелодию…");
+
+    hidden.mockReturnValue(false);
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(xyloFreqs()).toEqual([659.25]);
+    await vi.advanceTimersByTimeAsync(showMs([2, 2]));
+    expect(root.querySelector(".pm-note")?.textContent).toBe("Теперь повтори!");
+  } finally {
+    hidden.mockRestore();
+    close(root, stop);
+  }
+});
+
 it("playNote and the xylophone never throw without AudioContext or with sound off (real audio module)", async () => {
   vi.resetModules();
   vi.doUnmock("../../shared/audio");

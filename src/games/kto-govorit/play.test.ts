@@ -389,6 +389,20 @@ describe("«Кто так говорит?» — игра на уровне", () 
     expect(roundNum()).toBe("2 из 3");
   });
 
+  it("после возврата из фона звук задания звучит снова, если ответа ещё не было", async () => {
+    await openLevel(1);
+    await vi.advanceTimersByTimeAsync(500);
+    const target = targetOf(1, 0);
+    playObject.mockClear();
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(playObject).not.toHaveBeenCalled();
+    hidden.mockReturnValue(false);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(playObject).toHaveBeenCalledWith(target.id, target.sound, "kto");
+    hidden.mockRestore();
+  });
+
   it("после верного ответа лампочка не звучит поверх праздничного звука", async () => {
     await openLevel(1);
     await vi.advanceTimersByTimeAsync(500);

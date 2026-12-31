@@ -295,7 +295,8 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
     won = true;
     cancelAnimationFrame(raf);
     audio.play("sparkle");
-    say(`${praiseWord()} Получилось!`, 1300);
+    const cheer = praiseWord();
+    say(cheer === "Получилось!" ? cheer : `${cheer} Получилось!`, 1300);
     scope.later(() => api.win(rate(misses, hints)), 900);
   }
 

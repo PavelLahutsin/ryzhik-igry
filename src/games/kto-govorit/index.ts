@@ -206,6 +206,12 @@ function play(stage: HTMLElement, level: KgLevel, _index: number, api: PlayApi):
     if (!answered && listen.isConnected) showTap(centre(listen), stage);
   });
 
+  // The animal sound stops in the background. When the child comes back, it plays again.
+  scope.listen(document, "visibilitychange", () => {
+    if (document.hidden || answered || !listen.isConnected) return;
+    sayTarget();
+  });
+
   showRound();
   return scope.dispose;
 }

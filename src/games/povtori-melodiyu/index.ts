@@ -317,6 +317,23 @@ function play(stage: HTMLElement, level: MelodyLevel, _index: number, api: PlayA
     if (!transitioning) showTap(centre(listenBtn), stage);
   });
 
+  // In the background the tune goes quiet. On return the child hears it again from the start.
+  let replayOnShow = false;
+  scope.listen(document, "visibilitychange", () => {
+    if (document.hidden) {
+      if (!playingDemo || transitioning) return;
+      replayOnShow = true;
+      demoScope.dispose();
+      demoScope = createScope();
+      clearProgress();
+      setPhase("listen", "Слушай мелодию…");
+      return;
+    }
+    if (!replayOnShow || transitioning) return;
+    replayOnShow = false;
+    playDemo();
+  });
+
   startRound();
   return scope.dispose;
 }
