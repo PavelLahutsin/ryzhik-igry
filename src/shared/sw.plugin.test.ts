@@ -284,6 +284,11 @@ const SHELL = "ryzhik-igry-shell-testversion";
 const AUDIO = "ryzhik-igry-audio-v1";
 
 describe("sw.js install", () => {
+  it.each([{ paths: ["./", "index.html"] }, { paths: ["assets/a.js"] }])("не активирует неполную оболочку: %s", async ({ paths }) => {
+    const s = runSw(SOURCE, { failUrls: paths.map(path => new URL(path, "https://ryzhik.test/app/").href) });
+    await expect(s.install()).rejects.toThrow("Incomplete shell");
+    expect(s.calls.skipWaiting).toBe(0);
+  });
   it("кэширует оболочку c cache: reload и переживает отказ одного файла", async () => {
     const s = runSw(SOURCE, { failUrls: ["https://ryzhik.test/app/index.html"] });
     await s.install();

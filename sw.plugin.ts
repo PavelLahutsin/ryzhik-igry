@@ -189,17 +189,24 @@ async function precacheShell() {
   const cache = await caches.open(SHELL_CACHE);
   const assets = await caches.open(ASSET_CACHE);
   // One missing optional file must not fail the whole install.
+  const saved = new Set();
   await Promise.allSettled(
     PRECACHE.map(async (path) => {
       const url = abs(path);
       const res = await fetch(url, { cache: "reload" });
       if (!res.ok) return;
       await cache.put(url, res.clone());
+      saved.add(path);
       // Hashed files stay in a cache that survives the next release, so an
       // open tab can still finish loading its old chunks after skipWaiting.
       if (path.startsWith("assets/")) await assets.put(url, res);
     }),
   );
+  const missingCode = PRECACHE.some(path =>
+    (path.endsWith(".js") || path.endsWith(".css")) && !saved.has(path));
+  if ((!saved.has("./") && !saved.has("index.html")) || missingCode) {
+    throw new Error("Incomplete shell");
+  }
 }
 
 const ASSET_INDEX = "ryzhik-igry-asset-index";
@@ -316,7 +323,10 @@ async function removeStale(dropOldShells) {
 
 async function navigation(request) {
   try {
-    return await fetch(request);
+    const response = await fetch(request);
+    if (response.status < 500) return response;
+    const cache = await caches.open(SHELL_CACHE);
+    return (await cache.match(abs("index.html"))) || (await cache.match(abs("./"))) || response;
   } catch {
     const cache = await caches.open(SHELL_CACHE);
     return (await cache.match(abs("index.html"))) || (await cache.match(abs("./"))) || offline();
