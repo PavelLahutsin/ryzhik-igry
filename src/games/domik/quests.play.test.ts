@@ -258,7 +258,7 @@ describe("«Домик Рыжика» — задания на сцене", () =>
     expect(card()).not.toBeNull();
     expect(root.querySelector(".dm-done .praise__title")?.textContent).toBe("Все задания в комнате выполнены!");
     expect([...root.querySelectorAll(".dm-done button")].map((b) => b.textContent)).toEqual([
-      "Следующая комната →",
+      "Следующая комната",
       "Играть свободно",
       "Ещё раз",
     ]);
@@ -269,7 +269,7 @@ describe("«Домик Рыжика» — задания на сцене", () =>
     const list = await gameFinds("domik").load();
     for (const id of ["dom-1", "dom-2", "dom-3"]) expect(list).toContain(questFindId(id));
 
-    cardButton("Следующая комната →").click();
+    cardButton("Следующая комната").click();
     expect(location.hash).toBe("#/domik/sad");
     window.dispatchEvent(new HashChangeEvent("hashchange"));
     await flush();
@@ -391,7 +391,7 @@ describe("«Домик Рыжика» — задания на сцене", () =>
     prop("frog").click();
     await nextQuest();
     expect(card()).not.toBeNull();
-    cardButton("Следующая комната →").click();
+    cardButton("Следующая комната").click();
     expect(location.hash).toBe("#/domik/rechka");
   });
 

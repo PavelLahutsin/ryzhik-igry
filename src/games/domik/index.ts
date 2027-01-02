@@ -1304,7 +1304,7 @@ export function mount(root: HTMLElement): () => void {
             },
           },
         },
-        [el("span", { text: "Следующая комната →" })],
+        [el("span", { text: "Следующая комната" })],
       );
       const card = el("div", { class: "praise dm-done" }, [
         el("div", { class: "praise__card", attrs: { role: "dialog", "aria-live": "polite" } }, [
