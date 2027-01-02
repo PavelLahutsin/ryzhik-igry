@@ -56,8 +56,8 @@ export const PLANS_EXTRA: Plan[] = [
     ],
     extra: [{ kind: "brick", color: "red", w: 3, h: 1 }, { kind: "brick", color: "blue", w: 1, h: 1 }, { kind: "cone", color: "yellow", w: 3, h: 2 }],
     alive: "tower",
-    intro: "Собери ёлочку: зелёные ярусы и оранжевый ствол.",
-    done: "Ёлочка стоит и радует глаз!",
+    intro: "Собери ёлочку: зелёные ветки и оранжевый ствол.",
+    done: "Ёлочка готова!",
   },
   {
     id: "b12",

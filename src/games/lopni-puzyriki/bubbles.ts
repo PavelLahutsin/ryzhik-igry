@@ -102,13 +102,13 @@ export const LEVELS: BubbleLevel[] = [
   { id: "bp16", title: "Лови квадратик", world: "figurki", mode: "shape", goal: 5, shapes: 3, targetShape: "square" },
   { id: "bp17", title: "Лови звёздочку", world: "figurki", mode: "shape", goal: 5, shapes: 3, targetShape: "star" },
   { id: "bp18", title: "Лови треугольник", world: "figurki", mode: "shape", goal: 6, shapes: 4, targetShape: "triangle" },
-  { id: "bp19", title: "Снова кружок", world: "figurki", mode: "shape", goal: 6, shapes: 4, targetShape: "circle" },
-  { id: "bp20", title: "Все фигурки", world: "figurki", mode: "shape", goal: 7, shapes: 4, targetShape: "star" },
+  { id: "bp19", title: "Шесть кружков", world: "figurki", mode: "shape", goal: 6, shapes: 4, targetShape: "circle" },
+  { id: "bp20", title: "Звёздочки среди фигурок", world: "figurki", mode: "shape", goal: 7, shapes: 4, targetShape: "star" },
   { id: "bp21", title: "Снежинки", world: "prazdnik", mode: "free", goal: 6, toy: "snowflake" },
   { id: "bp22", title: "Снежный хоровод", world: "prazdnik", mode: "free", goal: 8, toy: "snowflake" },
   { id: "bp23", title: "Красные шарики", world: "prazdnik", mode: "color", goal: 4, colors: 2, targetColor: "red", toy: "bauble" },
-  { id: "bp24", title: "Шарики на ёлке", world: "prazdnik", mode: "color", goal: 5, colors: 3, targetColor: "red", toy: "bauble" },
-  { id: "bp25", title: "Звёздочки", world: "prazdnik", mode: "order", goal: 5, max: 5, toy: "star" },
+  { id: "bp24", title: "Красные шарики среди других", world: "prazdnik", mode: "color", goal: 5, colors: 3, targetColor: "red", toy: "bauble" },
+  { id: "bp25", title: "Звёздочки по порядку", world: "prazdnik", mode: "order", goal: 5, max: 5, toy: "star" },
 ];
 
 export const LEVEL_ID_LIST = LEVELS.map((level) => level.id);

@@ -15,7 +15,7 @@ export const EXTRA_LEVELS: SortLevel[] = [
     id: "x4",
     world: "cross",
     title: "Розовое и оранжевое",
-    ask: "Смотри на два признака: какого цвета и какого размера",
+    ask: "Подбери корзинку по цвету и размеру",
     baskets: [
       basket("pink-big", "Большое розовое", "#f58fb4", "pink", "big", ["flower:big", "balloon:big", "umbrella:big"]),
       basket("pink-small", "Маленькое розовое", "#f58fb4", "pink", "small", ["flower:small", "balloon:small", "umbrella:small"]),
@@ -27,7 +27,7 @@ export const EXTRA_LEVELS: SortLevel[] = [
     id: "x5",
     world: "cross",
     title: "Синее и розовое",
-    ask: "Смотри на два признака: какого цвета и какого размера",
+    ask: "Подбери корзинку по цвету и размеру",
     baskets: [
       basket("blue-big", "Большое синее", "#3a8fd4", "blue", "big", ["boat:big", "cup:big", "drop:big"]),
       basket("blue-small", "Маленькое синее", "#3a8fd4", "blue", "small", ["boat:small", "cup:small", "drop:small"]),
@@ -39,7 +39,7 @@ export const EXTRA_LEVELS: SortLevel[] = [
     id: "x6",
     world: "cross",
     title: "Жёлтое и зелёное",
-    ask: "Смотри на два признака: какого цвета и какого размера",
+    ask: "Подбери корзинку по цвету и размеру",
     baskets: [
       basket("yellow-big", "Большое жёлтое", "#ffc94a", "yellow", "big", ["sun:big", "star:big", "banana:big"]),
       basket("yellow-small", "Маленькое жёлтое", "#ffc94a", "yellow", "small", ["sun:small", "star:small", "banana:small"]),
@@ -51,7 +51,7 @@ export const EXTRA_LEVELS: SortLevel[] = [
     id: "x7",
     world: "cross",
     title: "Красное и синее",
-    ask: "Смотри на два признака: какого цвета и какого размера",
+    ask: "Подбери корзинку по цвету и размеру",
     baskets: [
       basket("red-big", "Большое красное", "#e8463a", "red", "big", ["apple:big", "car:big", "cherry:big"]),
       basket("red-small", "Маленькое красное", "#e8463a", "red", "small", ["apple:small", "car:small", "cherry:small"]),
@@ -63,7 +63,7 @@ export const EXTRA_LEVELS: SortLevel[] = [
     id: "x8",
     world: "cross",
     title: "Оранжевое и зелёное",
-    ask: "Смотри на два признака: какого цвета и какого размера",
+    ask: "Подбери корзинку по цвету и размеру",
     baskets: [
       basket("orange-big-2", "Большое оранжевое", "#f5862b", "orange", "big", ["fish:big", "carrot:big"]),
       basket("orange-small-2", "Маленькое оранжевое", "#f5862b", "orange", "small", ["fish:small", "carrot:small"]),
@@ -75,7 +75,7 @@ export const EXTRA_LEVELS: SortLevel[] = [
     id: "x9",
     world: "cross",
     title: "Праздничные корзинки",
-    ask: "Смотри на два признака: какого цвета и какого размера",
+    ask: "Подбери корзинку по цвету и размеру",
     baskets: [
       basket("red-big-2", "Большое красное", "#e8463a", "red", "big", ["apple:big", "mushroom:big"]),
       basket("red-small-2", "Маленькое красное", "#e8463a", "red", "small", ["apple:small", "mushroom:small"]),

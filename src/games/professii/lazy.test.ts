@@ -243,7 +243,7 @@ describe("мета уровней совпадает с полным списк�
       { id: "fire", title: "Пожарный спешит на помощь", color: "#e8463a" },
       { id: "shop", title: "Продавец собирает корзинку", color: "#7cc46a" },
       { id: "safety", title: "Спасатель бережёт дом", color: "#ffb23f" },
-      { id: "shop2", title: "Ещё покупки", color: "#7cc46a" },
+      { id: "shop2", title: "Новые покупки", color: "#7cc46a" },
     ]);
   });
 });

@@ -270,7 +270,7 @@ function play(stage: HTMLElement, level: MelodyLevel, _index: number, api: PlayA
       roundScope.later(() => api.win(rate(misses, hints)), 900);
       return;
     }
-    say(`${praiseWord()} Дальше — новая мелодия!`, 1300);
+    say(`${praiseWord()} Теперь другая мелодия!`, 1300);
     round++;
     roundScope.later(startRound, 1400);
   }

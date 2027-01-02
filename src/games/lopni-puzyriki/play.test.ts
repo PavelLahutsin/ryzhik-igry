@@ -344,7 +344,7 @@ describe("«Лопни пузырики» — игра на уровне", () =>
     expect(root.querySelector(".bp-task__text")?.textContent).toBe("Лопай по порядку: 1, 2, 3…");
     tap(byNum(2));
     expect(byNum(2).classList.contains("is-wobble")).toBe(true);
-    expect(root.querySelector(".hint")?.textContent).toBe("Сначала лопни 1!");
+    expect(root.querySelector(".hint")?.textContent).toBe("Сначала лопни пузырик с числом 1!");
     expect(root.querySelector(".bp-bubble.is-popped")).toBeNull();
     expect(doneDots()).toBe(0);
     tap(byNum(1));
@@ -418,7 +418,7 @@ describe("«Лопни пузырики» — игра на уровне", () =>
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "1" }));
     expect(doneDots()).toBe(1);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "3" }));
-    expect(root.querySelector(".hint")?.textContent).toBe("Сначала лопни 2!");
+    expect(root.querySelector(".hint")?.textContent).toBe("Сначала лопни пузырик с числом 2!");
     expect(doneDots()).toBe(1);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "2" }));
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "3" }));

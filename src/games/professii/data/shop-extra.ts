@@ -86,6 +86,6 @@ export const shopExtra: ShopLevel[] = [
       { id: "banana", n: 1 },
     ],
     shelf: ["banana", "cup", "cherry", "apple", "mushroom", "ball", "star", "kite"],
-    done: "Чай готов: чашки, вишенки и банан!",
+    done: "Чашки и фрукты уже в корзинке!",
   },
 ];

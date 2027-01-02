@@ -62,14 +62,14 @@ export function mount(root: HTMLElement): () => void {
         level.toy === "star"
           ? `Звёздочки 1…${level.max}`
           : level.toy === "bauble"
-            ? `${level.goal} красных шариков`
+            ? `Красные шарики: ${level.goal}`
             : level.toy === "snowflake"
-              ? `${level.goal} снежинок`
+              ? `Снежинки: ${level.goal}`
               : level.mode === "order"
-                ? `Цифры 1…${level.max}`
+                ? `Числа 1…${level.max}`
                 : level.mode === "color" || level.mode === "shape"
-                  ? `${level.goal} нужных пузырьков`
-                  : `${level.goal} пузырьков`,
+                  ? `Нужные пузырики: ${level.goal}`
+                  : `Пузырики: ${level.goal}`,
       play,
     },
     root,
@@ -352,7 +352,7 @@ function play(stage: HTMLElement, level: BubbleLevel, _index: number, api: PlayA
       return;
     }
     if (level.mode === "order" && b.spec.num !== next) {
-      miss(b, level.toy === "star" ? `Сначала лопни звёздочку ${next}!` : `Сначала лопни ${next}!`);
+      miss(b, level.toy === "star" ? `Сначала лопни звёздочку ${next}!` : `Сначала лопни пузырик с числом ${next}!`);
       return;
     }
     pop(b);

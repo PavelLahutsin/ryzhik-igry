@@ -16,7 +16,7 @@ export const FIRST_LETTER_EXTRA: FirstLetterLevel[] = [
   {
     id: "fl26",
     world: "fl-hard",
-    title: "Что лежит в доме",
+    title: "Что есть дома?",
     rounds: [
       { word: "Чайник", options: ["Ч", "Ш", "Ц"], answer: "Ч" },
       { word: "Лампа", options: ["Л", "М", "Н"], answer: "Л" },
@@ -49,7 +49,7 @@ export const FIRST_LETTER_EXTRA: FirstLetterLevel[] = [
   {
     id: "fl29",
     world: "fl-hard",
-    title: "На прогулке",
+    title: "Кораблик, листик, звезда и домик",
     rounds: [
       { word: "Кораблик", options: ["К", "Г", "Х"], answer: "К" },
       { word: "Листик", options: ["Л", "М", "Н"], answer: "Л" },
@@ -60,7 +60,7 @@ export const FIRST_LETTER_EXTRA: FirstLetterLevel[] = [
   {
     id: "fl30",
     world: "fl-hard",
-    title: "Соберёмся в дорогу",
+    title: "Чемодан, ведёрко, мыло и мороженое",
     rounds: [
       { word: "Чемодан", options: ["Ч", "Ш", "Щ"], answer: "Ч" },
       { word: "Ведёрко", options: ["В", "Ф", "Б"], answer: "В" },

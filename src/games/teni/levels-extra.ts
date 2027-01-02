@@ -39,7 +39,7 @@ export const EXTRA_LEVELS: TeniLevel[] = [
   {
     id: "t70",
     world: "scene",
-    title: "Праздник у окна",
+    title: "Снеговик и санки",
     items: [flip("snowman"), hide("fir", "cloud"), turn("sled", 180), hide("mitten"), "boot", "hat"],
     decoys: ["fir2", "penguin"],
     extra: ["owl"],
