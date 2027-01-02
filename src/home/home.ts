@@ -11,6 +11,7 @@ import { imgArt, svgNode } from "../shared/svg";
 import { freshKey, games, type GameEntry, type Summary } from "../games/registry";
 import { loadPlayed, pickToday, type Played } from "../shared/played";
 import { pausePrefetch, schedulePrefetch } from "../shared/prefetch";
+import { visibleGroups } from "./groups";
 
 let greeted = false;
 
@@ -19,6 +20,9 @@ export function renderHome(root: HTMLElement): () => void {
   let gone = false;
   // v13: a seasonal entry («Зима») shows only in its season.
   const shown = games.filter((g) => !g.season || g.season());
+  // v22: the menu is laid out in themed groups; an empty seasonal group is dropped.
+  const grouped = visibleGroups(shown);
+  const eager = new Set(grouped.flatMap((g) => g.games).slice(0, 6).map((game) => game.id));
   // v22: the menu button switches only the music. It used to switch off every
   // sound, so a parent who wanted quiet music lost the animals and the voice
   // too. All sounds off stays in «Родителям».
@@ -78,7 +82,19 @@ export function renderHome(root: HTMLElement): () => void {
     ]),
     today,
     recentRow,
-    el("main", { class: "home__grid" }, shown.map((game, i) => tile(game, i < 6))),
+    el(
+      "main",
+      { class: "home__main" },
+      grouped.map(({ group, games: list }) =>
+        el("section", { class: "home__group", attrs: { "data-group": group.id, "aria-labelledby": `group-${group.id}` } }, [
+          el("h2", { class: "home__group-title", attrs: { id: `group-${group.id}` } }, [
+            el("span", { class: "home__group-icon", attrs: { "aria-hidden": "true" }, text: group.icon }),
+            group.title,
+          ]),
+          el("div", { class: "home__grid" }, list.map((game) => tile(game, eager.has(game.id)))),
+        ]),
+      ),
+    ),
     el("footer", { class: "home__foot" }, [
       el("span", { text: "Без рекламы и интернета. Прогресс хранится только на этом устройстве." }),
       el(

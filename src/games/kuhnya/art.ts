@@ -110,6 +110,25 @@ const TOOL_SVG = {
   ),
 } as const;
 
+/** A knife that swings over the board on every tap: the painted one lies still. */
+export const KNIFE = svg(
+  `<path d="M26 40 L 66 16 L 74 26 L 34 50 Z" fill="#e3eaf0" ${O}/>` +
+    `<rect x="6" y="40" width="26" height="15" rx="7" transform="rotate(-28 19 47)" fill="#9b6a3c" ${O}/>`,
+  "0 0 84 62",
+);
+
+/** Fire under a pan or a pot: three tongues that lick the bottom. */
+export const FIRE = svg(
+  [18, 50, 82]
+    .map(
+      (x) =>
+        `<path d="M${x} 4 C ${x + 11} 16 ${x + 9} 27 ${x} 36 C ${x - 9} 27 ${x - 11} 16 ${x} 4 Z" fill="#ff8a3d"/>` +
+        `<path d="M${x} 14 C ${x + 5} 21 ${x + 4} 28 ${x} 33 C ${x - 4} 28 ${x - 5} 21 ${x} 14 Z" fill="#ffc94a"/>`,
+    )
+    .join(""),
+  "0 0 100 40",
+);
+
 const BIN_SVG = svg(
   `<path d="M24 30 H76 L 70 90 H30 Z" fill="#9fb3c8" ${O}/><rect x="18" y="20" width="64" height="12" rx="5" fill="#7a8ea3" ${O}/>` +
     `<path d="M40 44 V80 M50 44 V80 M60 44 V80" stroke="#7a8ea3" stroke-width="4" stroke-linecap="round"/><path d="M42 20 V14 H58 V20" fill="none" ${O}/>`,

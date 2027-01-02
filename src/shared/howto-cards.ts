@@ -17,9 +17,9 @@ export const HOWTO_CARDS: Record<string, HowToCard> = {
       {
         move: "tap",
         from: {
-          o: "flower"
+          mark: "star"
         },
-        text: "Жми на картинки — они отвечают"
+        text: "Вверху задание. Нажми — цель подсветится"
       },
       {
         move: "drag",
@@ -29,7 +29,14 @@ export const HOWTO_CARDS: Record<string, HowToCard> = {
         to: {
           o: "house"
         },
-        text: "Героев можно перетаскивать"
+        text: "Веди Рыжика на кровать или нажми на неё"
+      },
+      {
+        move: "tap",
+        from: {
+          o: "apple"
+        },
+        text: "Угощай: нажми на картинку, потом на героя"
       },
       {
         move: "tap",
@@ -137,31 +144,31 @@ export const HOWTO_CARDS: Record<string, HowToCard> = {
     title: "Кухня Рыжика",
     steps: [
       {
-        move: "drag",
+        move: "tap",
         from: {
           o: "carrot"
         },
         to: {
           mark: "pot"
         },
-        text: "Положи еду на доску или в кастрюлю"
+        text: "Нажми на посуду, потом на еду"
       },
       {
         move: "tap",
         from: {
           mark: "pot"
         },
-        text: "По доске стучи, в кастрюле — жди"
+        text: "По доске стучи, на блендер нажми"
       },
       {
-        move: "drag",
+        move: "tap",
         from: {
           mark: "plate"
         },
         to: {
           c: "mishka"
         },
-        text: "Угости гостя. Позеленел — не любит"
+        text: "Готово? Нажми на гостя — угостишь!"
       },
       {
         move: "drag",

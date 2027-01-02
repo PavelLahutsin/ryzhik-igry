@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { addToTool, allFinds, cook, dishName, GUESTS, INGREDIENT_IDS, mixColor, REACTIONS, SAY, taste, type Dish } from "./logic";
+import { voiceIdFor } from "../../shared/voice-lines";
+import { addToTool, allFinds, cook, dishName, GUESTS, INGREDIENT_IDS, INGREDIENTS, mixColor, REACTIONS, SAY, stepHint, taste, type Dish } from "./logic";
 
 const raw = (id: Dish["parts"][number]): Dish => ({ parts: [id], ops: [] });
 
@@ -82,6 +83,54 @@ describe("kuhnya", () => {
         for (const b of [null, ...INGREDIENT_IDS])
           for (const o of ops) seen.add(taste(g, { parts: b ? [a, b] : [a], ops: o }));
       expect([...seen].sort(), g).toEqual([...REACTIONS].sort());
+    }
+  });
+});
+
+describe("kuhnya step line (v22)", () => {
+  it("leads a toddler from an empty table to a fed guest", () => {
+    expect(stepHint(null, 0, false, false)).toBe("Выбери доску, сковородку, кастрюлю или блендер — или нажми на еду!");
+    expect(stepHint("cut", 0, false, false)).toBe("Нажми на овощи или фрукты — они появятся на доске!");
+    expect(stepHint("fry", 0, false, false)).toBe("Нажми на овощи или фрукты — они появятся в сковородке!");
+    expect(stepHint("boil", 0, false, false)).toBe("Нажми на овощи или фрукты — они появятся в кастрюле!");
+    expect(stepHint("blend", 0, false, false)).toBe("Нажми на овощи или фрукты — они появятся в блендере!");
+    expect(stepHint("cut", 1, false, false)).toBe("Нажимай на доску — режем!");
+    expect(stepHint("blend", 1, false, false)).toBe("Добавь ещё или нажми на блендер!");
+    expect(stepHint("blend", 2, false, true)).toBe("Взбиваем! Подожди немножко…");
+    expect(stepHint("fry", 1, false, true)).toBe("Жарим! Подожди немножко…");
+    expect(stepHint("boil", 3, false, true)).toBe("Варим! Подожди немножко…");
+    for (const op of ["cut", "fry", "boil", "blend"] as const) {
+      expect(stepHint(op, 1, true, false), op).toBe("Готово! Нажми на гостя, чтобы угостить!");
+    }
+  });
+
+  it("keeps the step line and the station compact on both phone orientations", () => {
+    const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+    expect(css).toMatch(/\.kt-step \{[\s\S]*?min-height: 30px;[\s\S]*?font: 800 13px\/1\.2/);
+    expect(css).toMatch(/\.kt-station \{[\s\S]*?width: 172px;/);
+    expect(css).toMatch(/\.kt-station\[hidden\] \{\n  display: none;\n\}/);
+    expect(css).toMatch(/@media \(max-height: 500px\) and \(min-aspect-ratio: 5\/4\) \{[\s\S]*?\.kt-step \{ font-size: 12px; min-height: 26px;/);
+    expect(css).toMatch(/@media \(max-height: 500px\) and \(min-aspect-ratio: 5\/4\) \{[\s\S]*?\.kt-station \{ width: 140px;/);
+    expect(css).toMatch(/@media \(max-width: 380px\) and \(max-aspect-ratio: 5\/4\) \{[\s\S]*?\.kt-station \{ width: 148px;/);
+    // The station lives inside the guest card (overflow hidden), left of the fox.
+    expect(css).toMatch(/\.kt-station \{[\s\S]*?left: 8px;[\s\S]*?bottom: 8px;/);
+  });
+
+  it("every kitchen phrase still finds its recorded voice", () => {
+    expect(voiceIdFor("Давай готовить! Что положим?")).toBe("v25");
+    expect(voiceIdFor("Жарим!")).toBe("v168");
+    expect(voiceIdFor("Варим!")).toBe("v169");
+    expect(voiceIdFor("Стучи по доске!")).toBe("v170");
+    expect(voiceIdFor("Нажми на блендер!")).toBe("v171");
+    expect(voiceIdFor("Сюда тащи, что не нужно.")).toBe("v173");
+    expect(voiceIdFor("Нажми на гостя — снова обычный вид.")).toBe("v174");
+    expect(voiceIdFor("Сначала забери готовое!")).toBe("v175");
+    expect(voiceIdFor("Спасибо, пока хватит!")).toBe("v220");
+    expect(voiceIdFor("Ой, опять хочется есть!")).toBe("v221");
+    for (const id of INGREDIENT_IDS) expect(voiceIdFor(`${INGREDIENTS[id].name}!`), id).toBeTruthy();
+    for (const list of Object.values(SAY)) for (const line of list) expect(voiceIdFor(line), line).toBeTruthy();
+    for (const hello of ["Я хочу есть!", "Что у нас на обед?", "Р-р-р, хочу кушать!", "Что попробуем?", "Чем угостишь?", "Фыр! Угостишь?"]) {
+      expect(voiceIdFor(hello), hello).toBeTruthy();
     }
   });
 });

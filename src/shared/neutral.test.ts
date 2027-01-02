@@ -20,7 +20,9 @@ const forms = [
   "сын(?:ок|к(?:а|у|ом|е|и|ов|ам|ами|ах))",
 ];
 BAD.push(new RegExp(`(?<![\\p{L}\\p{M}])(?:${forms.join("|")})(?![\\p{L}\\p{M}])`, "iu"));
-const rejected = (text: string): boolean => BAD.some((r) => r.test(text));
+/** The one exception: the exact home-section name «Умницы и умники» (not praise). */
+const SECTION_NAME = /умницы и умники/giu;
+const rejected = (text: string): boolean => BAD.some((r) => r.test(text.replace(SECTION_NAME, " ")));
 
 function* files(dir: string): Generator<string> {
   for (const f of readdirSync(dir)) {
@@ -33,9 +35,10 @@ function* files(dir: string): Generator<string> {
 
 describe("gender-neutral texts", () => {
   it("matches whole words including inflections", () => {
-    for (const word of ["Молодец!", "молодцом", "«умницей»", "умничек", "мастерами", "сыщика", "пришёл", "пришла", "сынка", "доченькой"])
+    for (const word of ["Молодец!", "молодцом", "«умницей»", "умничек", "мастерами", "сыщика", "пришёл", "пришла", "сынка", "доченькой", "умницы"])
       expect(rejected(word), word).toBe(true);
-    for (const word of ["фломастер", "фломастерами", "мастерская", "голубцы"]) expect(rejected(word), word).toBe(false);
+    for (const word of ["фломастер", "фломастерами", "мастерская", "голубцы", "Умницы и умники", "раздел «Умницы и умники»"])
+      expect(rejected(word), word).toBe(false);
   });
 
   it("checks TS literals, template fragments and JSON strings outside lullabies", () => {

@@ -12,7 +12,7 @@ import baseCss from "../../shared/base.css?inline";
 import { createScope } from "../../shared/lifecycle";
 import { bootWhenReady } from "../../shared/preload";
 import css from "./style.css?inline";
-import { BIN, INGREDIENT_ART, PLATE, TOOL_ART, dishNode } from "./art";
+import { BIN, FIRE, INGREDIENT_ART, KNIFE, PLATE, TOOL_ART, dishNode } from "./art";
 import {
   addToTool,
   allFinds,
@@ -23,6 +23,7 @@ import {
   INGREDIENT_IDS,
   INGREDIENTS,
   SAY,
+  stepHint,
   taste,
   type Dish,
   type GuestId,
@@ -171,6 +172,12 @@ export function mount(root: HTMLElement): () => void {
   const served = el("div", { class: "kt-served" });
   const plate = svgNode(PLATE, "kt-plate");
   plate.append(served);
+  // v22: the plate is a way to serve, not just a picture: a tap feeds the guest.
+  plate.removeAttribute("aria-hidden");
+  plate.setAttribute("role", "button");
+  plate.setAttribute("tabindex", "0");
+  plate.setAttribute("data-drop", "");
+  plate.setAttribute("aria-label", "Тарелка: угостить гостя");
   const stand = el("div", { class: "kt-guest__stand", attrs: { role: "button", tabindex: "0", "data-drop": "", "aria-label": "Гость" } }, [fig, face, mood, bubble]);
   const back = svgNode("", "kt-guest__back");
   const tableArt = svgNode("", "kt-table__art");
@@ -306,8 +313,9 @@ export function mount(root: HTMLElement): () => void {
     meter.replaceChildren(...Array.from({ length: BITES_TO_FULL }, (_, i) => el("i", { class: i < bites ? "is-on" : "" })));
   }
 
-  /** A tap on the guest wipes the funny face («не любит» → ordinary again). */
+  /** A tap on the guest serves the finished dish, or wipes the funny face. */
   const tapGuest = (): void => {
+    if (serveReady()) return;
     const tinted = ["is-yuck", "is-raw", "is-spicy", "is-burnt"].some((c) => fig.classList.contains(c));
     if (!tinted && mood.hidden) return;
     audio.unlock();
@@ -315,14 +323,17 @@ export function mount(root: HTMLElement): () => void {
     clearMood();
   };
   scope.listen(stand, "click", tapGuest);
-  // Keyboard: Enter/Space feeds the picked dish, or wipes the funny face.
-  scope.listen(stand, "keydown", (e: KeyboardEvent) => {
+  scope.listen(plate, "click", tapGuest);
+  // Keyboard: Enter/Space feeds the picked dish, or serves what is ready.
+  const guestKey = (e: KeyboardEvent): void => {
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
     if (e.repeat) return;
     if (pickedPiece()) dropSelectedAt(centre(guestBox));
     else tapGuest();
-  });
+  };
+  scope.listen(stand, "keydown", guestKey);
+  scope.listen(plate, "keydown", guestKey);
 
   const MOOD: Partial<Record<Reaction, string>> = {
     yuck: "Не любит",
@@ -475,6 +486,9 @@ export function mount(root: HTMLElement): () => void {
       { class: `kt-tool kt-tool--${op}`, attrs: { role: "button", tabindex: "0", "aria-label": name, "data-op": op, "data-drop": "" } },
       [svgNode(TOOL_ART[op], "kt-tool__art"), slot, el("span", { class: "kt-tool__name", text: name })],
     );
+    // The painted pictures are still: the knife and the fire move on top of them.
+    if (op === "cut") node.append(svgNode(KNIFE, "kt-tool__knife"));
+    if (op === "fry" || op === "boil") node.append(svgNode(FIRE, "kt-tool__fire"));
     return { op, node, slot, contents: [], done: false, chops: 0, timer: 0, stops: [] };
   });
   // One cleanup per tool: repaints replace the dish handlers instead of piling up.
@@ -504,6 +518,128 @@ export function mount(root: HTMLElement): () => void {
     else binAction();
   });
 
+  // ------------------------------------------------ active station and step line
+  /** The tool the child picked last: it stands big on the table in front of the guest. */
+  let active: ToolRun | null = null;
+  const stationName = el("span", { class: "kt-station__name" });
+  const stationArt = el("span", { class: "kt-station__art", attrs: { "aria-hidden": "true" } });
+  const stationSlot = el("span", { class: "kt-station__slot", attrs: { "aria-hidden": "true" } });
+  const stationFire = svgNode(FIRE, "kt-station__fire");
+  const stationKnife = svgNode(KNIFE, "kt-station__knife");
+  const stationSteam = el("span", { class: "kt-station__steam", attrs: { "aria-hidden": "true" } }, [el("i"), el("i"), el("i")]);
+  const station = el(
+    "div",
+    {
+      class: "kt-station",
+      attrs: { role: "button", tabindex: "0", "data-drop": "", "aria-label": "Рабочий стол", hidden: "" },
+      on: { click: stationAction },
+    },
+    [stationName, el("span", { class: "kt-station__board" }, [stationArt, stationFire, stationSlot, stationSteam, stationKnife])],
+  );
+  guestBox.append(station);
+  scope.listen(station, "keydown", (e: KeyboardEvent) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (pickedPiece()) dropSelectedAt(centre(station));
+    else stationAction();
+  });
+
+  const stepText = el("span", { class: "kt-step__text" });
+  const stepGo = el("button", {
+    class: "kt-step__go",
+    attrs: { type: "button", hidden: "" },
+    text: "Угостить!",
+    on: {
+      click: () => {
+        audio.unlock();
+        serveReady();
+      },
+    },
+  });
+  const stepBar = el("div", { class: "kt-step", attrs: { role: "status" } }, [stepText, stepGo]);
+
+  function stationAction(): void {
+    const t = active;
+    if (!t) return;
+    audio.unlock();
+    if (t.done && t.contents.length > 0) serveReady();
+    else useTool(t);
+  }
+
+  /** The tool whose dish is ready: the one the child is working on comes first. */
+  function readyTool(): ToolRun | null {
+    if (active && active.done && active.contents.length > 0) return active;
+    return tools.find((t) => t.done && t.contents.length > 0) ?? null;
+  }
+
+  /** A tap on the guest, the plate or «Угостить!» serves the finished dish at once. */
+  function serveReady(): boolean {
+    const t = readyTool();
+    if (!t || busyEating) return false;
+    const dish = t.contents[0]!;
+    t.contents = t.contents.slice(1);
+    t.done = false;
+    t.chops = 0;
+    paintTool(t);
+    feed(dish);
+    return true;
+  }
+
+  function setActive(t: ToolRun | null): void {
+    active = t;
+    for (const x of tools) x.node.classList.toggle("is-active", x === t);
+    paintStation();
+    paintStep();
+    // On a narrow phone the tools scroll sideways: bring the chosen one into view.
+    t?.node.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }
+
+  let stationOp: Op | null = null;
+  function paintStation(): void {
+    const t = active;
+    station.hidden = !t;
+    if (!t) {
+      stationOp = null;
+      return;
+    }
+    if (stationOp !== t.op) {
+      stationOp = t.op;
+      station.className = `kt-station kt-station--${t.op}`;
+      stationArt.innerHTML = TOOL_ART[t.op];
+      const name = TOOLS.find((x) => x.op === t.op)!.name;
+      stationName.textContent = name;
+      station.setAttribute("aria-label", `${name}: рабочий стол`);
+    }
+    station.classList.toggle("is-busy", t.node.classList.contains("is-busy"));
+    station.classList.toggle("is-ready", t.done);
+    stationSlot.replaceChildren(...t.contents.map((dish) => dishNode(dish)));
+    paintChops(t);
+  }
+
+  /** Cut marks on the food: one line per tap, until the third tap slices it. */
+  function paintChops(t: ToolRun): void {
+    if (t.op !== "cut" || t.done) return;
+    const hosts = t === active ? [t.slot, stationSlot] : [t.slot];
+    for (const host of hosts) {
+      const dish = host.querySelector<HTMLElement>(".kt-dish");
+      if (!dish) continue;
+      for (const n of dish.querySelectorAll(".kt-cutline")) n.remove();
+      for (let i = 0; i < Math.min(t.chops, 2); i++) {
+        const line = el("i", { class: "kt-cutline" });
+        line.style.setProperty("--k", String(i));
+        dish.append(line);
+      }
+    }
+  }
+
+  function paintStep(): void {
+    const t = active ?? readyTool();
+    stepText.textContent = stepHint(t?.op ?? null, t?.contents.length ?? 0, t?.done ?? false, t?.node.classList.contains("is-busy") ?? false);
+    const ready = readyTool() !== null;
+    stepGo.hidden = !ready;
+    plate.classList.toggle("is-call", ready);
+  }
 
   function paintTool(t: ToolRun): void {
     t.stops.forEach((stop) => stop());
@@ -549,6 +685,8 @@ export function mount(root: HTMLElement): () => void {
       );
     });
     t.node.classList.toggle("is-full", t.contents.length > 0);
+    if (t === active) paintStation();
+    paintStep();
   }
 
   function put(t: ToolRun, dish: Dish): boolean {
@@ -573,6 +711,9 @@ export function mount(root: HTMLElement): () => void {
     startPlaying();
     audio.play("pop");
     paintTool(t);
+    // Wherever the food came from (a drag, two taps or a tap on the shelf),
+    // the tool it landed in becomes the big station in front of the guest.
+    setActive(t);
     if (t.op === "fry" || t.op === "boil") startCooking(t);
     if (t.op === "cut") say("Стучи по доске!", 1200);
     if (t.op === "blend" && t.contents.length === 1) say("Нажми на блендер!", 1200);
@@ -585,6 +726,8 @@ export function mount(root: HTMLElement): () => void {
     audio.play(t.op === "fry" ? "sizzle" : "bubble");
     if (t.op === "fry") say("Жарим!", 1200);
     if (t.op === "boil") say("Варим!", 1200);
+    paintStation();
+    paintStep();
     t.timer = window.setTimeout(() => finish(t), 1700);
   }
 
@@ -601,19 +744,26 @@ export function mount(root: HTMLElement): () => void {
 
   function useTool(t: ToolRun): void {
     audio.unlock();
+    setActive(t);
     if (t.done && t.contents.length > 0) {
       const dish = t.slot.querySelector<HTMLElement>(".kt-dish");
       if (dish && selectPiece(dish)) return;
     }
     if (t.contents.length === 0) {
-      replayClass(t.node, "is-nope");
-      say("Положи сюда что-нибудь!", 1300);
+      // An empty tool is a choice, not a mistake: it becomes the station and
+      // the next tap on any food lands right in it.
+      startPlaying();
+      replayClass(t.node, "is-wiggle");
+      audio.play("pop");
+      say("Давай готовить! Что положим?", 1600);
       return;
     }
     if (t.op === "cut" && !t.done) {
       t.chops++;
       replayClass(t.node, "is-chop");
+      if (t === active) replayClass(station, "is-chop");
       audio.play("chop");
+      paintChops(t);
       if (t.chops >= 3) finish(t);
       return;
     }
@@ -622,6 +772,8 @@ export function mount(root: HTMLElement): () => void {
       t.node.classList.add("is-busy");
       audio.play("blend");
       later(() => audio.play("blend"), 400);
+      paintStation();
+      paintStep();
       t.timer = window.setTimeout(() => finish(t), 1500);
       return;
     }
@@ -650,8 +802,14 @@ export function mount(root: HTMLElement): () => void {
     const r = node.getBoundingClientRect();
     return p.x > r.left - pad && p.x < r.right + pad && p.y > r.top - pad && p.y < r.bottom + pad;
   };
+  /** The station stands inside the guest card, but a drop on it goes to its tool. */
+  const overStation = (p: Point): boolean => {
+    if (!active || station.hidden) return false;
+    return station.getBoundingClientRect().width > 0 && inside(station, p, 6);
+  };
   function targetAt(p: Point): Target | null {
     for (const tool of tools) if (inside(tool.node, p, 6)) return { kind: "tool", tool };
+    if (overStation(p)) return { kind: "tool", tool: active! };
     if (inside(bin, p, 6)) return { kind: "bin" };
     if (inside(guestBox, p)) return { kind: "guest" };
     return null;
@@ -671,6 +829,7 @@ export function mount(root: HTMLElement): () => void {
       if (e.repeat) return;
       audio.unlock();
       if (pickedNode() === node) unpick();
+      else if (active && put(active, { parts: [id], ops: [] })) return;
       else if (selectPiece(node)) audio.play("pick");
     });
     scope.add(
@@ -680,9 +839,15 @@ export function mount(root: HTMLElement): () => void {
           audio.play("pick");
           say(`${INGREDIENTS[id].name}!`, 1400);
         },
+        // A tap on the shelf while a tool is active puts the food straight in it.
+        onTap: () => {
+          if (!active || pickedNode()) return false;
+          return put(active, { parts: [id], ops: [] });
+        },
         onMove: (p) => {
-          for (const t of tools) t.node.classList.toggle("is-over", inside(t.node, p, 6));
-          guestBox.classList.toggle("is-over", !tools.some((t) => inside(t.node, p, 6)) && inside(guestBox, p));
+          const over = (t: ToolRun): boolean => inside(t.node, p, 6) || (t === active && overStation(p));
+          for (const t of tools) t.node.classList.toggle("is-over", over(t));
+          guestBox.classList.toggle("is-over", !tools.some(over) && inside(guestBox, p));
         },
         onDrop: (at) => {
           for (const t of tools) t.node.classList.remove("is-over");
@@ -725,7 +890,7 @@ export function mount(root: HTMLElement): () => void {
     toolbar("Кухня Рыжика", () => confirmLeave(goHome), el("span", { class: "toolbar__tools" }, [score])),
     el("div", { class: "kt-layout" }, [
       guestBox,
-      el("div", { class: "kt-work" }, [el("div", { class: "kt-tools" }, [...tools.map((t) => t.node), bin]), pantry]),
+      el("div", { class: "kt-work" }, [stepBar, el("div", { class: "kt-tools" }, [...tools.map((t) => t.node), bin]), pantry]),
     ]),
   ]);
   root.append(view);
@@ -733,27 +898,24 @@ export function mount(root: HTMLElement): () => void {
   scope.add(bootWhenReady(view, GUEST_IDS.map((id) => character(id))).stop);
   paintScore();
   pickGuest("ryzhik");
+  paintStep();
 
   // Nobody here reads yet: after a pause a hand shows the next thing to try.
   let demo = 0;
   scope.add(
     whenIdle(() => {
-      const ready = tools.find((t) => t.done && t.contents.length > 0);
+      const ready = readyTool();
       const readyDish = ready?.slot.querySelector(".kt-dish");
       if (readyDish) return showDrag(centre(readyDish), centre(guestBox));
       const working = tools.find((t) => (t.op === "cut" || t.op === "blend") && t.contents.length > 0 && !t.done);
       if (working) return showTap(centre(working.node));
+      // The new first step: tap a tool, then tap food — the hand shows both.
+      if (!active) return showTap(centre(tools[demo++ % tools.length]!.node));
       const foods = [...pantry.querySelectorAll<HTMLElement>(".kt-food")];
       const lovedId = GUESTS[guest].loves[0];
       const loved = foods.find((f) => f.getAttribute("aria-label") === INGREDIENTS[lovedId!]!.name);
       const food = loved ?? foods[0];
-      if (!food) return;
-      const fry = tools.find((t) => t.op === "fry")!;
-      const boil = tools.find((t) => t.op === "boil")!;
-      const cut = tools.find((t) => t.op === "cut")!;
-      // Raw fish is not a snack: show a pan, not the guest's plate.
-      const target = lovedId === "fish" ? (demo++ % 2 === 0 ? fry.node : boil.node) : demo++ % 2 === 0 ? guestBox : cut.node;
-      showDrag(centre(food), centre(target));
+      if (food) showTap(centre(food));
     }, 6000),
   );
 

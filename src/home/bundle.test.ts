@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 
 const SRC = resolve(__dirname, "..");
 const HEAVY = ["shared/art", "shared/objects", "shared/assets"].map((m) => resolve(SRC, m));
-const STARTUP = ["home/home.ts", "home/daily.ts", "shared/gift.ts"];
+const STARTUP = ["home/home.ts", "home/daily.ts", "home/groups.ts", "shared/gift.ts"];
 
 const norm = (p: string): string => p.replace(/\.(ts|js)$/, "");
 

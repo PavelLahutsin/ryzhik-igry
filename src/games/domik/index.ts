@@ -4,9 +4,10 @@ import { el, replayClass } from "../../shared/dom";
 import { freeDrag } from "../../shared/drag";
 import { gameFinds } from "../../shared/finds";
 import { OBJECTS } from "../../shared/objects";
+import { platform } from "../../shared/platform";
 import { goHome, listenGame, navigateGame } from "../../shared/router";
 import { reducedMotion, useStyles } from "../../shared/style";
-import { svgNode, toolbar } from "../../shared/ui";
+import { starRow, svgNode, toolbar } from "../../shared/ui";
 import { voiceIdFor } from "../../shared/voice-lines";
 import baseCss from "../../shared/base.css?inline";
 import { createScope } from "../../shared/lifecycle";
@@ -19,6 +20,7 @@ import {
   clampFoot,
   cycle,
   fitWorld,
+  isFood,
   nearestSeat,
   react,
   WORLD_H,
@@ -28,6 +30,22 @@ import {
   type Seat,
 } from "./logic";
 import { allFinds, assembleScene, PHRASES, SCENE_META, type PropDef, type PropState, type RoomArt, type SceneDef } from "./meta";
+import {
+  activeQuest,
+  doneIn,
+  goalOf,
+  nextRoomId,
+  questFindId,
+  questsOf,
+  startRun,
+  stepRun,
+  targetOf,
+  type CheerAnim,
+  type Goal,
+  type Quest,
+  type QuestEvent,
+  type QuestRun,
+} from "./quests";
 
 /**
  * Each room's SVG art lives in its own chunk and loads only when the child
@@ -114,12 +132,17 @@ const CHAR_SOUND: Partial<Record<string, Parameters<typeof audio.play>[0]>> = {
 
 export function mount(root: HTMLElement): () => void {
   useStyles(baseCss, css);
-  const finds = gameFinds("domik");
+  let finds = gameFinds("domik");
   const findTotal = allFinds().length;
   let found = 0;
   let night = false;
   let current = -1;
   let stopScene: (() => void) | null = null;
+  /** Выполненные задания (номера находок «quest:…»): переживают уход из комнаты. */
+  const doneQuests = new Set<string>();
+  let findsReady = false;
+  let repaintQuest: (() => void) | null = null;
+  let sendQuestEvent: ((e: QuestEvent) => void) | null = null;
   // Bumped on every room switch, on leaving to the list and on unmount, so a
   // room chunk still on its way never paints into a screen that moved on.
   let sceneGen = 0;
@@ -155,8 +178,23 @@ export function mount(root: HTMLElement): () => void {
   void finds.load().then((list) => {
     if (disposed) return;
     found = list.filter((id) => allFinds().includes(id)).length;
+    for (const id of list) if (id.startsWith("quest:")) doneQuests.add(id);
+    findsReady = true;
     paintScore();
+    repaintQuest?.();
   });
+  /** «Ещё раз»: убирает только задания этой комнаты, сюрпризы остаются. */
+  async function forgetRoomQuests(roomId: string): Promise<void> {
+    const ids = new Set(questsOf(roomId).map((q) => questFindId(q.id)));
+    const list = await finds.load();
+    if (disposed) return;
+    const keep = list.filter((id) => !ids.has(id));
+    if (keep.length === list.length) return;
+    await platform.storage.set("domik:found", keep);
+    if (disposed) return;
+    // Новый список — новый читатель: прежний кэш помнил бы стёртые задания.
+    finds = gameFinds("domik");
+  }
   const discover = (id: string): void => {
     void finds.add(id).then((isNew) => {
       if (!isNew || disposed) return;
@@ -196,6 +234,7 @@ export function mount(root: HTMLElement): () => void {
     view.classList.toggle("is-night", night);
     repaintNight?.();
     if (night) discover("night");
+    sendQuestEvent?.({ kind: "night", on: night });
     const dayNight = night ? "Ночь!" : "День!";
     showHint(dayNight, 1600);
     speak(dayNight);
@@ -206,6 +245,8 @@ export function mount(root: HTMLElement): () => void {
     stopScene?.();
     stopScene = null;
     repaintNight = null;
+    repaintQuest = null;
+    sendQuestEvent = null;
     scroller.replaceChildren();
     const meta = SCENE_META[i]!;
     view.className = `screen screen--play game--domik${night ? " is-night" : ""}`;
@@ -231,6 +272,8 @@ export function mount(root: HTMLElement): () => void {
         const runtime = runScene(scene, mem);
         stopScene = runtime.stop;
         repaintNight = runtime.repaintNight;
+        repaintQuest = runtime.repaintQuest;
+        sendQuestEvent = runtime.emitQuest;
       },
       () => {
         if (gen !== sceneGen || disposed) return;
@@ -254,7 +297,7 @@ export function mount(root: HTMLElement): () => void {
   }
 
   // ---------------------------------------------------------------- scene
-  function runScene(scene: SceneDef, mem: SceneMemory): { stop: () => void; repaintNight: () => void } {
+  function runScene(scene: SceneDef, mem: SceneMemory): { stop: () => void; repaintNight: () => void; repaintQuest: () => void; emitQuest: (e: QuestEvent) => void } {
     const scope = createScope();
     const { later } = scope;
     // Frames scheduled by this scene; all cancelled when the scene stops.
@@ -336,10 +379,14 @@ export function mount(root: HTMLElement): () => void {
       if (art) art.replaceWith(next);
       else node.append(next);
     };
+    // Место, куда можно посадить Рыжика, отвечает на нажатие даже без своей реакции.
+    const seatIds = new Set(scene.seats.map((s) => s.id));
     for (const prop of scene.props) {
+      const tappable = prop.tap !== "none";
+      const isSeat = seatIds.has(prop.id);
       const node = el("div", {
-        class: `dm-prop dm-prop--${prop.id}${prop.tap === "none" ? " is-static" : ""}`,
-        attrs: prop.tap === "none" ? { "aria-hidden": "true" } : { role: "button", tabindex: "0", "aria-label": prop.name },
+        class: `dm-prop dm-prop--${prop.id}${tappable || isSeat ? "" : " is-static"}`,
+        attrs: tappable || isSeat ? { role: "button", tabindex: "0", "aria-label": prop.name } : { "aria-hidden": "true" },
       });
       place(node, prop.x, prop.y, prop.w, prop.h);
       node.style.zIndex = String(prop.z ?? 100 + Math.round((prop.y + prop.h) / 2));
@@ -353,11 +400,15 @@ export function mount(root: HTMLElement): () => void {
           audio.play("boing");
         });
       }
-      if (prop.tap !== "none") {
+      if (tappable || isSeat) {
         const run = (): void => {
           audio.unlock();
-          tapProp(prop, node);
-          discover(`${scene.id}:${prop.id}`);
+          if (tappable) {
+            tapProp(prop, node);
+            discover(`${scene.id}:${prop.id}`);
+          }
+          if (isSeat) seatFromTap(prop.id);
+          if (tappable) emitQuest({ kind: "tap", prop: prop.id, on: propState(prop.id).on });
           node.classList.remove("is-calling");
           idle();
         };
@@ -595,13 +646,15 @@ export function mount(root: HTMLElement): () => void {
           bubbleAt(c.x, prop.y, "Тук-тук!");
           break;
         case "turn":
-        case "stack":
+        case "stack": {
           st.n = cycle(st.n, 3);
           paintProp(prop);
           anim(node, prop.tap === "turn" ? "is-wiggle" : "is-boing", 600);
           audio.play(prop.tap === "turn" ? "flip" : "clack");
-          bubbleAt(c.x, prop.y, prop.tap === "turn" ? "Листаем!" : "Пирамидка!");
+          const built = prop.id === "sandfort" ? "Замок!" : prop.id === "sandpit" ? "Пирожки!" : "Пирамидка!";
+          bubbleAt(c.x, prop.y, prop.tap === "turn" ? "Листаем!" : built);
           break;
+        }
         case "chime":
           st.n = cycle(st.n, 3);
           anim(node, "is-wiggle", 600);
@@ -615,7 +668,7 @@ export function mount(root: HTMLElement): () => void {
           anim(node, "is-wiggle", 600);
           audio.play("drip");
           for (let i = 0; i < 3; i++) fx("drop", prop.x + 16, c.y, { dx: -28 - i * 9, dy: 55, delay: i * 80, ms: 500 });
-          bubbleAt(c.x, prop.y, "Кап-кап!");
+          bubbleAt(c.x, prop.y, prop.id === "seedtray" ? "Зёрнышки!" : "Кап-кап!");
           break;
         case "sway":
           st.n = cycle(st.n, 3);
@@ -633,13 +686,15 @@ export function mount(root: HTMLElement): () => void {
           burst("bubble", c.x, prop.y + prop.h * .8, 3);
           bubbleAt(c.x, prop.y, prop.tap === "quack" ? "Кря-кря!" : "Плеск!");
           break;
-        case "flap":
+        case "flap": {
           st.on = !st.on;
           paintProp(prop);
           anim(node, "is-wiggle", 600);
           audio.play("rustle");
-          bubbleAt(c.x, prop.y, "Хлоп!");
+          const opened = prop.id === "porchteapot" ? "Чай!" : prop.id === "atticMap" ? "Карта!" : prop.id === "gate" ? "Калитка!" : "Хлоп!";
+          bubbleAt(c.x, prop.y, opened);
           break;
+        }
         case "drum":
           anim(node, "is-boing", 600);
           audio.play(prop.id === "bridge" ? "clack" : "thump");
@@ -753,6 +808,8 @@ export function mount(root: HTMLElement): () => void {
       body.style.animationDelay = `${-Math.random() * 3}s`;
       const tapChar = (): void => {
         audio.unlock();
+        // Задание «угости»: нажатие на героя работает так же, как перетаскивание еды.
+        if (questGive(ch)) return;
         if (ch.state.seat === "bed") {
           say(ch, night ? "Спокойной ночи!" : "Ещё минуточку…");
           audio.play("note");
@@ -790,22 +847,14 @@ export function mount(root: HTMLElement): () => void {
             const fx0 = ch.state.x + moved.x / unit;
             const fy0 = ch.state.y + moved.y / unit;
             const seat = nearestSeat(scene.seats, fx0, fy0, taken());
-            if (seat) {
-              ch.state.x = seat.x;
-              ch.state.y = seat.y;
-              ch.state.seat = seat.id;
-              audio.play("snap");
-              discover(`seat:${seat.id}`);
-              if (seat.pose === "sleep") say(ch, "Баю-бай…");
-              if (seat.pose === "swing") say(ch, "Ух ты-ы!");
-              if (seat.pose === "sit") say(ch, "Посижу немножко!");
-            } else {
+            if (seat) sitDown(ch, seat, false);
+            else {
               const p = clampFoot(fx0, fy0, scene.floor);
               ch.state.x = p.x;
               ch.state.y = p.y;
               audio.play("tap");
+              placeChar(ch);
             }
-            placeChar(ch);
             anim(body, "is-land", 400);
             idle();
           },
@@ -815,6 +864,52 @@ export function mount(root: HTMLElement): () => void {
 
     function nameOf(id: CharId): string {
       return { ryzhik: "Рыжик", mama: "Мама", papa: "Папа", belka: "Белочка", ezhik: "Ёжик", mishka: "Мишка" }[id];
+    }
+
+    /** Посадить героя: сразу (перетаскивание) или подбежав (нажатие на место). */
+    function sitDown(ch: CharRun, seat: Seat, run: boolean): void {
+      const apply = (): void => {
+        ch.state.x = seat.x;
+        ch.state.y = seat.y;
+        ch.state.seat = seat.id;
+        placeChar(ch);
+        audio.play("snap");
+        discover(`seat:${seat.id}`);
+        if (seat.pose === "sleep") say(ch, "Баю-бай…");
+        if (seat.pose === "swing") say(ch, "Ух ты-ы!");
+        if (seat.pose === "sit") say(ch, "Посижу немножко!");
+        emitQuest({ kind: "sit", seat: seat.id, char: ch.state.id });
+      };
+      if (!run) {
+        apply();
+        return;
+      }
+      ch.state.seat = null;
+      ch.node.classList.add("is-moving");
+      ch.state.x = seat.x;
+      ch.state.y = seat.y;
+      placeChar(ch);
+      audio.play("whoosh");
+      later(() => {
+        ch.node.classList.remove("is-moving");
+        // Палец уже повёл героя дальше: посадка не перетягивает его назад.
+        if (ch.node.classList.contains("is-dragging")) return;
+        apply();
+        anim(ch.body, "is-land", 400);
+      }, 420);
+    }
+
+    /** Нажатие на кровать, качели, пенёк… — Рыжик сам подбегает и садится. */
+    function seatFromTap(seatId: string): void {
+      const seat = seatOf(seatId);
+      const rz = chars.find((c) => c.state.id === "ryzhik");
+      if (!seat || !rz) return;
+      if (rz.state.seat === seat.id) {
+        emitQuest({ kind: "sit", seat: seat.id, char: "ryzhik" });
+        return;
+      }
+      if (taken().has(seat.id)) return;
+      sitDown(rz, seat, true);
     }
 
     // ---------------- carried things (food, toys)
@@ -830,6 +925,32 @@ export function mount(root: HTMLElement): () => void {
       item.stop();
       item.node.remove();
       carries.splice(carries.indexOf(item), 1);
+    }
+
+    /** Угостить или дать игрушку: одинаково от перетаскивания и от нажатия на героя. */
+    function giveTo(who: CharRun, item: Carry): void {
+      const r = react(who.state.id, item.id);
+      if (r === "play") {
+        anim(who.body, "is-hop", 600);
+        say(who, "Давай играть!");
+        audio.play("boing");
+        item.x = clampFoot(who.state.x + (Math.random() > 0.5 ? 160 : -160), 0, 0).x;
+        item.y = clampFoot(0, who.state.y + 20, scene.floor + 40).y;
+        item.node.classList.add("is-falling");
+        placeCarry(item);
+        later(() => item.node.classList.remove("is-falling"), 700);
+      } else {
+        item.node.style.transition = "none";
+        removeCarry(item);
+        anim(who.body, "is-chew", 900);
+        audio.play("yum");
+        if (r === "love") {
+          say(who, "Моё любимое!");
+          burst("heart", who.state.x, who.state.y - who.h * 0.8, 5);
+          discover(`fav:${who.state.id}`);
+        } else say(who, "Ням-ням!");
+      }
+      emitQuest({ kind: "give", item: item.id, to: who.state.id });
     }
 
     function spawnCarry(id: CarryId, fromX: number, fromY: number, toX: number, toY: number): void {
@@ -883,27 +1004,7 @@ export function mount(root: HTMLElement): () => void {
           const y = item.y + moved.y / unit - CARRY_SIZE / 2;
           const who = chars.find((ch) => Math.abs(ch.state.x - x) < ch.w * 0.55 && y < ch.state.y && y > ch.state.y - ch.h);
           if (who) {
-            const r = react(who.state.id, id);
-            if (r === "play") {
-              anim(who.body, "is-hop", 600);
-              say(who, "Давай играть!");
-              audio.play("boing");
-              item.x = clampFoot(who.state.x + (Math.random() > 0.5 ? 160 : -160), 0, 0).x;
-              item.y = clampFoot(0, who.state.y + 20, scene.floor + 40).y;
-              node.classList.add("is-falling");
-              placeCarry(item);
-              later(() => node.classList.remove("is-falling"), 700);
-              return;
-            }
-            node.style.transition = "none";
-            removeCarry(item);
-            anim(who.body, "is-chew", 900);
-            audio.play("yum");
-            if (r === "love") {
-              say(who, "Моё любимое!");
-              burst("heart", who.state.x, who.state.y - who.h * 0.8, 5);
-              discover(`fav:${who.state.id}`);
-            } else say(who, "Ням-ням!");
+            giveTo(who, item);
             return;
           }
           const p = clampFoot(x, y + CARRY_SIZE / 2, scene.floor + 40);
@@ -947,6 +1048,344 @@ export function mount(root: HTMLElement): () => void {
     }
     idle();
 
+    // ---------------- задания комнаты: панель, подсветка цели, радость Рыжика
+    const CHEER_MOVE: Record<CheerAnim, { cls: string; ms: number } | null> = {
+      hop: { cls: "is-hop", ms: 600 },
+      dance: { cls: "is-dancing", ms: 3200 },
+      chew: { cls: "is-chew", ms: 900 },
+      rock: { cls: "is-rocking", ms: 2700 },
+      sleep: null,
+      swing: null,
+    };
+    const panel = el("button", { class: "dm-quest", attrs: { type: "button" } }, [
+      el("span", { class: "dm-quest__step" }),
+      el("span", { class: "dm-quest__dots", attrs: { "aria-hidden": "true" } }, [0, 1, 2].map(() => el("i", { class: "dm-quest__dot" }))),
+      el("span", { class: "dm-quest__text" }),
+      el("span", { class: "dm-quest__go" }),
+    ]);
+    stage.insertBefore(panel, scroller);
+    scope.add(() => panel.remove());
+    scope.add(() => nightBtn.classList.remove("is-target"));
+    let mode: "quest" | "free" = "quest";
+    let run: QuestRun | null = null;
+    let flash: { step: string; text: string } | null = null;
+    let started = false;
+    let targetNode: HTMLElement | null = null;
+
+    const questList = (): Quest[] => questsOf(scene.id);
+    const doneList = (): string[] => [...doneQuests];
+    const questById = (id: string): Quest | undefined => questList().find((q) => q.id === id);
+
+    function currentGoal(): Goal | undefined {
+      if (mode !== "quest" || !run || flash) return undefined;
+      const quest = questById(run.id);
+      return quest ? goalOf(quest, run) : undefined;
+    }
+
+    function paintPanel(): void {
+      const step = panel.querySelector(".dm-quest__step")!;
+      const text = panel.querySelector(".dm-quest__text")!;
+      const go = panel.querySelector(".dm-quest__go")!;
+      const total = questList().length;
+      const done = doneIn(scene.id, doneList()).length;
+      [...panel.querySelectorAll(".dm-quest__dot")].forEach((d, i) => d.classList.toggle("is-on", i < done));
+      panel.classList.toggle("is-free", mode === "free");
+      if (flash) {
+        step.textContent = flash.step;
+        text.textContent = flash.text;
+        go.textContent = "✦";
+        panel.setAttribute("aria-label", flash.text);
+        return;
+      }
+      if (mode === "free") {
+        step.textContent = "✦";
+        text.textContent = "Играй свободно: нажимай на картинки!";
+        go.textContent = "Задания";
+        panel.setAttribute("aria-label", "Играй свободно. Нажми, чтобы вернуться к заданиям");
+        return;
+      }
+      const active = activeQuest(scene.id, doneList());
+      if (!active) {
+        step.textContent = `${total}/${total}`;
+        text.textContent = "Все задания выполнены!";
+        go.textContent = "Ещё раз";
+        panel.setAttribute("aria-label", "Все задания выполнены. Нажми, чтобы начать ещё раз");
+        return;
+      }
+      const r = run && run.id === active.quest.id ? run : startRun(active.quest);
+      const goal = goalOf(active.quest, r)!;
+      const need = goal.kind === "tap" ? (goal.times ?? 1) : 1;
+      step.textContent = `${active.index + 1}/${total}`;
+      text.textContent = need > 1 ? `${goal.text} (${r.taps}/${need})` : goal.text;
+      go.textContent = "Где?";
+      panel.setAttribute("aria-label", `Задание ${active.index + 1} из ${total}: ${goal.text} Нажми, чтобы показать цель`);
+    }
+
+    function markTarget(node: HTMLElement): void {
+      targetNode?.classList.remove("is-target");
+      targetNode = node;
+      node.classList.add("is-target");
+      later(() => {
+        node.classList.remove("is-target");
+        if (targetNode === node) targetNode = null;
+      }, 2600);
+    }
+
+    /** На телефоне мир шире экрана: подводим цель к середине, чтобы её было видно. */
+    function reveal(node: HTMLElement): void {
+      if (!scroller.classList.contains("is-scroll")) return;
+      const r = node.getBoundingClientRect();
+      const box = scroller.getBoundingClientRect();
+      const left = r.left - box.left + scroller.scrollLeft + r.width / 2 - scroller.clientWidth / 2;
+      const top = r.top - box.top + scroller.scrollTop + r.height / 2 - scroller.clientHeight / 2;
+      scroller.scrollLeft = Math.min(Math.max(0, scroller.scrollWidth - scroller.clientWidth), Math.max(0, left));
+      scroller.scrollTop = Math.min(Math.max(0, scroller.scrollHeight - scroller.clientHeight), Math.max(0, top));
+    }
+
+    const hasItem = (goal: Goal): boolean =>
+      goal.kind === "feed"
+        ? carries.some((c) => c.id === goal.food)
+        : goal.kind === "play"
+          ? carries.some((c) => !isFood(c.id))
+          : false;
+
+    function showTarget(): void {
+      const goal = currentGoal();
+      if (!goal) return;
+      let target = targetOf(goal);
+      // Вещи ещё нет в комнате: подсказываем, где её взять.
+      if ((goal.kind === "feed" || goal.kind === "play") && !hasItem(goal)) target = { kind: "prop", id: goal.from };
+      if (target.kind === "night") {
+        nightBtn.classList.add("is-target");
+        later(() => nightBtn.classList.remove("is-target"), 2600);
+        showHint("Нажми кнопку сверху", 2200);
+        return;
+      }
+      if (target.kind === "char") {
+        const ch = chars.find((c) => c.state.id === target.id);
+        if (!ch) return;
+        markTarget(ch.node);
+        reveal(ch.node);
+        bubbleAt(ch.state.x, ch.state.y - ch.h, nameOf(ch.state.id));
+        return;
+      }
+      const node = propNodes.get(target.id);
+      const prop = scene.props.find((p) => p.id === target.id);
+      if (!node || !prop) return;
+      markTarget(node);
+      reveal(node);
+      bubbleAt(prop.x + prop.w / 2, prop.y, prop.name);
+    }
+
+    /** Нажатие на героя во время задания «угости/дай игрушку» — то же, что перетащить вещь. */
+    function questGive(ch: CharRun): boolean {
+      const goal = currentGoal();
+      if (!goal || (goal.kind !== "feed" && goal.kind !== "play") || goal.to !== ch.state.id) return false;
+      const item = carries.find((c) => (goal.kind === "feed" ? c.id === goal.food : !isFood(c.id)));
+      if (!item) {
+        const src = propNodes.get(goal.from);
+        if (src) {
+          markTarget(src);
+          reveal(src);
+        }
+        say(ch, goal.kind === "feed" ? "Сначала возьми угощение!" : "Сначала возьми игрушку!");
+        return true;
+      }
+      giveTo(ch, item);
+      return true;
+    }
+
+    function celebrate(quest: Quest): void {
+      const rz = chars.find((c) => c.state.id === "ryzhik");
+      if (!rz) return;
+      const cheer = quest.cheer;
+      const move = CHEER_MOVE[cheer.anim];
+      if (move) anim(rz.body, move.cls, move.ms);
+      burst(cheer.fx, rz.state.x, rz.state.y - rz.h * 0.75, 6, 180);
+      audio.play(cheer.sound);
+      say(rz, cheer.phrase);
+    }
+
+    function emitQuest(e: QuestEvent): void {
+      if (mode !== "quest" || !run || flash) return;
+      const quest = questById(run.id);
+      if (!quest) return;
+      const res = stepRun(run, quest, e);
+      run = res.run;
+      if (res.questDone) {
+        completeQuest(quest);
+        return;
+      }
+      if (res.goalDone) {
+        audio.play("ding");
+        replayClass(panel, "is-step");
+        later(() => panel.classList.remove("is-step"), 600);
+      }
+      paintPanel();
+      if (res.goalDone) checkAlready();
+    }
+
+    function completeQuest(quest: Quest): void {
+      const index = questList().indexOf(quest);
+      doneQuests.add(questFindId(quest.id));
+      void finds.add(questFindId(quest.id));
+      run = null;
+      flash = { step: `${index + 1}/${questList().length}`, text: quest.cheer.phrase };
+      paintPanel();
+      celebrate(quest);
+      later(() => {
+        flash = null;
+        if (activeQuest(scene.id, doneList())) startQuest();
+        else {
+          paintPanel();
+          showRoomDone();
+        }
+      }, 1600);
+    }
+
+    function startQuest(): void {
+      const active = activeQuest(scene.id, doneList());
+      run = active ? startRun(active.quest) : null;
+      paintPanel();
+      if (active) {
+        replayClass(panel, "is-next");
+        later(() => panel.classList.remove("is-next"), 500);
+      }
+      checkAlready();
+    }
+
+    /** Шаг уже сделан (ночь наступила, торшер горит, Рыжик на месте) — не просим его снова. */
+    function checkAlready(): void {
+      const goal = currentGoal();
+      if (!goal) return;
+      if (goal.kind === "night" && night === goal.on) emitQuest({ kind: "night", on: night });
+      else if (goal.kind === "tap" && goal.on !== undefined && mem.props[goal.prop]?.on === goal.on) {
+        emitQuest({ kind: "tap", prop: goal.prop, on: goal.on });
+      } else if (goal.kind === "sit") {
+        const rz = chars.find((c) => c.state.id === "ryzhik");
+        if (rz?.state.seat === goal.seat) emitQuest({ kind: "sit", seat: goal.seat, char: "ryzhik" });
+      }
+    }
+
+    function restartRoom(): void {
+      for (const q of questList()) doneQuests.delete(questFindId(q.id));
+      mode = "quest";
+      flash = null;
+      // «Ещё раз» — комната как сначала: герои на своих местах, предметы в исходном виде.
+      mem.chars = scene.cast.map((c) => ({ ...c, seat: null }));
+      chars.forEach((ch, i) => {
+        ch.state = mem.chars[i]!;
+        placeChar(ch);
+      });
+      for (const p of scene.props) {
+        const st = mem.props[p.id]!;
+        st.n = p.n ?? 0;
+        st.on = p.tap === "curtains";
+      }
+      for (const item of [...carries]) removeCarry(item);
+      repaintNight();
+      startQuest();
+      void forgetRoomQuests(scene.id);
+    }
+
+    function showRoomDone(): void {
+      if (stage.querySelector(".dm-done")) return;
+      const next = nextRoomId(scene.id, SCENE_META.map((s) => s.id));
+      const nextBtn = el(
+        "button",
+        {
+          class: "btn btn--play",
+          attrs: { type: "button", "data-icon": "next" },
+          on: {
+            click: () => {
+              audio.unlock();
+              audio.play("click");
+              navigateGame("domik", next);
+            },
+          },
+        },
+        [el("span", { text: "Следующая комната →" })],
+      );
+      const card = el("div", { class: "praise dm-done" }, [
+        el("div", { class: "praise__card", attrs: { role: "dialog", "aria-live": "polite" } }, [
+          el("p", { class: "praise__title", text: "Все задания в комнате выполнены!" }),
+          starRow(3, "stars stars--big"),
+          el("p", { class: "praise__text", text: `«${scene.title}»: все три задания готовы. Что дальше?` }),
+          el("div", { class: "praise__actions" }, [
+            nextBtn,
+            el(
+              "button",
+              {
+                class: "btn btn--ghost",
+                attrs: { type: "button" },
+                on: {
+                  click: () => {
+                    audio.unlock();
+                    audio.play("click");
+                    mode = "free";
+                    card.remove();
+                    paintPanel();
+                  },
+                },
+              },
+              [el("span", { text: "Играть свободно" })],
+            ),
+            el(
+              "button",
+              {
+                class: "btn btn--ghost",
+                attrs: { type: "button", "data-icon": "again" },
+                on: {
+                  click: () => {
+                    audio.unlock();
+                    audio.play("click");
+                    card.remove();
+                    restartRoom();
+                  },
+                },
+              },
+              [el("span", { text: "Ещё раз" })],
+            ),
+          ]),
+        ]),
+      ]);
+      stage.append(card);
+      scope.add(() => card.remove());
+      frame(() => card.classList.add("is-open"));
+      audio.play("win");
+      later(() => {
+        if (card.isConnected) nextBtn.focus({ preventScroll: true });
+      }, 60);
+    }
+
+    function onPanelTap(): void {
+      if (flash) return;
+      if (mode === "free") {
+        mode = "quest";
+        if (!run) startQuest();
+        else paintPanel();
+        return;
+      }
+      if (!activeQuest(scene.id, doneList())) {
+        restartRoom();
+        return;
+      }
+      showTarget();
+    }
+    panel.addEventListener("click", () => {
+      audio.unlock();
+      audio.play("tap");
+      onPanelTap();
+    });
+
+    /** Первый запуск — когда прочитаны находки; позже панель просто перерисовывается. */
+    function ensureQuest(): void {
+      if (!started) {
+        started = true;
+        startQuest();
+      } else paintPanel();
+    }
+
     // ---------------- layout
     const resize = (): void => {
       const box = scroller.getBoundingClientRect();
@@ -962,6 +1401,7 @@ export function mount(root: HTMLElement): () => void {
     observer.observe(scroller);
     resize();
     repaintNight();
+    if (findsReady) ensureQuest();
     // Day, night and the other states of each thing, before the room can be played.
     const ahead: string[] = [];
     for (const nightFlag of [false, true]) {
@@ -995,6 +1435,8 @@ export function mount(root: HTMLElement): () => void {
         mem.chars = chars.map((c) => ({ ...c.state }));
       },
       repaintNight,
+      repaintQuest: ensureQuest,
+      emitQuest,
     };
   }
 
@@ -1030,7 +1472,7 @@ export function mount(root: HTMLElement): () => void {
     const i = SCENE_META.findIndex(scene => scene.id === id);
     if (i < 0) {
       sceneGen++;
-      stopScene?.(); stopScene = null; repaintNight = null; current = -1;
+      stopScene?.(); stopScene = null; repaintNight = null; repaintQuest = null; sendQuestEvent = null; current = -1;
       clearHint();
       audio.setTheme("domik");
       view.className = "screen screen--list game--domik";
@@ -1041,7 +1483,7 @@ export function mount(root: HTMLElement): () => void {
     void finds.load().then(list => {
       if (introduced || disposed || !view.isConnected || current !== i || list.length) return;
       introduced = true;
-      const tip = "Жми на картинки и перетаскивай героев. Сверху можно сменить день и ночь.";
+      const tip = "Вверху ждёт задание: нажми на панель — и цель подсветится. А можно просто играть!";
       showHint(tip, 4200); speak(tip);
     });
   });

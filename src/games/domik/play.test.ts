@@ -455,7 +455,7 @@ describe("«Домик Рыжика» — игра на сцене", () => {
     await openList();
     go("#/domik/dom");
     await microtasks();
-    expect(root.querySelector(".hint")?.textContent).toContain("Жми на картинки");
+    expect(root.querySelector(".hint")?.textContent).toContain("Вверху ждёт задание");
     stop!();
     stop = undefined;
     expect(vi.getTimerCount()).toBe(0);

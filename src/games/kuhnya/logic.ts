@@ -161,3 +161,24 @@ export const SAY: Record<Reaction, string[]> = {
 export function allFinds(): string[] {
   return GUEST_IDS.flatMap((g) => REACTIONS.map((r) => `${g}:${r}`));
 }
+
+/** Where the food lands when this tool is the active station. */
+const PLACE: Record<Op, string> = { cut: "на доске", fry: "в сковородке", boil: "в кастрюле", blend: "в блендере" };
+
+/**
+ * The one short line that tells a 3–5 year old what to do next: pick a tool,
+ * tap food, chop, wait, feed the guest. Pure, so the steps are easy to check.
+ */
+export function stepHint(op: Op | null, count: number, done: boolean, busy: boolean): string {
+  if (done && count > 0) return "Готово! Нажми на гостя, чтобы угостить!";
+  if (!op) return "Выбери доску, сковородку, кастрюлю или блендер — или нажми на еду!";
+  if (count === 0) return `Нажми на овощи или фрукты — они появятся ${PLACE[op]}!`;
+  if (busy) {
+    if (op === "fry") return "Жарим! Подожди немножко…";
+    if (op === "boil") return "Варим! Подожди немножко…";
+    return "Взбиваем! Подожди немножко…";
+  }
+  if (op === "cut") return "Нажимай на доску — режем!";
+  if (op === "blend") return "Добавь ещё или нажми на блендер!";
+  return "Подожди немножко — готовится!";
+}

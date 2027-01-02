@@ -6,6 +6,7 @@
   position: relative;
   min-height: 0;
   padding: 0;
+  gap: 8px;
 }
 
 /* Waiting for a room chunk, or asking to try again when it did not arrive. */
@@ -28,9 +29,12 @@
   color: var(--ink);
 }
 
+/* Панель задания стоит над миром отдельной строкой и не закрывает героев. */
 .dm-scroll {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  inset: auto;
+  flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -626,4 +630,215 @@
 
 @media (prefers-reduced-motion: reduce) {
   .game--domik .dm-tab:active { transform: none; }
+}
+
+/* --------- панель задания: номер шага, звёздочки, текст и подсветка цели */
+.dm-quest {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--line), 0 8px 18px -12px rgba(59, 46, 37, 0.5);
+  font: 800 16px/1.25 var(--font-ui);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dm-quest:focus-visible {
+  outline: 4px solid var(--orange-deep);
+  outline-offset: 3px;
+}
+
+.dm-quest:active {
+  transform: translateY(2px) scale(0.99);
+}
+
+.dm-quest__step {
+  flex: none;
+  min-width: 46px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--yellow-tint);
+  color: var(--orange-deep);
+  font-size: 15px;
+  text-align: center;
+}
+
+.dm-quest__dots {
+  flex: none;
+  display: flex;
+  gap: 4px;
+}
+
+.dm-quest__dot {
+  width: 16px;
+  height: 16px;
+  background: var(--line);
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+
+.dm-quest__dot.is-on {
+  background: var(--yellow);
+}
+
+.dm-quest__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.dm-quest__go {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 14px;
+}
+
+.dm-quest.is-free .dm-quest__go {
+  background: #3fae6a;
+}
+
+.dm-quest.is-step {
+  animation: dm-boing 600ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+/* Следующее задание въезжает мягко, без рывка. */
+.dm-quest.is-next .dm-quest__text {
+  animation: dm-quest-in 420ms ease;
+}
+
+@keyframes dm-quest-in {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Мягкая подсветка цели: и предмет, и герой, и кнопка дня/ночи. */
+.dm-prop.is-target::after,
+.dm-char.is-target::after {
+  content: "";
+  position: absolute;
+  inset: -8%;
+  border-radius: 50%;
+  border: 5px solid rgba(255, 201, 74, 0.95);
+  box-shadow: 0 0 0 8px rgba(255, 201, 74, 0.25);
+  animation: dm-call 1.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.dm-night-btn.is-target {
+  box-shadow: 0 0 0 4px var(--yellow);
+  animation: dm-boing 700ms ease-in-out 3;
+}
+
+/* Рыжик сам подбегает к месту, когда ребёнок нажимает на него. */
+.dm-char.is-moving {
+  transition: left 420ms ease-out, top 420ms ease-out;
+}
+
+.dm-char[data-pose="sit"] .dm-char__body.is-rocking {
+  animation: dm-rock 900ms ease-in-out 3;
+}
+
+@keyframes dm-rock {
+  25% { transform: rotate(-7deg); }
+  75% { transform: rotate(7deg); }
+}
+
+/* --------- конец комнаты: праздник и выбор, что дальше */
+.dm-done {
+  z-index: 45;
+}
+
+.dm-done .praise__actions .btn {
+  min-width: 230px;
+}
+
+/* Узкий телефон: номер, звёздочки и кнопка — первой строкой, текст — на всю ширину. */
+@media (max-width: 520px) {
+  .dm-quest {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    min-height: 54px;
+    padding: 6px 10px;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .dm-quest__step {
+    min-width: 40px;
+    font-size: 13px;
+  }
+  .dm-quest__dot {
+    width: 13px;
+    height: 13px;
+  }
+  .dm-quest__go {
+    margin-left: auto;
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+  .dm-quest__text {
+    order: 4;
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-height: 500px) {
+  .dm-stage { gap: 6px; }
+  .dm-quest {
+    min-height: 44px;
+    padding: 4px 8px;
+    gap: 6px;
+    border-radius: 14px;
+    font-size: 13px;
+  }
+  .dm-quest__step {
+    min-width: 36px;
+    padding: 2px 6px;
+    font-size: 12px;
+  }
+  .dm-quest__dot { width: 10px; height: 10px; }
+  .dm-quest__go { padding: 4px 8px; font-size: 12px; }
+  .dm-done .praise__actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .dm-done .praise__actions .btn {
+    min-width: 0;
+    min-height: 44px;
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-quest:active { transform: none; }
+  .dm-char.is-moving { transition: none; }
+}
+
+/* Keep world character z-indices (y up to 1000) inside the stage so hints and modals always sit on top. */
+.dm-stage {
+  isolation: isolate;
+  z-index: 1;
+}
+.dm-scroll {
+  isolation: isolate;
+  z-index: 1;
+}
+.dm-done,
+.dm-celebrate {
+  z-index: 1200;
+}
+.dm-view .hint {
+  z-index: 1200;
 }

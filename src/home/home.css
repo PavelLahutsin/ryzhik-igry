@@ -156,6 +156,43 @@
   scroll-snap-align: start;
 }
 
+/* ---------------- v22: themed groups — a warm label separates each section */
+.screen--home .home__main {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.screen--home .home__group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.screen--home .home__group-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 0 2px;
+  padding: 6px 18px 6px 12px;
+  border-radius: 999px;
+  background: var(--soft-panel);
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 85%), 0 6px 14px -10px rgb(120 60 20 / 50%);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--orange-deep);
+}
+
+.screen--home .home__group-icon {
+  flex: none;
+  font-size: 24px;
+  line-height: 1;
+}
+
 /* ---------------- game tiles: chunky toy cards with an edge that presses in */
 .screen--home .home__grid {
   gap: 18px 16px;
@@ -372,6 +409,9 @@
     font-size: 16px;
     padding-right: 12px;
   }
+  .screen--home .home__main { gap: 22px; }
+  .screen--home .home__group-title { font-size: 19px; padding: 5px 14px 5px 10px; }
+  .screen--home .home__group-icon { font-size: 21px; }
 }
 
 /* Very narrow phones: a smaller fox so the title stays two lines. */
@@ -411,6 +451,10 @@
   .screen--home .home__grid { gap: 16px 14px; }
   .screen--home .game-tile__name { font-size: 18px; }
   .screen--home .game-tile__note { font-size: 14px; }
+  .screen--home .home__main { gap: 18px; }
+  .screen--home .home__group { gap: 8px; }
+  .screen--home .home__group-title { font-size: 19px; padding: 4px 14px 4px 10px; }
+  .screen--home .home__group-icon { font-size: 20px; }
 }
 
 /* ---------------- gentle motion (none when the device asks for less) */

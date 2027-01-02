@@ -89,8 +89,40 @@ it("stays usable without localStorage", () => {
   expect(view.childElementCount).toBe(0);
 });
 
-it("tells about new levels, winter coloring and a faster home in v21", () => {
+it("tells about the tap-to-cook kitchen, the domik quests and the home groups in v22", () => {
   const newest = releases[0]!;
+  expect(newest.version).toBe(22);
+  expect(newest.date).toBe("02.01.2027");
+  const text = [newest.title, ...newest.items].join(" ");
+  // «Кухня Рыжика»: посуда и еда нажатием, готовка, угощение, строка-подсказка.
+  expect(text).toContain("Кухне");
+  expect(text).toContain("без перетаскивания");
+  expect(text).toContain("крупно");
+  expect(text).toContain("Угостить!");
+  expect(text).toContain("подсказка");
+  expect(text).toContain("Как играть");
+  expect(text).toContain("всё");
+  // «Домик Рыжика»: задания во всех девяти комнатах и переход дальше.
+  expect(text).toContain("Домике");
+  expect(text).toContain("девяти комнат");
+  expect(text).toContain("задания");
+  expect(text).toContain("подсветится");
+  expect(text).toContain("Следующая комната");
+  // Главная: все пять групп разделов.
+  expect(text).toContain("группам");
+  for (const name of ["Зимние игры", "Домашние дела", "Умницы и умники", "Творчество", "Музыка и звуки"]) {
+    expect(text).toContain(name);
+  }
+  expect(text).not.toMatch(/3[DdдД]/);
+  // «Умницы и умники» — точное название раздела, а не похвала ребёнку.
+  const clean = text.replace(/умницы и умники/giu, " ").toLowerCase();
+  for (const word of ["молодец", "умница", "мастер", "сыщик", "сынок"]) {
+    expect(clean).not.toContain(word);
+  }
+});
+
+it("tells about new levels, winter coloring and a faster home in v21", () => {
+  const newest = releases.find((r) => r.version === 21)!;
   expect(newest.version).toBe(21);
   expect(newest.date).toBe("31.12.2026");
   const text = [newest.title, ...newest.items].join(" ");

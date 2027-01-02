@@ -19,6 +19,8 @@ const FORMS = [
 const BANNED = new RegExp(`(?<![\\p{L}\\p{M}])(?:${FORMS.join("|")})(?![\\p{L}\\p{M}])`, "iu");
 /** «3D» as a word. A colour such as #3d7d4f does not count. */
 const THREE_D = /(?<![#0-9A-Za-z])3[Dd](?![0-9A-Za-z])/;
+/** The one exception: the exact home-section name «Умницы и умники» (not praise). */
+const SECTION_NAME = /умницы и умники/giu;
 
 const PARENT_FILES = [
   "src/home/parents.ts",
@@ -29,7 +31,9 @@ const PARENT_FILES = [
 ];
 
 export function bannedHit(text: string): string | undefined {
-  return text.match(BANNED)?.[0] ?? text.match(THREE_D)?.[0];
+  // The section name is allowed; a space keeps the surrounding words apart.
+  const clean = text.replace(SECTION_NAME, " ");
+  return clean.match(BANNED)?.[0] ?? clean.match(THREE_D)?.[0];
 }
 
 function skipped(path: string): boolean {
@@ -101,6 +105,15 @@ describe("banned child-facing words", () => {
     }
     for (const word of ["фломастер", "фломастерами", "мастерская", "голубцы", "#3d7d4f", "#6db3d4"]) {
       expect(bannedHit(word), word).toBeUndefined();
+    }
+  });
+
+  it("allows only the exact section name «Умницы и умники», still bans the praise words", () => {
+    for (const text of ["Умницы и умники", "раздел «Умницы и умники»", "УМНИЦЫ И УМНИКИ"]) {
+      expect(bannedHit(text), text).toBeUndefined();
+    }
+    for (const text of ["умница", "умничка", "умницы", "умницей", "умницы и умник", "умница и умники"]) {
+      expect(bannedHit(text), text).toBeTruthy();
     }
   });
 

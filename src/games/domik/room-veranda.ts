@@ -145,6 +145,11 @@ export const VERANDA: SceneDef = {
           </g>
         </svg>`,
       },
+      {
+        // Кресло уже нарисовано на фоне: здесь прозрачное место для нажатия.
+        id: "wicker", name: "Плетёное кресло", x: 415, y: 585, w: 175, h: 225, tap: "none",
+        art: () => `<svg viewBox="0 0 175 225" xmlns="http://www.w3.org/2000/svg"></svg>`,
+      },
     ],
     seats: [{ id: "wicker", x: 500, y: 780, pose: "sit" }],
     cast: [

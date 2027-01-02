@@ -71,7 +71,7 @@ export const SCENE_META: SceneMeta[] = [
     ],
     cast: [
       { id: "ryzhik", x: 330, y: 900 },
-      { id: "mama", x: 1450, y: 930 },
+      { id: "mama", x: 170, y: 920 },
       { id: "papa", x: 1000, y: 950 },
     ],
   },
@@ -257,6 +257,8 @@ export const SCENE_META: SceneMeta[] = [
       { id: "leafbasket", name: "Подвесное кашпо", tap: "sway" },
       { id: "seedtray", name: "Кормушка с зёрнышками", tap: "sprinkle" },
       { id: "porchteapot", name: "Столик с чайником", tap: "flap" },
+      // Кресло нарисовано на фоне: предмет — только место для нажатия и посадки.
+      { id: "wicker", name: "Плетёное кресло", tap: "none" },
     ],
     seats: [
       { id: "wicker", x: 500, y: 780, pose: "sit" },

@@ -753,7 +753,255 @@
   }
 }
 
+/* ---------------- v22: the step line and the big active station */
+/* One compact line above the tools: it never grows over the guest or the food. */
+.kt-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 3px 8px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2.5px var(--line);
+  font: 800 13px/1.2 var(--font-ui);
+  color: var(--ink);
+  text-align: center;
+}
+.kt-step__text {
+  min-width: 0;
+}
+.kt-step__go {
+  flex: 0 0 auto;
+  appearance: none;
+  border: 0;
+  min-height: 30px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: linear-gradient(#ffa25c, var(--orange));
+  box-shadow: inset 0 0 0 2.5px #d96a22, 0 2px 0 #c25a17;
+  color: var(--orange-ink);
+  font: 800 13px/1.1 var(--font-ui);
+  cursor: pointer;
+}
+.kt-step__go:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 2.5px #d96a22;
+}
+.kt-step__go:focus-visible {
+  outline: 4px solid var(--orange-deep);
+  outline-offset: 2px;
+}
+
+/* The chosen tool stands big on the table in front of the guest, bottom-left:
+   the fox and the plate stay to the right, the pantry stays below the card. */
+.kt-station {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 5;
+  width: 172px;
+  padding: 6px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #fffdf9, #fff1dc);
+  box-shadow: 0 0 0 4px var(--orange), 0 0 24px 4px rgba(255, 201, 74, 0.55), 0 12px 18px -10px rgba(59, 46, 37, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.kt-station[hidden] {
+  display: none;
+}
+.kt-station.is-ready {
+  box-shadow: 0 0 0 4px var(--yellow), 0 0 26px 6px rgba(255, 201, 74, 0.7), 0 12px 18px -10px rgba(59, 46, 37, 0.5);
+}
+.kt-station:focus-visible {
+  outline: 4px solid var(--orange-deep);
+  outline-offset: 3px;
+}
+.kt-station__name {
+  font: 800 13px/1.1 var(--font-ui);
+  text-align: center;
+  color: var(--ink);
+}
+.kt-station__board {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+}
+.kt-station__art,
+.kt-station__art svg,
+.kt-station__art img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.kt-station__slot {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+  z-index: 2;
+}
+.kt-station--cut .kt-station__slot { left: 20%; right: 20%; top: 36%; height: 44%; }
+.kt-station--fry .kt-station__slot { left: 10%; right: 32%; top: 32%; height: 42%; }
+.kt-station--boil .kt-station__slot { left: 24%; right: 24%; top: 2%; height: 40%; }
+.kt-station--blend .kt-station__slot { left: 30%; right: 30%; top: 14%; height: 46%; }
+.kt-station__slot .kt-dish {
+  width: max(44px, min(72px, 62%));
+  margin: 0 -6px;
+  pointer-events: none;
+  cursor: default;
+}
+.kt-station--blend.is-busy .kt-station__slot .kt-dish {
+  animation: kt-spin 400ms linear infinite;
+}
+.kt-station.is-busy.kt-station--fry .kt-station__art,
+.kt-station.is-busy.kt-station--boil .kt-station__art {
+  animation: kt-sizzle 240ms linear infinite;
+}
+.kt-station.is-busy.kt-station--blend {
+  animation: kt-tool-shake 300ms linear infinite;
+}
+
+/* Fire under the pan and the pot, steam above them while they cook. */
+.kt-station__fire {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: -4%;
+  height: 26%;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+.kt-station--fry .kt-station__fire,
+.kt-station--boil .kt-station__fire {
+  opacity: 1;
+  animation: kt-flicker 420ms ease-in-out infinite alternate;
+}
+.kt-station__steam {
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  top: -8%;
+  height: 30%;
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+}
+.kt-station--fry.is-busy .kt-station__steam,
+.kt-station--boil.is-busy .kt-station__steam {
+  opacity: 1;
+}
+.kt-station__steam i {
+  position: absolute;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  filter: blur(2px);
+  animation: kt-steam-up 1200ms ease-out infinite;
+}
+.kt-station__steam i:nth-child(1) { left: 8%; }
+.kt-station__steam i:nth-child(2) { left: 44%; animation-delay: 300ms; }
+.kt-station__steam i:nth-child(3) { left: 76%; animation-delay: 600ms; }
+
+/* The knife swings over the board on every tap; the painted one lies still. */
+.kt-station__knife,
+.kt-tool__knife {
+  position: absolute;
+  z-index: 4;
+  opacity: 0;
+  pointer-events: none;
+}
+.kt-station__knife { left: 30%; right: 10%; top: 4%; height: 42%; }
+.kt-tool__knife { left: 34%; right: 8%; top: 6%; height: 36%; }
+.kt-station.is-chop .kt-station__knife,
+.kt-tool.is-chop .kt-tool__knife {
+  animation: kt-knife-chop 260ms ease;
+}
+.kt-tool__fire {
+  position: absolute;
+  left: 26%;
+  right: 26%;
+  top: 54%;
+  height: 20%;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+.kt-tool--fry.is-active .kt-tool__fire,
+.kt-tool--boil.is-active .kt-tool__fire,
+.kt-tool--fry.is-busy .kt-tool__fire,
+.kt-tool--boil.is-busy .kt-tool__fire {
+  opacity: 1;
+  animation: kt-flicker 420ms ease-in-out infinite alternate;
+}
+
+/* Cut marks: one line per tap, the third tap slices the food in two. */
+.kt-cutline {
+  position: absolute;
+  top: 12%;
+  bottom: 12%;
+  left: calc(34% + var(--k, 0) * 22%);
+  width: 3px;
+  border-radius: 2px;
+  background: rgba(59, 46, 37, 0.55);
+  transform: rotate(10deg);
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* The chosen tool is easy to spot among the four. */
+.kt-tool.is-active {
+  z-index: 3;
+  transform: translateY(-3px) scale(1.05);
+  box-shadow: 0 0 0 4px var(--orange), 0 5px 0 var(--edge), 0 0 22px 5px rgba(255, 201, 74, 0.6);
+}
+.kt-tool.is-active:active {
+  transform: translateY(0) scale(1.02);
+}
+.kt-tool.is-active .kt-tool__name {
+  background: var(--yellow-tint);
+  box-shadow: inset 0 0 0 2px var(--orange);
+}
+
+/* A ready dish calls for a tap: the plate glows and rocks. */
+.kt-plate.is-call {
+  filter: drop-shadow(0 0 10px rgba(255, 201, 74, 0.95));
+  animation: kt-plate-call 900ms ease-in-out infinite;
+}
+
+@media (max-height: 500px) and (min-aspect-ratio: 5/4) {
+  .kt-step { font-size: 12px; min-height: 26px; padding: 2px 6px; gap: 6px; }
+  .kt-step__go { min-height: 26px; font-size: 12px; padding: 2px 10px; }
+  .kt-station { width: 140px; left: 6px; bottom: 6px; padding: 4px; }
+  .kt-station__name { font-size: 12px; }
+}
+@media (max-height: 500px) and (max-width: 740px) and (min-aspect-ratio: 5/4) {
+  .kt-station { width: 118px; }
+}
+@media (max-width: 380px) and (max-aspect-ratio: 5/4) {
+  .kt-station { width: 148px; }
+}
+
 /* ---------------- keyframes */
+@keyframes kt-flicker { from { transform: scaleY(0.86) translateY(2px); } to { transform: scaleY(1.08); } }
+@keyframes kt-steam-up { from { transform: translateY(6px) scale(0.5); opacity: 0.9; } to { transform: translateY(-26px) scale(1.3); opacity: 0; } }
+@keyframes kt-knife-chop {
+  0% { opacity: 1; transform: translateY(-10px) rotate(-14deg); }
+  55% { opacity: 1; transform: translateY(10px) rotate(4deg); }
+  100% { opacity: 0; transform: translateY(-6px) rotate(-10deg); }
+}
 @keyframes kt-hop { 40% { transform: translate(-50%, -12%) scale(0.96, 1.05); } 70% { transform: translate(-50%, 0) scale(1.05, 0.95); } }
 @keyframes kt-chew { 50% { transform: translateX(-50%) scale(1.03, 0.96); } }
 @keyframes kt-nod { 30% { transform: translateX(-50%) rotate(-4deg); } 70% { transform: translateX(-50%) rotate(4deg); } }
@@ -1003,6 +1251,9 @@
   .kt-guest__fig,
   .kt-tool,
   .kt-tool *,
+  .kt-station,
+  .kt-station *,
+  .kt-step__go,
   .kt-dish,
   .kt-plate,
   .kt-food__art,
