@@ -13,6 +13,19 @@ describe("najdi-paru", () => {
       for (const key of level.faces) expect(() => face(key), key).not.toThrow();
     }
   });
+  it.each(levels.slice(-5))("$id: match all five illustrated triples", (level) => {
+    const rand = createRng(42);
+    const state = dealGroups(groupsFor(level, rand), rand);
+    expect(state.deck).toHaveLength(15);
+    expect(new Set(state.deck).size).toBe(5);
+    for (const key of new Set(state.deck)) {
+      const picture = face(key);
+      expect(picture.kind === "object" && picture.svg.length > 0).toBe(true);
+      const indices = state.deck.flatMap((card, i) => card === key ? [i] : []);
+      expect(indices.map((i) => flip(state, i))).toEqual(["first", "more", "match"]);
+    }
+    expect(solved(state)).toBe(true);
+  });
   it("deals every face twice", () => {
     const m = deal(["a", "b", "c"], 3, createRng(2));
     expect(m.deck.sort()).toEqual(["a", "a", "b", "b", "c", "c"]);
@@ -39,8 +52,8 @@ describe("najdi-paru", () => {
     expect(starsFor(9, 2).stars).toBe(2);
     expect(starsFor(5, 2, 2).stars).toBe(1);
   });
-  it("has 44 levels up to 20 cards, old ids kept", () => {
-    expect(levels).toHaveLength(44);
+  it("has 49 levels up to 20 cards, old ids kept", () => {
+    expect(levels).toHaveLength(49);
     for (const id of ["p1", "p2", "p3", "p4", "p5", "p6"]) expect(levels.some((l) => l.id === id)).toBe(true);
     expect(Math.max(...levels.map((l) => l.cols * l.rows))).toBe(20);
   });

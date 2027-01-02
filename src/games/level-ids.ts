@@ -578,7 +578,12 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "r17",
     "nw13",
     "nw14",
-    "nw15"
+    "nw15",
+    "r18",
+    "r19",
+    "r20",
+    "r21",
+    "r22"
   ],
   "teni": [
     "t1",
@@ -907,7 +912,12 @@ export const LEVEL_IDS: Record<string, readonly string[]> = {
     "l41",
     "l42",
     "l43",
-    "l44"
+    "l44",
+    "l45",
+    "l46",
+    "l47",
+    "l48",
+    "l49"
   ],
   "bukvy": [
     "d1",

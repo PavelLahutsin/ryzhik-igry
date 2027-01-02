@@ -3,7 +3,7 @@ import { inWorldOrder } from "../../shared/order";
 import { OBJECTS, type ObjectId } from "../../shared/objects";
 import type { LevelInfo } from "../../shared/levelgame";
 import { shuffle } from "../../shared/rng";
-import { EXTRA_LEVELS } from "./levels-extra";
+import { EXTRA_LEVELS, MORE_LEVELS } from "./levels-extra";
 
 /**
  * What makes a pair: the same picture twice (default); a thing and its
@@ -85,7 +85,7 @@ const ALL: ParaLevel[] = [
   { id: "r9", world: "three", title: "Рыжик ждёт гостей", cols: 3, rows: 5, mode: "three", faces: ["ryzhik", "obj:house", "belka", "ezhik", "mishka"] },
   { id: "r10", world: "three", title: "Плывём с папой", cols: 3, rows: 5, mode: "three", faces: ["papa", "ryzhik", "obj:boat", "obj:fish", "obj:sun"] },
   { id: "r11", world: "three", title: "Весёлый гараж", cols: 3, rows: 5, mode: "three", faces: ["obj:car", "obj:cube", "obj:house", "mishka", "ryzhik"] },
-  ...EXTRA_LEVELS,
+  ...EXTRA_LEVELS, ...MORE_LEVELS,
 ];
 
 /** Worlds go from easy to hard (tests check the mean difficulty rises world by world). */

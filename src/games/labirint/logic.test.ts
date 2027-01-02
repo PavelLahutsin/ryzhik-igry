@@ -9,6 +9,26 @@ function opens(v: number): number {
 }
 
 describe("labirint", () => {
+  it.each(levels.slice(-5))("$id: collect every apple and reach the goal", (level) => {
+    const { cols, rows } = level;
+    for (const seed of [11, 22, 33]) {
+      const rand = createRng(seed);
+      const maze = pickMaze(cols, rows, rand);
+      let at = { c: 0, r: 0 };
+      const goal = { c: cols - 1, r: rows - 1 };
+      const apples = placeApples(maze, level.apples, at, goal, rand);
+      expect(apples).toHaveLength(5);
+      expect(checkMaze(maze, apples)).toEqual([]);
+      for (const target of [...apples, goal]) {
+        const path = solve(maze, at, target);
+        for (const step of path.slice(1)) {
+          expect(canStep(maze, at, step)).toBe(true);
+          at = step;
+        }
+        expect(at).toEqual(target);
+      }
+    }
+  });
   it("makes a perfect maze: every cell reachable, no loops", () => {
     for (const seed of [1, 2, 3]) {
       const m = makeMaze(6, 7, createRng(seed));
@@ -47,8 +67,8 @@ describe("labirint", () => {
       expect(a.c === 6 && a.r === 7).toBe(false);
     }
   });
-  it("has 38 growing levels with known characters", () => {
-    expect(levels).toHaveLength(44);
+  it("has 49 growing levels with known characters", () => {
+    expect(levels).toHaveLength(49);
     for (const level of levels) expect(characters[level.goal], level.goal).toBeDefined();
     const sizes = levels.map((l) => l.cols * l.rows);
     for (let i = 1; i < levels.length; i++) {

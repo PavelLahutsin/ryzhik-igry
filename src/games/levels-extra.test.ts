@@ -3,7 +3,7 @@ import { EXTRA as TOCHKI_EXTRA } from "./tochki/levels-extra";
 import { levels as tochki } from "./tochki/levels";
 import { EXTRA_LEVELS as MOZAIKA_EXTRA } from "./mozaika/levels-extra";
 import { levels as mozaika } from "./mozaika/levels";
-import { EXTRA_LEVELS as PARA_EXTRA } from "./najdi-paru/levels-extra";
+import { EXTRA_LEVELS as PARA_EXTRA, MORE_LEVELS } from "./najdi-paru/levels-extra";
 import { levels as para, groupsFor, face } from "./najdi-paru/levels";
 import { COUNT_EXTRA, MORE_EXTRA } from "./skolko/levels-extra";
 import { SKOLKO_LEVELS } from "./skolko/levels";
@@ -47,10 +47,10 @@ describe("extra classic levels", () => {
 
     expect(tochki.slice(-6).map((l) => l.id)).toEqual(TOCHKI_EXTRA.map((l) => l.id));
     expect(mozaika.slice(-6).map((l) => l.id)).toEqual(MOZAIKA_EXTRA.map((l) => l.id));
-    expect(para.slice(-6).map((l) => l.id)).toEqual(PARA_EXTRA.map((l) => l.id));
+    expect(para.slice(-11).map((l) => l.id)).toEqual([...PARA_EXTRA, ...MORE_LEVELS].map((l) => l.id));
     expect(sortLevels.slice(-6).map((l) => l.id)).toEqual(SORT_EXTRA.map((l) => l.id));
     expect(teni.slice(-6).map((l) => l.id)).toEqual(TENI_EXTRA.map((l) => l.id));
-    expect(lab.slice(-6).map((l) => l.id)).toEqual(LAB_EXTRA.map((l) => l.id));
+    expect(lab.slice(-11).map((l) => l.id)).toEqual(LAB_EXTRA.map((l) => l.id));
     expect(formy.slice(-6).map((l) => l.id)).toEqual(FORMY_EXTRA.map((l) => l.id));
     expect(stroyka.slice(-6).map((l) => l.id)).toEqual(PLANS_EXTRA.map((l) => l.id));
     expect(FIRST_LETTER_LEVELS.slice(-6).map((l) => l.id)).toEqual(FIRST_LETTER_EXTRA.map((l) => l.id));
